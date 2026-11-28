@@ -1,5 +1,7 @@
 # A Collated Tipiṭaka
 
+[Español](README.es.md) · [বাংলা](README.bn.md) · [हिन्दी](README.hi.md) · [ខ្មែរ](README.km.md) · [ລາວ](README.lo.md) · [မြန်မာ](README.my.md) · [සිංහල](README.si.md) · [ไทย](README.th.md)
+
 A collated-edition reader for the Chaṭṭha Saṅgāyana Tipiṭaka: the complete mūla,
 aṭṭhakathā, ṭīkā, anuṭīkā and añña texts, with notes, page tags, a critical
 apparatus of the national editions (Buddha Jayanti, Pali Text Society, Thai Royal,
@@ -9,6 +11,12 @@ interface is translated into several languages.
 
 There are no bookmarks, script converter or desktop/Android packaging in this
 edition.
+
+## The collation software
+
+The critical apparatus is produced by a separate collation project,
+`foureditions`, which the tools here read (`../foureditions`) but which is not
+public yet. I will release it soon, once I have put it in order.
 
 ## Repository layout
 

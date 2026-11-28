@@ -1,0 +1,219 @@
+# A Collated Tipiṭaka
+
+[Español](README.es.md) · [বাংলা](README.bn.md) · [हिन्दी](README.hi.md) · [ខ្មែរ](README.km.md) · [ລາວ](README.lo.md) · [မြန်မာ](README.my.md) · [සිංහල](README.si.md) · [ไทย](README.th.md)
+
+โปรแกรมอ่านฉบับสอบทานของ Chaṭṭha Saṅgāyana Tipiṭaka: คัมภีร์ mūla, aṭṭhakathā,
+ṭīkā, anuṭīkā และ añña ครบถ้วน พร้อมหมายเหตุ แท็กหน้า ปริจเฉทวิเคราะห์ของฉบับ
+ประจำชาติ (Buddha Jayanti, Pali Text Society, ฉบับหลวงไทย, ฉบับกัมพูชา) และ
+Mahāsaṅgīti ภาพสแกน Sixth Council ของพม่า อักษรแสดงผลภาษาบาลีแปดแบบ การค้นหา
+เต็มข้อความ บัตรไวยากรณ์ และแผงพจนานุกรม ส่วนติดต่อผู้ใช้แปลเป็นหลายภาษา
+
+ฉบับนี้ไม่มีที่คั่นหน้า ตัวแปลงอักษร หรือชุดติดตั้งสำหรับเดสก์ท็อป/Android
+
+## ซอฟต์แวร์สอบทาน
+
+ปริจเฉทวิเคราะห์จัดทำโดยโครงการสอบทานแยกต่างหาก คือ `foureditions` ซึ่งเครื่องมือ
+ในที่นี้อ่านข้อมูลจากโครงการนั้น (`../foureditions`) แต่ยังไม่เปิดเผยต่อสาธารณะ
+ผมจะเผยแพร่เร็ว ๆ นี้ เมื่อจัดระเบียบเรียบร้อยแล้ว
+
+## โครงสร้างของคลัง
+
+- `index.html` และ `scripts/` - แอปพลิเคชันส่วนหน้าที่รวมด้วย Vite
+- `locales/` - ข้อความส่วนติดต่อผู้ใช้ หนึ่งแคตตาล็อกต่อหนึ่งภาษา
+- `public/text/` - ไฟล์ข้อความ CST จำนวน 2,662 ไฟล์ในอักษรสิงหล
+- `public/apparatus/` - ปริจเฉทวิเคราะห์สำหรับคัมภีร์ mūla ของ Vinaya,
+  สี่ nikāya, Khuddaka Nikāya และ Abhidhamma
+- `public/json/` - แผนผัง Tipiṭaka; `data/` - ดัชนีชื่อ นโยบายบรรณาธิกรณ์ และคำถามที่พบบ่อย
+- `scans/` - ภาพสแกนหน้า Sixth Council (Git LFS)
+- `server/` - เซิร์ฟเวอร์ Go สำหรับการค้นหาเต็มข้อความ ภาพสแกน พจนานุกรม และรายงาน
+- `server-data/` - ข้อมูลสำหรับระบบใช้งานจริง; ดัชนี FTS อยู่ที่นี่
+
+## การติดตั้ง
+
+โคลนใหม่สามารถสร้างและรันโปรแกรมอ่านได้ทันที: ข้อความ ปริจเฉทวิเคราะห์ แผนผัง
+หมายเหตุ แคตตาล็อกส่วนติดต่อผู้ใช้ ฟอนต์ NCPED และ PED อยู่ในคลังแล้ว
+ดัชนีการค้นหาเต็มข้อความสร้างได้จากคลัง ส่วนข้อมูลอื่น ๆ
+(พจนานุกรม คำแปล ภาพสแกนของฉบับประจำชาติ) มาจากภายนอกและเป็นข้อมูลเสริม
+(ดู [ข้อมูลเสริม](#ข้อมูลเสริม))
+
+### สิ่งที่ต้องมีก่อน
+
+- Node.js 22 และ npm
+- Go 1.25 หรือใหม่กว่า (เวอร์ชันใน `server/go.mod`) โดยเปิดใช้ CGO และมีตัวคอมไพล์ C
+  สำหรับ `mattn/go-sqlite3`
+- Git LFS เฉพาะสำหรับภาพสแกน Sixth Council
+- Python 3 เฉพาะสำหรับข้อมูลเสริม
+
+### 1. โคลนและติดตั้งไลบรารีที่ต้องใช้
+
+```bash
+git clone https://github.com/jorgecaa/collated-tipitaka.git
+cd collated-tipitaka
+npm install
+```
+
+### 2. สร้างส่วนหน้า
+
+```bash
+npm run build
+```
+
+ผลการสร้างถูกเขียนลงใน `dist/` พร้อมสำเนา brotli ของไฟล์ข้อความแต่ละไฟล์
+การสร้างครั้งแรกจะบีบอัดคลังข้อความทั้งหมดและใช้เวลาเพิ่มขึ้นประมาณ 7 นาที
+การสร้างครั้งต่อไปจะบีบอัดเฉพาะส่วนที่เปลี่ยน (สำเนาเก็บไว้ใน `node_modules/.cache/precompress/`)
+
+### 3. สร้างดัชนีการค้นหา
+
+```bash
+node tools/search-index/build.mjs
+```
+
+คำสั่งนี้เขียน `server-data/db/search.db` (ประมาณ 25 วินาที) ควรสร้างใหม่ทุกครั้งที่
+`public/text/` หรือ `public/apparatus/` เปลี่ยน หากไม่มีไฟล์นี้ การค้นหาจะตอบว่า
+ไม่มีดัชนี ส่วนอื่นของโปรแกรมอ่านยังใช้งานได้
+
+### 4. ดึงภาพสแกน Sixth Council (ไม่บังคับ)
+
+`scans/` ถูกติดตามด้วย Git LFS และจะไม่ถูกดึงมาเมื่อโคลน (ประมาณ 790 MB) คลังสาธารณะ
+เก็บเฉพาะตัวชี้ LFS ของภาพ ไม่ได้เก็บตัวภาพ: ให้คัดลอก `scans/` ไปยังแต่ละเครื่อง
+จากเครื่องที่มีอยู่แล้ว ในกรณีที่ remote ใดเก็บภาพไว้:
+
+```bash
+git lfs pull --include="scans/**"
+```
+
+### 5. รันเซิร์ฟเวอร์
+
+```bash
+cd server
+go run main.go -root-path=../
+```
+
+`-root-path=../` บอกเซิร์ฟเวอร์ให้มองหา `dist` และ `server-data` โดยเทียบกับไดเรกทอรี
+ของไบนารี เปิด <http://localhost:8402> หลังเซิร์ฟเวอร์เริ่มทำงาน
+เซิร์ฟเวอร์ไม่เปิดเบราว์เซอร์ให้
+
+สำหรับการพัฒนา ให้รัน `npm run dev` (Vite บนพอร์ต 5155) ควบคู่กับเซิร์ฟเวอร์:
+Vite จะส่งคำขอค้นหา ภาพสแกน และพจนานุกรมไปยัง `localhost:8402`
+
+### สร้างไบนารีของเซิร์ฟเวอร์
+
+```bash
+cd server
+go build -o tipitaka_server
+```
+
+### ข้อมูลเสริม
+
+ไฟล์เหล่านี้ไม่มีอยู่ในคลัง แต่ละฟีเจอร์ทำงานได้โดยไม่ต้องมีฟีเจอร์อื่น
+และโปรแกรมอ่านทำงานได้แม้ไม่มีข้อมูลเหล่านี้เลย
+
+| ฟีเจอร์ | ข้อมูล | การสร้าง |
+| --- | --- | --- |
+| บัตรไวยากรณ์และแท็บ DPD | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db` จากฐานข้อมูล DPD ฉบับเต็ม ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)) หากไม่มี บัตรจะไม่ปรากฏ และแท็บ DPD จะสอบถาม dpdict.net |
+| แท็บ Monier-Williams | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| คำแปลใต้แต่ละย่อหน้า | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…` จาก `epitaka.db` และ `epitaka_<lang>.db` ที่แตกไฟล์แล้ว ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
+| ภาพสแกนของฉบับประจำชาติ | `server-data/edition-scans/` | `tools/edition-scans/build.py` จาก foureditions และ PDF ของ Siam Rath และฉบับกัมพูชา (ดู [การติดตั้งใช้งานจริง](#การติดตั้งใช้งานจริง)) |
+
+แท็บ DoP ไม่ต้องมีข้อมูล: เซิร์ฟเวอร์ส่งต่อ gandhari.org จึงต้องเข้าถึงเว็บไซต์นั้นได้
+
+คลังข้อความ ปริจเฉทวิเคราะห์ และภาพสแกนเป็นข้อมูลของผลิตภัณฑ์และต้องเก็บรักษาไว้
+
+## การติดตั้งใช้งานจริง
+
+1. สร้างส่วนหน้าด้วย `npm run build`
+2. สร้างเซิร์ฟเวอร์ Go
+3. นำ `dist/` (มีข้อความและปริจเฉทวิเคราะห์) `server-data/` (รวมดัชนี FTS) และ
+   `scans/` ไปติดตั้ง
+4. คงให้กระบวนการทำงานอยู่ด้วย systemd; ดู `server/tipitaka_app.service`
+
+ปริจเฉทวิเคราะห์ใน `public/apparatus/` รวมฉบับกัมพูชาไว้ด้วย
+ให้สร้างภาพสแกนแยกต่างหากและคัดลอก `server-data/edition-scans/` ไปยังเครื่องที่ติดตั้ง
+สำหรับฉบับหลวงไทยและฉบับกัมพูชา ให้รันคำสั่งต่อไปนี้ โดยติดตั้ง PyMuPDF, Pillow
+และ `pdftoppm` ของ Poppler ไว้
+
+```bash
+python3 tools/edition-scans/build.py ../foureditions \
+  --se-scans /path/to/siam-rath \
+  --ke-scans /path/to/bedok_downloads
+```
+
+หากต้องการเพิ่มข้อความหน้าในอักษรโรมันและภาพตัวอย่างเฉพาะข้อความของ Mahāsaṅgīti ให้รัน
+
+```bash
+python3 tools/edition-scans/build-text.py ../foureditions
+```
+
+ภาพตัวอย่างของ Mahāsaṅgīti ใช้ข้อความบาลีจาก SuttaCentral และเชื่อมโยงไปยัง
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+ความพร้อมใช้งานของสื่อ PTS บันทึกไว้ต่อเล่มใน [นโยบายสื่อที่ใช้ร่วมกัน](server/editionscans/pts-media.json)
+โปรแกรมอ่าน เส้นทาง HTTP และสคริปต์ส่งออกใช้นโยบายนี้กับแต่ละรูปแบบ
+
+## การตรวจสอบ
+
+รันการทดสอบถดถอยของตัวนำเข้า XML ด้วย `node tests/collation-import.test.mjs`
+ไม่มี linter หรือชุดทดสอบเบราว์เซอร์อัตโนมัติ ให้ใช้รายการตรวจสอบด้วยมือใน
+`docs/essential-edition/SMOKE.md` หลังการเปลี่ยนแปลงทุกครั้งและก่อนการเผยแพร่
+
+## สิทธิและสัญญาอนุญาต
+
+โค้ดต้นฉบับของโปรแกรมอ่านและงานบรรณาธิกรณ์ของ Tipitaka.app เผยแพร่ภายใต้
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+โปรดให้เครดิตอย่างเหมาะสม ใส่ลิงก์ไปยังสัญญาอนุญาต และระบุการเปลี่ยนแปลงใด ๆ
+ปริจเฉทวิเคราะห์รวมข้อมูลการสอบทานจาก `foureditions` และปาฐะจากฉบับที่อ้างถึง
+วัสดุของบุคคลที่สามยังคงอยู่ภายใต้เงื่อนไขของตนเอง
+
+[ประกาศสิทธิของโปรแกรมอ่าน](public/help-en.html#rights-and-licenses) ระบุแหล่งที่มา
+และเงื่อนไขของคลังข้อความ ภาพจำลอง และพจนานุกรม
+[ตัวแปลง Path Nirvana](scripts/pali-script.js) ที่สืบทอดมามีประกาศการใช้งาน
+เชิงไม่แสวงหากำไร ไอคอนของส่วนติดต่อผู้ใช้คือ [Lucide](https://lucide.dev)
+([สัญญาอนุญาต ISC](fonts/lucide/LICENSE))
+
+ข้อความ mūla, aṭṭhakathā, ṭīkā และ anuṭīkā เป็นเวอร์ชันพัฒนาของข้อความของ VRI
+ไม่ใช่รุ่นที่เผยแพร่: สร้างขึ้นในเดือนตุลาคม 2026 โดย `tools/vri-import/`
+จากต้นฉบับอักษรเทวนาครีของ
+[ไฟล์ XML สาธารณะ](https://github.com/VipassanaTech/tipitaka-xml#tipitakaorg-xml-files)
+ของ VRI ซึ่งการแก้ไขครั้งล่าสุดในเวลานั้นลงวันที่สิงหาคม 2024 ปริจเฉทวิเคราะห์
+สอบทานกับเวอร์ชันเดียวกันนี้ มีเพียงข้อความ añña เท่านั้นที่ยังมาจากคลังข้อความที่
+VRI มอบให้โครงการในปี 2018 VRI เปิดให้ใช้ไฟล์ XML ของตนเพื่อการไม่แสวงหากำไร
+และขอให้โครงการที่นำไปใช้ให้เครดิตแก่ Vipassana Research Institute
+
+### การอนุญาตและสัญญาอนุญาตที่ต้องตรวจสอบ
+
+| วัสดุ | หลักฐานที่ต้องยืนยัน |
+| --- | --- |
+| ข้อความ añña จากคลังข้อความ VRI ปี 2018 | เงื่อนไขของการอนุญาตแยกต่างหากสำหรับไฟล์เหล่านี้ ซึ่งเป็นไฟล์เดียวที่ไม่ได้สร้างใหม่จาก XML ปัจจุบันของ VRI |
+| *A Dictionary of Pāli* ของ Margaret Cone | การอนุญาตของ Pali Text Society ที่ [Gandhari.org](https://gandhari.org/dop) อ้างถึงครอบคลุมการส่งต่อหน้า การซ่อนเมนู และการแคชคำตอบบนเซิร์ฟเวอร์อื่นหรือไม่ |
+| คำแปล E-Piṭaka | เวอร์ชันที่แน่นอนของ[ชุดฐานข้อมูลที่นำเข้า](https://github.com/dhammanana/epitaka_app/releases)และสัญญาอนุญาตของมัน เอกสารโครงการก่อนหน้านี้บันทึกว่าเป็น CC BY-NC 4.0 [หน้าดาวน์โหลดอีบุ๊กของ E-Piṭaka](https://epitaka.org/en/download) ระบุ CC BY 4.0 |
+| ภาพสแกน Sixth Council และ Buddha Jayanti | แหล่งที่มาและเงื่อนไขของสำเนาดิจิทัลแต่ละชุด รวมถึงการเผยแพร่ผ่านคลังสำหรับภาพสแกน Sixth Council และการส่งต่อและแคชสำหรับภาพสแกน Buddha Jayanti |
+| ภาพสแกน Siam Rath และฉบับกัมพูชา | ประกาศเดิมครอบคลุมการโฮสต์ภาพที่แปลงแล้วบนไซต์นี้หรือไม่ |
+| ภาพจำลอง PTS | เหตุผลรองรับการให้บริการแต่ละฉบับพิมพ์ที่สแกน โดยไม่ขึ้นกับสัญญาอนุญาตของข้อความ GRETIL ที่ตรงกัน |
+| ตัวแปลงที่สืบทอดมา | การอนุญาตที่ใช้บังคับกับสำเนาที่รวมอยู่ในคลังและให้บริการพร้อมโปรแกรมอ่าน |
+
+### ภาพสแกน Tipiṭaka ฉบับกัมพูชา (Kᵉ)
+
+ภาพสแกนเรนเดอร์จากสำเนา PDF ของ Bedok ประกาศการแจกจ่ายปรากฏบนหน้าพิมพ์ที่ 4
+ของสำเนาคู่ขนานของเล่มที่ 20
+(*Majjhimanikāya, Mūlapaṇṇāsaka, Paṭhamabhāga*) ซึ่งระบุว่า
+**The Corporate Body of the Buddha Educational Foundation** กรุงไทเป
+เป็นผู้พิมพ์และบริจาคหนังสือเล่มนี้ [เว็บไซต์ของมูลนิธิ](https://www.budaedu.org/)
+
+ประกาศระบุว่า “This book is strictly for free distribution, it is not for sale.”
+[ประกาศการแจกจ่ายต้นฉบับ](public/images/ke-distribution-notice.png)
+
+### ภาพสแกน Tipiṭaka ฉบับหลวงไทย (Sᵉ)
+
+ภาพสแกน Siam Rath มาจากคลังดิจิทัลของสำนักทรัพยากรการเรียนรู้
+จุฬาลงกรณ์มหาวิทยาลัย [ระเบียนรายการ Siam Rath](https://digiverse.chula.ac.th/Info/item/dc:3225)
+
+ลายน้ำระบุว่า “For educational and research purposes only” ตัวอย่างจากเล่มที่ 1
+ยังแสดงวันหมดอายุ 26 ธันวาคม 2026
+[ประกาศการใช้ต้นฉบับ](public/images/se-use-notice.jpg)
+
+### Pali Text Society (Eᵉ)
+
+นโยบายสื่อควบคุมความพร้อมใช้งานของภาพจำลองและข้อความแยกจากกัน
+ข้อความดิจิทัลอิงจาก GRETIL, © Pali Text Society และ
+Dhammakaya Foundation, 2015 โดยมีการแก้ไขและจัดรูปแบบโดย `foureditions`
+[แหล่งที่มา GRETIL](https://gretil.sub.uni-goettingen.de/gretil.html) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
