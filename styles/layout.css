@@ -1,0 +1,225 @@
+/*
+ * Layout and sizing of the whole application (responsive design).
+ *
+ * All the distribution of space lives here; the other stylesheets only set appearance
+ * (colours, typography, inner spacing). Principle: no height is inherited as "100%"
+ * through several levels. The window is shared out with flex boxes: each area takes the
+ * space that is left (flex: 1 1 0), and min-width/min-height: 0 lets the content scroll
+ * inside its area instead of pushing its neighbours.
+ *
+ * Compatibility: the Android app targets Chrome 51, so CSS grid and clamp() are not used
+ * without a fallback; modern units (dvh) come after a fallback.
+ *
+ * Breakpoints (in em: they do not depend on the text size chosen in Settings):
+ *   64em (1024 px)  the tree overlays the content
+ *   50em  (800 px)  the top bar hides the button labels
+ *   44em  (704 px)  the scan panel goes below the text; search columns are stacked
+ *   height 50em     the title bar is hidden
+ */
+
+/* ---------- page ---------- */
+html, body { height: 100%; overflow: hidden; margin: 0; }
+
+#app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;      /* respaldo */
+    height: 100dvh;     /* excludes the browser bar on mobile */
+    margin: 0 auto;
+    text-align: center;
+}
+
+#nav-bar { flex: 0 0 auto; width: 100%; min-width: 0; }
+/* The title is centred on the whole bar: the language menu is taken out of the flow, at the right. */
+.title-bar { position: relative; }
+.title-bar .lang-toggle { position: absolute; right: 8pt; top: 50%; transform: translateY(-50%); }
+/* the dedication under the title bar; the two are always shown */
+#dedication { margin: 0; padding: 3pt 8pt; text-align: center; font-style: italic; font-size: 0.9rem; border-bottom: 1px solid var(--ink); background-color: var(--paper); }
+/* the language menu is offered only when there is more than one language */
+body.single-language .lang-toggle { display: none !important; }
+/* the logo at the far left of the bar, out of the flow like the language menu, so that the title stays centred */
+.title-bar .title-logo { position: absolute; left: 8pt; top: 50%; transform: translateY(-50%); display: block; width: auto; height: 40px; }
+#title-bar-text { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; align-items: center; }
+#title-bar-text .title-box { flex: 0 1 auto; min-width: 0; position: relative; }
+/* BETA right of the title, outside the flow, so that the title stays centred */
+#title-bar-text .beta-badge {
+    position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 0.5rem;
+    padding: 1px 5px; border: 1px solid var(--ink); border-radius: 3px;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1.2; white-space: nowrap;
+}
+#title-bar-text span {
+    display: block;
+    font-family: "Playball", 'Noto Sans', sans-serif;
+    font-weight: 400;
+    font-style: normal;
+    font-size: 36px;
+    line-height: 1.05;
+    white-space: nowrap;
+    text-align: center;
+}
+#title-bar-text span[lang=km] { font-family: 'khmer', 'Noto Sans', sans-serif; line-height: 1.4; }
+/* narrow screens: the title between the logo and the language button, never under them; the button
+   shows only its icon (it keeps its name), the title is smaller and may take two lines, BETA after it */
+@media screen and (max-width: 40em) {
+    .title-bar .lang-toggle .lang-current { display: none; }
+    #title-bar-text { padding: 0 52px; }
+    #title-bar-text .title-box { display: flex; flex-flow: row wrap; justify-content: center; align-items: center; }
+    #title-bar-text span { font-size: 26px; white-space: normal; }
+    #title-bar-text .beta-badge { position: static; transform: none; margin-left: 0.4rem; }
+}
+/* the tree button at the left and the menu at the right stay on the first row, whatever the rows
+   the middle wraps to */
+#search-bar-div { display: flex; flex-flow: row nowrap; align-items: flex-start; min-width: 0; }
+/* every button of the toolbar on one line and of the same height, whatever its font size, its
+   icon (the raised minus and plus of the text sizes) or the length of its label; the text is
+   centred by the line height, so the height does not depend on the font size. Buttons that do
+   not fit go to another row; a label wider than the whole row ends in an ellipsis */
+#search-bar-div .button {
+    box-sizing: border-box;
+    height: calc(1.125rem + 12px);
+    line-height: calc(1.125rem + 10px);
+    padding-top: 0; padding-bottom: 0;
+    white-space: nowrap;
+    min-width: 0; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis;
+}
+/* laptops (up to 1600 px, and a little less up to 1300 px): a smaller bar text, so that the bar stays on one row beside the tree and
+   the dictionary; the buttons keep their height */
+@media screen and (max-width: 100em) {
+    #search-bar-div { font-size: 0.9375rem; }
+}
+@media screen and (max-width: 81.25em) {
+    #search-bar-div { font-size: 0.875rem; }
+}
+/* the two text size buttons go to another row together */
+#search-bar-div .text-size-steps { display: flex; flex: 0 0 auto; }
+/* the tree, language and menu buttons at the ends never shrink: the middle wraps instead */
+#search-bar-div > .button { flex-shrink: 0; }
+#search-bar-div .search-center {
+    flex: 1 1 auto; min-width: 0;
+    display: flex; flex-flow: row wrap; justify-content: center; align-items: center;
+    overflow: auto;
+}
+/* While the tree is beside the text the toolbar starts at its right edge. */
+#search-bar-div .search-center.anchored { justify-content: flex-start; box-sizing: border-box; }
+
+/* area below the bar: tree + active pane */
+#contents-area {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-flow: row nowrap;
+    position: relative;
+}
+#menu-list, #lang-menu { position: absolute; top: 0; right: 0; }
+
+/* ---------- tree ---------- */
+/* of a fixed width, so that unfolding a branch never moves the text beside it: long names wrap */
+.pitaka-tree-container {
+    flex: 0 0 auto;
+    width: 20rem;
+    max-width: 50vw;
+    position: relative; /* the sidebar's tabs and panes fill it (styles/search.css); absolute where it overlays */
+    overflow: hidden;   /* the pane of the chosen tab scrolls, under the tabs */
+}
+
+/* ---------- main panes (text, settings, searches, help…) ---------- */
+.top-pane { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; }
+/* panes with a fixed header and a scrolling list */
+.pane-column { display: flex; flex-direction: column; overflow: hidden; }
+.pane-column > .pane-scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
+.pane-split { flex: 1 1 0; min-height: 0; display: flex; flex-flow: row nowrap; }
+.pane-split > .pane-scroll { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; }
+#help-area { text-align: left; padding: 1rem; }
+#help-area > .pane-close { float: right; position: sticky; top: 0; z-index: 1; } /* stays in sight while the help scrolls */
+
+/* ---------- text view ---------- */
+#text-view-area { display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.tab-heads { flex: 0 0 auto; }
+.tab-contents { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-flow: row nowrap; position: relative; }
+.tab-content { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; position: relative; }
+.tab-content:not([view=columns]):not(.active) { display: none; }
+
+/* ---------- commentary and subcommentary beside the text ---------- */
+.tab-contents.with-related > .tab-content:not(.active),
+.tab-contents.with-subcommentary > .tab-content { display: none; }
+.related-panel { order: 90; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.related-panel.related-primary { order: 0; }
+.related-head {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+    padding-left: 0.6rem; border-bottom: 1px solid var(--border-color);
+    background-color: var(--accent-bg); color: var(--accent-text);
+}
+.related-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; }
+button.related-subcommentary, button.related-back-to-text {
+    flex: 0 0 auto; padding-inline: 0.6rem; white-space: nowrap;
+    color: var(--ink); font-size: 0.875rem; font-weight: 600;
+}
+button.related-subcommentary, button.related-back-to-text { background-color: #fff3b0; }
+button.related-subcommentary:hover, button.related-back-to-text:hover { background-color: #ffe675; }
+@media (pointer: coarse) {
+    .related-head { min-height: 49px; }
+    button.related-subcommentary, button.related-back-to-text { min-height: 44px; }
+}
+.related-close { flex: 0 0 auto; background-color: var(--paper); color: var(--ink); }
+.related-close:hover { background-color: var(--accent-bg); color: var(--accent-text); }
+
+/* ---------- scan panel: half and half with the text ---------- */
+#scan-panel {
+    order: 99;
+    flex: 0 0 50%;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+#scan-panel .scan-head { flex: 0 0 auto; }
+
+/* ---------- medium screens: the tree overlays ---------- */
+@media screen and (max-width: 64em) {
+    .pitaka-tree-container {
+        position: absolute;
+        top: 0; bottom: 0; left: 0;
+        width: 20rem;
+        max-width: 85vw;
+        display: none;
+    }
+    .pitaka-tree-container .user-opened { display: block; }
+}
+
+@media screen and (max-width: 50em) {
+    ::-webkit-scrollbar { width: 6px; }
+}
+
+/* ---------- phones: stack vertically ---------- */
+@media screen and (max-width: 44em) {
+    .tab-contents.with-scan, .tab-contents.with-related { flex-direction: column; }
+    .tab-contents.with-scan > .tab-content { flex: 1 1 0; }
+    .tab-contents.with-scan > #scan-panel { flex: 0 0 50%; border-width: 1px 0 0; }
+    .related-panel { border-top: 1px solid var(--border-color); }
+    .pane-split { flex-direction: column; }
+}
+
+/* ---------- the panels under the text when beside it the text would be too narrow (reading-width.js) ---------- */
+/* The texts stay side by side in the first row and each panel takes a row of its own below them
+   (rows that wrap: CSS grid is newer than Chrome 51). The rows share the height: half for the texts
+   and half for the panel; with both panels, half for the scan and a quarter each for the texts and
+   the commentary. After the phone rules, which these replace while .stacked is set. */
+.tab-contents.stacked { flex-flow: row wrap; align-content: flex-start; }
+.tab-contents.stacked > .tab-content { flex: 1 1 0; height: 50%; box-sizing: border-box; }
+.tab-contents.stacked > #scan-panel,
+.tab-contents.stacked > .related-panel { flex: 0 0 100%; height: 50%; box-sizing: border-box; }
+.tab-contents.stacked.with-scan.with-related > .tab-content,
+.tab-contents.stacked.with-scan.with-related > .related-panel { height: 25%; }
+.tab-contents.stacked > .related-panel { border-top: 1px solid var(--border-color); }
+
+/* On narrow phones the tree and menu buttons have the first row to themselves, at its two ends, and
+   the other buttons the rows below it, centred */
+@media screen and (max-width: 30em) {
+    #search-bar-div { flex-wrap: wrap; justify-content: space-between; }
+    #search-bar-div .search-center { order: 1; flex: 0 0 100%; }
+    #search-button, #apparatus-toggle, #translation-toggle, #commentary-toggle, #pagetag-toggle { font-size: 1rem; }
+}

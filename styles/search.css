@@ -1,0 +1,134 @@
+/* The sidebar and the search, laid out as in the Digital Pali Reader (tabs on top of the sidebar,
+   side-tabs.js; the form in its Search tab; the hits in a tab of the text area, search-client.js),
+   drawn in this reader's own style: ink on paper, 1px ink borders, square corners, the brown accent
+   of the tree bands and the dictionary tabs for what is chosen. */
+
+/* ---------- the sidebar: its tabs on top, the pane of the chosen one scrolls ---------- */
+.side-body { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; }
+.side-tabs {
+    flex: 0 0 auto; display: flex; flex-wrap: nowrap;
+    padding: 4px 4px 0; border-bottom: 2px solid var(--accent-bg); background-color: var(--paper);
+}
+.side-tab {
+    flex: 1 1 0; padding: 0.35rem 0.6rem; border: 1px solid var(--ink); border-bottom: none; border-radius: 0.5rem 0.5rem 0 0;
+    background-color: var(--paper); color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; white-space: nowrap;
+}
+.side-tab + .side-tab { margin-left: 2px; }
+.side-tab:hover, .side-tab.active { background-color: var(--accent-bg); border-color: var(--accent-bg); color: var(--accent-text); }
+.side-pane { flex: 1 1 0; min-height: 0; overflow: auto; }
+#side-pane-search { padding: 0.5rem; text-align: left; overflow-wrap: break-word; background-color: var(--paper); color: var(--ink); }
+#side-pane-search * { box-sizing: border-box; }
+
+/* ---------- the form ---------- */
+.sf-control {
+    display: block; width: 100%; padding: 0.3rem 0.45rem;
+    font: inherit; font-size: 1rem; line-height: 1.4; color: var(--ink);
+    background-color: var(--paper); border: 1px solid var(--ink);
+}
+.sf-control.sf-small { display: inline-block; width: 3.4rem; padding: 0.1rem 0.3rem; font-size: 0.9rem; text-align: center; }
+.sf-select { display: inline-block; width: auto; padding: 0.15rem 0.3rem; font-size: 0.9rem; }
+.sf-input-group { display: flex; align-items: stretch; width: 100%; }
+.sf-input-group .sf-control { flex: 1 1 auto; min-width: 0; font-size: 1.1rem; }
+.sf-btn {
+    display: inline-block; padding: 0.3rem 0.6rem;
+    font: inherit; font-size: 0.95rem; line-height: 1.4; text-align: center; white-space: nowrap; cursor: pointer;
+    color: var(--ink); background-color: var(--paper); border: 1px solid var(--ink);
+}
+.sf-btn:hover, .sf-btn.active { color: var(--accent-text); background-color: var(--accent-bg); }
+.sf-btn[disabled] { opacity: 0.4; cursor: default; color: var(--ink); background-color: var(--paper); }
+.sf-btn.sf-btn-append { border-left: 0; }
+.sf-btn-group { display: flex; margin: 0.4rem 0; }
+.sf-btn-group .sf-btn { flex: 1 1 0; min-width: 0; white-space: normal; }
+.sf-btn-group .sf-btn + .sf-btn { border-left: 0; }
+.sf-help { margin: 0.3rem 0 0; font-size: 0.8rem; font-style: italic; }
+/* a group of options: a band like those of the tree, the options under it */
+.sf-card { margin: 0 0 0.4rem; font-size: 0.9rem; }
+#search-form .sf-card { margin-bottom: 0.65rem; }
+.sf-card-header {
+    display: block; padding: 0.25rem 0.5rem; border-radius: 0.5rem;
+    background-color: var(--accent-bg); color: var(--accent-text);
+}
+.sf-card-body { padding: 0.35rem 0.5rem; }
+.sf-check { display: block; position: relative; padding: 0.25rem 0.4rem 0.25rem 1.4rem; cursor: pointer; }
+.sf-check input { position: absolute; left: 0.1rem; top: 0.45rem; margin: 0; }
+.search-witness-list, .search-equiv-short, #search-collection-list { display: flex; flex-wrap: wrap; }
+.search-witness-list .sf-check { flex: 1 0 3.15rem; }
+.search-equiv-short .sf-check { flex: 0 1 50%; }
+#search-collection-list .sf-check { flex: 1 1 10rem; min-width: 0; }
+#side-pane-search input[type=checkbox] { accent-color: var(--accent-bg); } /* not the browser's blue */
+.search-options { padding: 0.1rem 0.5rem; }
+.search-option.hidden { display: none; }
+.option-distance { display: block; padding: 0.15rem 0; }
+.search-pair {
+    display: flex; flex-wrap: wrap; align-items: center;
+    margin-top: 0.35rem; padding-top: 0.35rem; border-top: 1px solid var(--border-color);
+}
+.search-pair > span { margin-right: 0.5rem; }
+.search-pair-fields { display: flex; align-items: center; max-width: 100%; }
+.search-pair-fields .sf-control { min-width: 0; }
+.search-pair-fields span { margin: 0 0.3rem; }
+/* the collections: a band that folds, with the chevron of the tree bands */
+details.search-filter > summary { cursor: pointer; list-style: none; }
+details.search-filter > summary::-webkit-details-marker { display: none; }
+details.search-filter > summary::before {
+    font-family: "lucide"; content: "\e06f"; /* chevron-right */
+    display: inline-block; width: 1em; padding-right: 0.4rem;
+}
+details.search-filter[open] > summary::before { content: "\e06d"; /* chevron-down */ }
+
+/* the Search button of the bar, pressed while the form is shown */
+#search-button.active { background-color: var(--accent-bg); color: var(--accent-text); }
+
+/* ---------- the tab of the hits ---------- */
+.tab-head.special-tab .tab-icon { flex: 0 0 auto; margin-right: 0.35rem; }
+.tab-content.search-tab-content { padding: 0.5rem 0.75rem; word-spacing: normal; font-size: 1rem; text-align: left; }
+.search-results-pane * { box-sizing: border-box; }
+/* a thin striped bar that moves while the query is answered */
+.search-progress { height: 4px; margin-bottom: 0.25rem; overflow: hidden; visibility: hidden; }
+.search-results-pane.busy .search-progress { visibility: visible; }
+.search-progress-bar {
+    width: 100%; height: 100%; background-color: var(--accent-bg);
+    background-image: linear-gradient(45deg, rgba(255, 255, 255, 0.25) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.25) 50%, rgba(255, 255, 255, 0.25) 75%, transparent 75%, transparent);
+    background-size: 1rem 1rem; animation: search-stripes 1s linear infinite;
+}
+@keyframes search-stripes { from { background-position: 1rem 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .search-progress-bar { animation: none; } }
+.search-status { padding: 0.3rem 0; font-style: italic; }
+.search-status.error { font-weight: bold; font-style: normal; }
+/* the forms found, in two columns, each with its count */
+.search-forms-card { border: 1px solid var(--ink); }
+#search-forms { -webkit-column-count: 2; column-count: 2; -webkit-column-gap: 1.5rem; column-gap: 1.5rem; max-height: 12rem; overflow-y: auto; padding: 0.3rem 0.5rem; }
+.search-form { display: block; padding: 0.05rem 0; -webkit-column-break-inside: avoid; break-inside: avoid; }
+.search-count { margin-left: 0.3rem; font-size: 0.8rem; opacity: 0.7; }
+.search-sort { display: none; margin: 0.4rem 0; font-size: 0.9rem; }
+.search-results-pane.has-hits .search-sort { display: block; }
+.search-hits-card { display: none; border-top: 1px solid var(--ink); }
+.search-results-pane.has-hits .search-hits-card { display: block; }
+#search-results { margin: 0; padding: 0; list-style: none; }
+/* a book: a band like those of the tree, over its hits */
+.search-book { margin: 0.4rem 0 0.1rem; padding: 0.25rem 0.5rem; border-radius: 0.5rem; background-color: var(--accent-bg); color: var(--accent-text); }
+.search-hit { padding: 0.3rem 0.4rem; cursor: pointer; }
+.search-hit + .search-hit { border-top: 1px solid rgba(0, 0, 0, 0.12); }
+.search-hit:hover, .search-hit:focus { box-shadow: inset 3px 0 0 var(--ink); outline: none; }
+.search-hit.opened { background-color: var(--text-page-bg); }
+/* its reference, as in the Digital Pali Reader: every level above it, then its paragraph */
+.search-place { display: block; font-size: 0.85rem; color: var(--search-reference-color); }
+.search-place-level:first-child { font-weight: bold; }
+.search-place-sep { opacity: 0.7; }
+.search-place-para { margin-left: 0.5rem; white-space: nowrap; }
+/* a hit: its whole paragraph and the words found in orange, as in the Digital Pali Reader */
+.search-para { margin: 0.15rem 0 0; font-size: var(--text-size, 16px); line-height: 1.5; text-align: justify; }
+mark.search-match { background: transparent; color: var(--search-hit-color); font-weight: normal; }
+/* the base words that a reading of another edition replaces: underlined too */
+mark.search-match.in-reading { text-decoration: underline; }
+.search-reading { display: block; padding-left: 1rem; }
+.search-reading-wit { margin-right: 0.4rem; font-size: 0.85rem; opacity: 0.8; }
+.search-reading-text { font-weight: bold; }
+.search-pager { padding: 0.4rem 0; text-align: center; }
+.search-pager:empty { display: none; }
+.search-range { font-size: 0.9rem; }
+
+/* the preview tab of the search hits: its title in italics, a pin to keep it */
+.tab-head.preview .head-label { font-style: italic; }
+.tab-head .keep-icon { cursor: pointer; opacity: 0.7; }
+.tab-head .keep-icon:hover { opacity: 1; }

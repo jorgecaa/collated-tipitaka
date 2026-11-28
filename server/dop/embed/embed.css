@@ -1,0 +1,93 @@
+/* Injected into the gandhari.org page that server/dop relays to the DoP tab of the reader's
+   dictionary panel; adapted from ../testgandhari/embed/embed.css. It removes the navigation of
+   gandhari.org and moves the panels up into the space it leaves. */
+
+div.menubar,
+div#submenu,
+select#searchtype,
+img.logo {
+  display: none !important;
+}
+
+/* Of the tab bar only the search box is left, at the top and full width. */
+div.submenubar {
+  top: 0 !important;
+  left: 0 !important;
+  border-left: none !important;
+  box-shadow: none !important;
+  padding: 4px 1em !important;
+  box-sizing: border-box;
+}
+
+div.submenubar div.submenu {
+  position: static !important;
+}
+
+div.submenubar div.searchandfilter {
+  float: none !important;
+  width: 100% !important;
+  text-align: left !important;
+}
+
+input#searchBox {
+  width: 100% !important;
+  box-sizing: border-box;
+  font-size: 16px;   /* 16px or more keeps iOS from zooming in on focus */
+  padding: 6px 8px !important;
+}
+
+div.content {
+  padding-top: 44px !important;
+}
+
+/* At small widths the Foreword/Abbreviations/Refs buttons covered the title: they go on a line
+   of their own above it. */
+@media (max-width: 600px) {
+  div.citeascontainer {
+    position: static !important;
+    float: none !important;
+    text-align: right !important;
+    margin: 4px 1em 0 0 !important;
+  }
+
+  /* The credits were left in a column of ~100px and their second line was cut. */
+  div#credit {
+    left: 0 !important;
+    width: auto !important;
+    text-align: right !important;
+  }
+}
+
+/* Long Pali compounds have nowhere to break and overflowed the width. */
+div.gd3definition {
+  overflow-wrap: anywhere;
+}
+
+/* Fallback: embed.js recomputes it from where the line of authors ends. In the original: top
+   166px with 80px of menus above; now 44px of search box. */
+div.gd3list,
+div.gd3definition {
+  top: 130px !important;
+}
+
+@media only screen and (max-device-width: 480px) {
+  /* In the original: top 120px with 50px of menus above. */
+  div.gd3list,
+  div.gd3definition {
+    top: 114px !important;
+  }
+}
+
+/* No list of results: only the article, full width. */
+div.leftpanel,
+div#resultscount {
+  display: none !important;
+}
+
+div.gd3definition {
+  left: 1em !important;
+  right: 1em !important;
+  width: auto !important;
+  max-width: none !important;
+  margin-right: 0 !important;
+}

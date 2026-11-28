@@ -1,0 +1,5 @@
+# The scan images in scans/ (Git LFS, ~760 MB) are NOT downloaded on clone: they are only
+# needed when the scans are not available locally. To fetch them:
+#   git lfs pull --include="scans/**"
+[lfs]
+	fetchexclude = scans/**

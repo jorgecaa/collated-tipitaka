@@ -1,0 +1,107 @@
+.pitaka-tree-container {
+    background-color: var(--main-bcolor);
+    z-index: 4;
+    border-right: 1px solid var(--ink);
+}
+
+.pitaka-tree {
+    text-align: left;
+    font-size: 0.9rem;
+}
+.pitaka-tree .UT[lang=th], .pitaka-tree .PT[script=th] { font-size: 1.5em; }
+/* band above each group: Pali Canon, Commentary, Subcommentary, Other */
+.pitaka-tree .tree-divider {
+    background-color: var(--accent-bg);
+    color: var(--accent-text);
+    text-align: left; /* chevrons and names one under the other */
+    padding: 0.3rem 0.5rem;
+    /* rounded corners, inset from the edges of the tree so that they show; folded bands stay apart */
+    border-radius: 0.5rem;
+    margin: 4px 6px 0;
+    cursor: pointer;
+}
+/* a chevron: right when the group is folded, down when it is open */
+.pitaka-tree .tree-divider::before {
+    font-family: "lucide";
+    content: "\e06f"; /* chevron-right */
+    display: inline-block;
+    width: 1em;
+    padding-right: 0.4rem;
+}
+.pitaka-tree .tree-divider.open::before { content: "\e06d"; /* chevron-down */ }
+
+/* the texts of a group start a little to the right of the name in its band */
+.pitaka-tree > ul {
+    margin: 0px 0px 0px -8px;
+    padding: 0.3rem;
+}
+.pitaka-tree ul {
+    list-style: none inside none;
+    /* change indentation width */
+    padding-left: 15px;
+}
+.pitaka-tree a {
+    display: block;
+    position: relative;
+    cursor: pointer;
+    text-decoration: none;
+    padding: 0.25rem 0 0.25rem 20px;
+    overflow-wrap: break-word; /* the tree has a fixed width: a long name wraps, a long word breaks */
+}
+.pitaka-tree a:active { font-weight: normal; }
+/* the text of the active tab: bold and blue, like the chevrons of the branches that lead to it */
+.pitaka-tree li.current-text > a { font-weight: 600; color: var(--tree-way-color); }
+/* tabs: the + on the text under the mouse opens it in a tab of its own */
+.pitaka-tree .tree-new-tab { position: absolute; right: 0.3rem; top: 50%; transform: translateY(-50%); padding: 0.15rem 0.35rem;
+    background-color: var(--main-bcolor); border: 1px solid var(--border-color); border-radius: 3px; font-size: 0.85rem; }
+.pitaka-tree .tree-new-tab:hover { background-color: var(--accent-bg); color: var(--accent-text); }
+
+.pitaka-tree a:before {
+    font-family: "lucide";
+    content: "\e0cc"; /* file-text */
+    display: inline-block;
+    width: 1em; /* chevrons and file icons take the same width, so the names line up */
+    text-align: center;
+    padding-right: 5px;
+}
+
+.pitaka-tree a:hover::before { -webkit-text-stroke: 0.05em currentColor; }
+
+/* a chevron for whatever has children (the tree's own parents, files with headings and headings with
+   sub-headings), right when folded and down when open, like the bands; the leaf icon above for the
+   rest: the suttas and the files without headings */
+.pitaka-tree li.parent > a:before,
+.pitaka-tree li.branch > a:before {
+    content: "\e06f"; /* chevron-right */
+}
+.pitaka-tree li.parent > a:hover::before,
+.pitaka-tree li.branch > a:hover::before {
+    -webkit-text-stroke: 0.05em currentColor;
+}
+
+.pitaka-tree li.parent.active > a:before,
+.pitaka-tree li.branch.active > a:before {
+    -webkit-text-stroke: 0.05em currentColor;
+    content: "\e06d"; /* chevron-down */
+    color: var(--tree-way-color);
+}
+
+/* a file whose headings are on their way (the title index is downloaded the first time) */
+.pitaka-tree li.loading > a {
+    cursor: progress;
+}
+.pitaka-tree li.loading > a:before {
+    content: "\e10a"; /* loader-circle */
+}
+
+.pitaka-tree > ul > li ul {
+    display: none;
+}
+.pitaka-tree li {
+    position: relative;
+}
+/* the headings of a file could not be loaded: said under it (a click on the file tries again) */
+.pitaka-tree .tree-error { padding: 0.2rem 0 0.2rem 1.5rem; font-size: 0.85em; font-style: italic; white-space: normal; }
+
+/* the keyboard's focus on an item of the tree: inside it, since the tree clips what goes past its edge */
+.pitaka-tree .tree-divider:focus-visible, .pitaka-tree li > a:focus-visible { outline-offset: -2px; box-shadow: none; }

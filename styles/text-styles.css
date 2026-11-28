@@ -1,0 +1,504 @@
+
+
+.tab-contents { word-break: break-word; }
+.tab-content { font-size: var(--text-size, 16px); } /* the text size setting applies only to the text being read */
+.tab-content { line-height: 1.5; word-spacing: 6px; } /* 6px on top of the space; justified lines stretch further */
+.tab-content { padding: 0.3rem 0.6rem 0.3rem 0.6rem; border-right: 1px solid var(--border-color) }
+
+/* one row of tabs: they narrow down to a minimum width, then the row scrolls sideways, without a scrollbar */
+/* the tabs stand on a brown line, as the sidebar's and the dictionary's: rounded at the top, a little apart */
+.tab-heads { display: flex; flex-direction: row; flex-wrap: nowrap; position: relative; background-color: var(--paper); border-bottom: 2px solid var(--accent-bg); }
+.tab-heads[view=disabled] { display: none; }
+.tab-strip { flex: 1 1 auto; min-width: 0; display: flex; flex-flow: row nowrap; align-items: flex-end; position: relative; padding: 4px 4px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tab-strip::-webkit-scrollbar { display: none; }
+.tab-heads[view=columns] .tab-strip { overflow: hidden; }
+.tab-head { flex: 0 1 14rem; min-width: 7rem; box-sizing: border-box; cursor: pointer; padding: 0.4rem 0.5rem 0.4rem 0.8rem; border: 1px solid var(--border-color); border-bottom: none; border-radius: 0.5rem 0.5rem 0 0; display: flex; align-items: center; justify-content: flex-start; }
+.tab-head + .tab-head { margin-left: 2px; }
+.tab-head[view=columns] { flex: 1 1 0; min-width: 0; justify-content: center; background-color: var(--main-bcolor); color: var(--main-color); font-weight: 900; }
+.tab-head.active { background-color: var(--accent-bg); border-color: var(--accent-bg); color: var(--accent-text); } /* the same in tabs and columns: the brown of the tree bands and the sidebar's tabs */
+/* where a dragged tab will be put */
+.tab-head.drop-before { box-shadow: inset 3px 0 0 var(--ink); }
+.tab-head.drop-after { box-shadow: inset -3px 0 0 var(--ink); }
+
+/* the title takes the room left by the letter and the cross, and ends in an ellipsis */
+.tab-head .head-label {text-overflow: ellipsis;  white-space: nowrap;  overflow: hidden;  min-width: 0; flex: 1 1 auto; display: inline-block;}
+.tab-head[view=columns] .head-label { flex: 0 1 auto; max-width: 10rem;}
+.tab-head .coll-icon, .tab-list .coll-icon { padding-right: 5pt; font-family: 'Noto Sans', sans-serif; }
+/* the letter of the collection only when it says something: commentary, subcommentary, other texts */
+.tab-head .coll-icon.M, .tab-list .coll-icon.M { display: none; }
+.tab-head .close-icon { flex: 0 0 auto; padding-left: 0.5rem; }
+.tab-head .close-icon:hover { font-weight: 900;}
+/* the cross on the active tab and on the one under the mouse; hidden, not removed, so that no tab changes width */
+.tab-head[view=tabbed]:not(.active):not(:hover) .close-icon { visibility: hidden; }
+@media (hover: none) { .tab-head[view=tabbed] .close-icon { visibility: visible !important; } } /* touch: always */
+.tab-head:only-child .close-icon { visibility: hidden !important; } /* the last tab cannot be closed */
+/* at the end of the row: the list of the open and the recently closed tabs, with the number of open tabs */
+.tab-actions { flex: 0 0 auto; display: flex; align-items: center; position: relative; }
+.tab-list-button { cursor: pointer; padding: 0.5rem 0.7rem; white-space: nowrap; border: 0; background: transparent; color: inherit; font: inherit; }
+/* the keyboard's focus on a tab or an item of the tab menus: inside it, where the row clips it */
+.tab-head:focus-visible, .tab-list-item:focus-visible, .tab-menu-item:focus-visible { outline-offset: -2px; box-shadow: none; }
+.tab-list-button:hover { background-color: var(--accent-bg); color: var(--accent-text); }
+.tab-list-button .tab-count { font-size: 0.85em; padding-right: 0.3rem; font-family: 'Noto Sans', sans-serif; }
+.tab-list-button .tab-count:empty { display: none; }
+/* columns: the heads keep the width of their columns, the button sits over the end of the last one */
+.tab-heads[view=columns] .tab-actions { position: absolute; top: 0; right: 0; bottom: 0; background-color: var(--paper); }
+.tab-heads[view=columns] .tab-head:last-child { padding-right: 3rem; }
+.tab-list, .tab-menu { position: absolute; top: 100%; right: 0; z-index: 20; min-width: 15rem; max-width: 80vw; max-height: 60vh; overflow-y: auto;
+    text-align: left; background-color: var(--paper); color: var(--ink); border: 1px solid var(--ink); }
+.tab-list-filter { display: block; box-sizing: border-box; width: calc(100% - 1rem); margin: 0.5rem; padding: 0.3rem 0.5rem; font: inherit;
+    color: var(--ink); background-color: var(--paper); border: 1px solid var(--border-color); }
+.tab-list-heading { display: block; padding: 0.4rem 0.8rem 0.2rem; font-size: 0.85em; font-style: normal; font-weight: bold; }
+.tab-list-item + .tab-list-heading { border-top: 1px solid var(--ink); }
+.tab-list-item, .tab-menu-item { cursor: pointer; padding: 0.4rem 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab-menu-item { display: block; font-style: normal; }
+.tab-list-item:hover, .tab-list-item.active, .tab-menu-item:hover { background-color: var(--accent-bg); color: var(--accent-text); }
+/* the menu of a tab (right click): placed at the mouse */
+.tab-menu { top: 0; right: auto; min-width: 12rem; }
+.tab-menu-item.disabled { opacity: 0.4; pointer-events: none; }
+
+
+/* The remaining collection links float at the top left while their text scrolls. */
+.coll-buttons { position: -webkit-sticky; position: sticky; top: 10px; z-index: 2; height: 0; overflow: visible; display: flex; flex-direction: row; font-size: 1rem;}
+.coll-button { font-family: 'Noto Sans', sans-serif; cursor: pointer; width: 2rem; height: 2rem; line-height: 2rem; border: 1px solid var(--ink); background-color: var(--paper); color: var(--ink); }
+.coll-button:hover {font-weight: bold; font-size: 1.5rem;}
+/* Reserve room for floating links only in panes that have them. */
+.tab-content { --coll-room: 2rem; }
+.tab-content.has-collection-buttons { --coll-room: 4.5rem; }
+@media screen and (max-width: 100em) {
+    .coll-buttons { flex-direction: column; }
+    .tab-content.has-collection-buttons { --coll-room: 3.25rem; }
+}
+@media screen and (max-width: 100em) and (pointer: coarse) {
+    .tab-content.has-collection-buttons { --coll-room: 4.25rem; }
+}
+
+
+/* MAIN TEXT */
+
+n { color: var(--special-color); font-style: italic; } /* note can appear in dialog too */
+n.click { cursor: pointer;}
+n.click::before { font-family: "lucide"; content: "\e1ef"; /* asterisk */ font-size: 0.8rem;}
+n.click:hover::before { font-weight: 900;}
+n abbr {cursor: pointer;}
+/* critical apparatus of the four editions (four nikāyas): underlined lemma + its entry */
+w.collated, .collated-gap { text-decoration: underline; }
+w.collated-omission, .collated-gap.collated-omission { text-decoration-color: #666666; text-decoration-style: dashed; }
+n.collation { color: var(--icon-color); }
+/* with "Show On Click" the underline of the lemma already marks the apparatus entry: no asterisk;
+   the VRI notes of the text are hidden */
+n.click { display: none; }
+w.collated, .collated-gap { cursor: help; }
+/* the apparatus hidden with its button: no underline, no entry, no popup */
+body.apparatus-hidden w.collated, body.apparatus-hidden .collated-gap { text-decoration: none; cursor: auto; }
+body.apparatus-hidden n.collation { display: none; }
+#apparatus-popup, #grammar-card {
+    position: fixed; z-index: 200; max-width: min(26rem, calc(100vw - 16px)); padding: 0.4rem 0.6rem;
+    background-color: var(--main-bcolor); color: var(--main-color); text-align: left; font-size: 0.9rem;
+    border: 1px solid var(--ink);
+}
+/* Every popup (popup-frame.js): resized from its bottom right corner, dragged by its bar (the head
+   of the scanned page), with the red pin and the close button at the top right */
+#apparatus-popup, #grammar-card { padding-top: 0; overflow: auto; resize: both; min-width: 10rem; min-height: 4rem; }
+#edition-scan { resize: both; overflow: hidden; min-width: 12rem; min-height: 10rem; }
+.pf-bar {
+    min-height: 1.3rem;
+    position: -webkit-sticky; position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end;
+    margin: 0 -0.6rem 0.2rem; background-color: var(--main-bcolor); cursor: move;
+}
+#edition-scan .es-head { cursor: move; }
+/* the grip that shows the popup can be dragged: in the middle of the bar, before the title of the scan */
+.pf-grip { color: var(--icon-color); opacity: 0.55; }
+.pf-bar .pf-grip { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+#edition-scan .es-head .pf-grip { flex: 0 0 auto; margin-right: 0.5rem; }
+.pf-bar .button { padding: 0.15rem 0.4rem; font: inherit; line-height: 1; color: var(--icon-color); background: transparent; border: 0; cursor: pointer; }
+.pf-bar .button:hover { background: var(--accent-bg); color: var(--accent-text); }
+/* the pin: red, leaning while the popup closes by itself, upright and boxed once pinned */
+.pf-frame .pf-pin i { color: var(--pin-color); transform: rotate(45deg); }
+.pf-frame .pf-pin.pf-pinned i { transform: none; }
+.pf-frame .pf-pin.pf-pinned, #edition-scan .es-controls .button.pf-pin[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--pin-color); background: var(--paper); }
+.pf-frame .pf-pin:hover i { color: var(--accent-text); }
+/* while a popup is dragged or resized, the text under the pointer is not selected */
+body.pf-busy { -webkit-user-select: none; user-select: none; }
+#apparatus-popup .ap-entry + .ap-entry { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color); }
+/* the lemma centred, its number at the right edge */
+#apparatus-popup .ap-head { position: relative; padding: 0 2.5em; margin-bottom: 0.25rem; text-align: center; }
+#apparatus-popup .ap-lemma { font-weight: bold; color: var(--special-color); }
+#apparatus-popup .ap-num { position: absolute; right: 0; bottom: 0; color: var(--icon-color); font-size: 0.85em; }
+/* the readings at the foot, after the grammar card, under a black band of the size of a card tab;
+   with several entries, each block under its number */
+#apparatus-popup .ap-title { margin: 0.5rem 0 0.4rem; padding: 0.15rem 0.5rem; font-size: 0.85em; background-color: var(--ink); color: var(--paper); }
+#apparatus-popup .ap-head, #apparatus-popup .ap-variants { word-break: break-word; overflow-wrap: anywhere; }
+#apparatus-popup .ap-entry > .ap-num { position: static; margin-bottom: 0.1rem; }
+#apparatus-popup .ap-readings { border-collapse: collapse; width: 100%; }
+#apparatus-popup .ap-readings td { padding: 0.1rem 0.4rem 0.1rem 0; vertical-align: top; }
+#apparatus-popup .ap-sigla { font-weight: bold; }
+#apparatus-popup .ap-witness { display: inline-block; white-space: nowrap; }
+#apparatus-popup .ap-frequency { margin-left: 0.2em; font-size: 0.85em; font-weight: normal; font-variant-numeric: tabular-nums; color: var(--icon-color); }
+#apparatus-popup td.ap-attestation { width: 1px; white-space: nowrap; padding-right: 0.75rem; text-align: right; font-size: 0.85em; font-weight: bold; font-variant-numeric: tabular-nums; color: var(--reference-green); }
+#apparatus-popup .ap-notes { margin-top: 0.45rem; font-size: 0.85em; }
+#apparatus-popup .ap-notes-label { font-weight: bold; }
+#apparatus-popup .ap-notes ul { margin: 0.15rem 0 0; padding-inline-start: 1.25em; }
+#apparatus-popup .ap-dop-error { color: #c62828; }
+#apparatus-popup .ap-unavailable { color: var(--icon-color); }
+#apparatus-popup .ap-national { color: var(--scan-link-color); }
+#apparatus-popup .ap-scan { cursor: pointer; }
+#apparatus-popup .ap-scan:hover { text-decoration: underline; }
+#apparatus-popup .ap-eye { margin-left: 0.2em; font-size: 0.7em; font-weight: normal; vertical-align: 0.1em; }
+#apparatus-popup .ap-edition .ap-reading, #apparatus-popup .ap-edition .ap-silence { color: var(--scan-link-color); }
+.word-zoom { margin-left: 0.2em; padding: 0.1em 0.25em; border: 0; background: transparent; color: inherit;
+    font-size: 0.8em; cursor: zoom-in; }
+#reading-zoom { position: fixed; z-index: 210; box-sizing: border-box; pointer-events: none;
+    padding: 0.2em 0.4em; font-size: 4rem; line-height: 1.3; overflow-wrap: break-word;
+    background-color: var(--main-bcolor); border: 1px solid var(--ink); }
+/* where the lemma differs from its readings (reading-diff.js); a plain underline before Chrome 57 */
+#apparatus-popup .ap-diff { text-decoration: underline; text-decoration-color: var(--diff-color); text-decoration-thickness: 2px; }
+/* the scanned page of a reading (edition-scan.js), beside the apparatus popup */
+#edition-scan {
+    position: fixed; z-index: 210; display: flex; flex-direction: column; box-sizing: border-box;
+    background-color: var(--paper); color: var(--ink); border: 1px solid var(--ink); text-align: left;
+}
+#edition-scan .es-head { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--ink); font-size: 0.85rem; }
+#edition-scan .es-reference { flex: 1 1 0; min-width: 0; }
+#edition-scan .es-reading-title {
+    flex: 0 0 100%; order: -1; text-align: center; color: var(--scan-link-color);
+    font-size: 1.12rem; font-weight: 600; line-height: 1.25; max-height: 3.75em; overflow: auto; overflow-wrap: break-word;
+}
+#edition-scan .es-reading-title .PT { font-size: inherit; line-height: inherit; }
+#edition-scan .es-controls { flex: 0 0 auto; white-space: nowrap; }
+#edition-scan .es-modes { flex: 0 0 auto; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--border-color); text-align: center; }
+#edition-scan .es-modes button {
+    margin: 0 0.15rem; padding: 0.3em 0.75em; border: 1px solid var(--border-color);
+    background: var(--paper); color: var(--ink); font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+#edition-scan .es-modes button[aria-controls="edition-scan-text"] {
+    border-color: var(--pin-color); background: var(--pin-color); color: #fff;
+}
+#edition-scan .es-modes button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px currentColor; }
+#edition-scan .es-scan-pane, #edition-scan .es-text-pane { flex: 1 1 0; min-height: 0; }
+#edition-scan .es-scan-pane { display: flex; flex-direction: column; }
+#edition-scan .es-text-pane { overflow: auto; padding: 0.65rem 0.85rem; line-height: 1.5; }
+#edition-scan .es-text-pane [lang="pi-Latn"] { font-family: 'Noto Sans', sans-serif; white-space: pre-wrap; overflow-wrap: break-word; }
+#edition-scan .es-reading-match { background-color: #ffe675; color: var(--ink); }
+#edition-scan .es-message { padding: 0.5rem; font-size: 0.9rem; }
+#edition-scan .es-foot { flex: 0 0 auto; padding: 0.25rem 0.5rem; border-top: 1px solid var(--ink); font-size: 0.75rem; line-height: 1.3; }
+#edition-scan .es-distribution { margin-top: 0.2rem; }
+
+/* Image controls and the scrollable canvas used by both scan viewers. */
+.scan-image-tools {
+    flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    padding: 0.12rem 0.25rem; border-bottom: 1px solid var(--border-color);
+}
+.scan-image-tools .button, #edition-scan .es-controls .button, #scan-panel .scan-tools .button {
+    padding: 0.25rem 0.35rem; font: inherit; color: var(--ink); background: var(--paper);
+}
+.scan-image-tools .button:hover, #edition-scan .es-controls .button:hover, #scan-panel .scan-tools .button:hover {
+    background: var(--accent-bg); color: var(--accent-text);
+}
+.scan-image-tools .button[aria-pressed="true"], #edition-scan .es-controls .button[aria-pressed="true"] {
+    background: var(--accent-bg); color: var(--accent-text);
+}
+.scan-image-tools .button:disabled { opacity: 0.45; cursor: default; }
+.scan-image-level { min-width: 3em; text-align: center; font-size: 0.85rem; }
+.scan-image-view {
+    flex: 1 1 0; min-height: 0; min-width: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    position: relative; touch-action: manipulation;
+}
+.scan-image-view.scan-image-magnified { overflow-x: auto; }
+.scan-image-page { position: relative; overflow: hidden; margin: 0 auto; background: white; cursor: zoom-in; }
+.scan-image-page img { position: absolute; display: block; max-width: none; user-select: none; }
+.scan-image-magnified .scan-image-page { cursor: zoom-out; }
+.scan-image-grab .scan-image-page { cursor: grab; }
+.scan-image-dragging, .scan-image-dragging .scan-image-page { cursor: grabbing; }
+.scan-image-contrast img { filter: contrast(1.5); }
+.scan-image-message { display: block; padding: 1rem; }
+#apparatus-popup .ap-silence { font-style: italic; }
+/* grammar card (grammar-card.js): alone, or after the readings in the apparatus popup */
+/* as tall as the window lets them (placePopup: down to the dictionary panel at the bottom), so that
+   they scroll inside only when they do not fit in it */
+#grammar-card, #apparatus-popup { max-height: calc(100vh - 16px); overflow-y: auto; }
+/* "Report a problem" at the foot of both popups (report-dialog.js): of the size of a card tab */
+.rp-open { display: block; margin: 0.5rem 0 0 auto; padding: 0.15rem 0.5rem; font: inherit; font-size: 0.85em; cursor: pointer;
+    background-color: var(--paper); color: var(--ink); border: 1px solid var(--ink); }
+.rp-open:hover { background-color: var(--accent-bg); color: var(--accent-text); }
+/* the dialog of the report: the clicks fall on the form, never on the dialog, which would close it */
+#report-dialog { padding: 0; width: min(28rem, calc(100vw - 32px)); }
+/* the confirmation before the dictionary panel is disabled (dpd-panel.js confirmDisable), like the report's */
+#dpd-disable-dialog { padding: 0; width: 24rem; max-width: calc(100vw - 32px); }
+#dpd-disable-dialog p { margin: 0; line-height: 1.4; }
+.rp-form { padding: 1rem; font-size: 0.9rem; }
+.rp-title { margin: -1rem -1rem 0.75rem; padding: 0.3rem 1rem; background-color: var(--ink); color: var(--paper); }
+.rp-about { margin-bottom: 0.75rem; overflow-wrap: anywhere; }
+.rp-about a { color: var(--link-color); }
+.rp-field { display: block; margin-bottom: 0.5rem; }
+.rp-field > span { display: block; margin-bottom: 0.15rem; font-size: 0.85em; }
+.rp-field input, .rp-field textarea { display: block; width: 100%; box-sizing: border-box; padding: 0.3rem; font: inherit;
+    color: var(--ink); background-color: var(--paper); border: 1px solid var(--ink); border-radius: 0; }
+.rp-field textarea { resize: vertical; }
+.rp-trap { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+.rp-note { font-size: 0.85em; }
+.rp-status:not(:empty) { margin-top: 0.5rem; font-weight: bold; }
+.rp-sent { margin-bottom: 0.5rem; }
+.rp-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }
+.rp-buttons button { padding: 0.3rem 1rem; font: inherit; cursor: pointer; background-color: var(--paper); color: var(--ink); border: 1px solid var(--ink); }
+.rp-buttons button.rp-send, .rp-buttons button:hover { background-color: var(--accent-bg); border-color: var(--accent-bg); color: var(--accent-text); }
+.rp-buttons button:disabled { opacity: 0.5; cursor: wait; }
+.rp-buttons button.dpd-disable-confirm { background-color: #c62828; border-color: #c62828; color: #ffffff; }
+.rp-buttons button.dpd-disable-confirm:hover { background-color: #a31f1f; border-color: #a31f1f; }
+#apparatus-popup .gc-card { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--ink); }
+.gc-card { cursor: pointer; }
+/* the foot of both popups: the DPD credit on the left, when they show its record, and "Report a problem" on the right */
+.gc-foot { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; }
+.gc-foot .rp-open { margin: 0 0 0 auto; }
+.gc-credit { font-size: 0.75em; color: var(--icon-color); text-decoration: none; }
+.gc-credit:hover { text-decoration: underline; }
+.gc-tabs { display: flex; flex-flow: row nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; margin-bottom: 0.4rem; border-bottom: 1px solid var(--ink); }
+.gc-tabs::-webkit-scrollbar { height: 3px; }
+.gc-tab { flex: 0 0 auto; padding: 0.15rem 0.5rem; white-space: nowrap; cursor: pointer; font-size: 0.85em; border-right: 1px solid var(--border-color); }
+.gc-tab.active { background-color: var(--accent-bg); color: var(--accent-text); }
+.gc-entry:not(.active) { display: none; }
+/* stacked in one cell, the hidden entries still give the card its size: it does not jump */
+@supports (display: grid) {
+    .gc-panes { display: grid; }
+    .gc-entry { grid-area: 1 / 1; }
+    .gc-entry:not(.active) { display: block; visibility: hidden; }
+}
+.gc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.25rem; }
+/* a long compound (ḍaṃsamakasavātātapa…) breaks inside the card instead of running out of it on the right;
+   word-break: break-word for the browsers without overflow-wrap: anywhere (before Chrome 80) */
+.gc-lemma { font-weight: bold; color: var(--special-color); min-width: 0; word-break: break-word; overflow-wrap: anywhere; }
+.gc-rows td:last-child { word-break: break-word; overflow-wrap: anywhere; }
+.gc-head > span:first-child { min-width: 0; }
+.gc-pos { color: var(--pos-color); font-size: 0.85em; }
+.gc-rows { border-collapse: collapse; width: 100%; }
+.gc-rows td { padding: 0.1rem 0.5rem 0.1rem 0; vertical-align: top; }
+.gc-rows td:first-child { white-space: nowrap; color: var(--icon-color); font-size: 0.85em; }
+.gc-rows .gc-commentary ~ .gc-grammar > td { padding-top: 1.25rem; }
+.gc-rows .gc-grammar > td:last-child { color: var(--ink); font-weight: 600; }
+/* DPD's grammar table of the form inside the Grammar row */
+.gc-rows .gc-grammar-table { border-collapse: collapse; margin-top: 0.2rem; font-size: 0.9em; }
+.gc-rows .gc-grammar-table td { padding: 0 0.75rem 0 0; color: inherit; font-size: inherit;
+    white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
+.gc-grammar-toggle { margin-top: 0.2rem; padding: 0; border: 0; background: transparent; color: inherit;
+    font: inherit; font-size: 0.85em; cursor: pointer; }
+.gc-grammar-toggle::after { content: ''; display: inline-block; width: 0.45em; height: 0.45em; margin-left: 0.45em;
+    border: solid currentColor; border-width: 0 1px 1px 0; vertical-align: 0.15em; transform: rotate(45deg); }
+.gc-grammar-toggle[aria-expanded="true"]::after { vertical-align: -0.05em; transform: rotate(225deg); }
+.gc-grammar-toggle:hover { text-decoration: underline; }
+.gc-meaning td:last-child, .gc-ncped td:last-child { font-style: italic; color: var(--meaning-color); }
+.gc-definition { line-height: 1.35; overflow-wrap: break-word; }
+.gc-definition:not(.expanded) { max-height: 4.05em; overflow: hidden; }
+.gc-definition-toggle { font-size: 0.85em; font-style: normal; color: var(--link-color); }
+.gc-derived-from td:last-child { font-weight: 600; }   /* the Pali word it comes from, semibold */
+n abbr:hover { text-decoration: underline; }
+.highlighted { background-color: var(--ink); color: var(--paper); } /* highlight pb, note and abbr when dialog is open */
+pb { cursor: pointer; }
+pb:hover {text-decoration: underline;}
+/* "Show On Click" page tags: the edition sigla in a grey box - the only grey in the application */
+pb.click, .custom-radio .option pd.click {
+    display: inline-block; padding: 1pt 3pt; line-height: 1; vertical-align: 0.1em;
+    font-family: 'Noto Sans', sans-serif; font-size: 9pt; font-weight: normal; font-style: normal; text-indent: 0;
+    color: #666666; border: 1px solid #666666; background-color: var(--paper);
+}
+.custom-radio .option pd.click { margin-left: 5pt; }
+pb.click.highlighted { color: var(--paper); border-color: var(--ink); background-color: var(--ink); }
+
+/** full text search results **/
+.tab-content found { background-color: var(--ink); color: var(--paper); }
+.tab-content found.active { text-decoration: underline; } /* not used */
+.tab-content .scan-source-word, .tab-content .scan-source-word found { background-color: #ffe675; color: #241b00; }
+
+.tab-content > div { padding-top: 2pt; padding-bottom: 2pt;}
+/* the text as a page: lines of at most 48em (about 70 characters, the long end of the 45-75 that
+   typography advises), centred in the pane; where the pane is narrower, small margins: on the left
+   enough room for any floating buttons, 2rem on the right. Chrome 51 keeps the small margins. */
+.tab-content > div[line-ind] {
+    padding-left: 4.5rem; padding-right: 2rem;
+    padding-left: var(--coll-room); padding-left: max(var(--coll-room), calc((100% - 48em) / 2));
+    padding-right: max(2rem, calc((100% - 48em) / 2));
+}
+@media screen and (max-width: 44em) {
+    .tab-content:not(.has-collection-buttons) { --coll-room: 1rem; }
+    .tab-content > div[line-ind] { padding-left: 4.5rem; padding-left: var(--coll-room); padding-right: 1rem; }
+}
+/* the browser lays out and paints only the lines near the view (Chrome 85+; older ones ignore it):
+   opening a large section no longer lays out all its words. Until a line has been laid out once
+   it counts as 5em tall; after that, as tall as it was (auto, Chrome 95+) */
+.tab-content > div[line-ind] {
+    content-visibility: auto;
+    contain-intrinsic-size: 5em;
+    contain-intrinsic-size: auto 5em;
+}
+/* namothassa line if exists */
+.tab-content > div:first-child.cen,
+.tab-content > .coll-buttons:first-child + div.cen { font-style: italic; color: var(--special-color); }
+
+.tab-content .hangnum,.titnum { padding-right: 0.7rem; font-weight: bold; color: var(--special-color); }
+.tab-content .hangnum { min-width: 4rem; display: inline-block;}
+.tab-content .hangnum.long { font-size: smaller; padding-top: 0.1rem;}
+/* prose paragraphs: a first-line indent of 1.5em, the usual one in books; a numbered paragraph starts
+   with its number instead (verses keep the 4rem box, which sets them apart from the prose) */
+.tab-content .bod > .hangnum { min-width: 0; }
+.tab-content .bod > .hangnum:empty { min-width: 1.5em; padding-right: 0; }
+
+.tab-contents.with-related > .tab-content.active .hangnum:not(:empty),
+.tab-contents.with-related > .related-panel > .tab-content .hangnum:not(:empty) { color: #F42E17; }
+
+.tab-content .nik { font-size: 1.8em; font-weight: bold; margin: 7px 0px 7px 0px;}
+.tab-content .boo { font-size: 1.6em; font-weight: bold; margin: 7px 0px 7px 0px;}
+/* title lines */
+.tab-content .cha { font-size: 1.4em; font-weight: bold; color: var(--heading-color); margin: 5px 0px 5px 0px; }
+.tab-content .tit { font-size: 1.25em; font-weight: bold; color: var(--heading-color); margin: 5px 0px 5px 0px; }
+.tab-content .sub { font-size: 1.1em; font-weight: bold; margin: 5px 0px 5px 0px;}
+/* a heading keeps the column of the text: its 48em measured in the text's letter, not in its own
+   larger one (otherwise the heading and its translation would run into the margins) */
+.tab-content .nik { --heading-scale: 1.8; }
+.tab-content .boo { --heading-scale: 1.6; }
+.tab-content .cha { --heading-scale: 1.4; }
+.tab-content .tit { --heading-scale: 1.25; }
+.tab-content .sub { --heading-scale: 1.1; }
+.tab-content > div[line-ind].nik, .tab-content > div[line-ind].boo, .tab-content > div[line-ind].cha,
+.tab-content > div[line-ind].tit, .tab-content > div[line-ind].sub {
+    padding-left: max(var(--coll-room), calc((100% - 48em / var(--heading-scale)) / 2));
+    padding-right: max(2rem, calc((100% - 48em / var(--heading-scale)) / 2));
+}
+@media screen and (max-width: 44em) {
+    .tab-content > div[line-ind].nik, .tab-content > div[line-ind].boo, .tab-content > div[line-ind].cha,
+    .tab-content > div[line-ind].tit, .tab-content > div[line-ind].sub { padding-left: var(--coll-room); padding-right: 1rem; }
+}
+
+.tab-content div[tt]:not(.open)::before { content: "\e042"; /* arrow-down */ font-family: "lucide"; font-size: 1rem; padding-right: 10pt; color: var(--icon-color); transition: 0.25s;}
+.tab-content div[tt]:not(.open):hover::before { content: "\e1e1"; /* arrow-big-down */}
+.tab-content div[tt] {cursor: pointer;}
+/* a title and the text under it: the same space as between paragraphs (25px, less the 2pt bottom padding of the title) */
+.tab-content div[tt] + div:not([tt]) { margin-top: calc(25px - 2pt); padding-top: 0; }
+.tab-content .highlighted-line { box-shadow: inset 3px 0 0 var(--ink); }
+/* beside the text, the commentary opens at the passage that corresponds to it: no bar there */
+.related-panel .highlighted-line { box-shadow: none; }
+
+.tab-content .ssh { font-weight: bold;  margin: 3px 0px 3px 0px;}
+
+/* content lines */
+/* 25px between prose paragraphs (verse lines keep their own spacing) */
+.tab-content .bod { text-align: justify; padding-top: 0; padding-bottom: 0; margin-bottom: 25px; }
+.tab-content .gax { margin-bottom: 0rem; text-align:left;}
+.tab-content .gae { margin-bottom: 0.5rem; text-align:left;}
+
+.tab-content .ind { text-indent: 2rem; margin-left: 3rem; text-align: justify; } /*indent*/
+.tab-content .uni { } /*unindented*/
+
+
+
+
+
+/* old styles below - remove */
+
+
+/* .text-section .span-links { position: absolute; cursor: pointer; color: lightgray; background-color: white; z-index: 99; padding: 0px 5px 0px 5px;}
+.text-section .span-links .icon:hover { color: lightcoral; }
+
+.text-section span.note { color: blue; }
+.text-section span.bold { font-weight: bold; }
+.text-section span.paranum { font-weight: normal; float: left; }
+.text-section span.paranum::after { font-weight: bold; content: "."; }
+.text-section .bld { font-weight: bold; } */
+
+/*.text-section .hangnum { margin-bottom: -0.75cm; text-indent: 2em; }*/
+/*Namo tassa, and nitthita -- no unique structural distinction */
+/* .text-section .centered { text-align:center; } */
+
+/* .text-section .nikaya { font-size: 23pt; text-align:center; font-weight: bold; margin: 7px 0px 7px 0px;}
+.text-section .book { font-size: 20pt; text-align:center; font-weight: bold; margin: 7px 0px 7px 0px;}
+.text-section .specialcaption { font-size: 17pt; text-align: center; font-weight: bold }  used for pannasaka bhagaya*/
+
+/*.text-section div.chapter { text-align:center; margin: 5px 0px 5px 0px; }
+.text-section span.chapter { font-size: 17pt; font-weight: bold; color: darkgoldenrod; }
+
+.text-section div.title { text-align:center; margin: 5px 0px 5px 0px; }
+.text-section span.title { font-size: 15pt; cursor: pointer; font-weight: bold; color: #000000; }
+
+.text-section div.subhead { text-align:center; margin: 5px 0px 5px 0px;}
+.text-section span.subhead { font-size: 13pt; cursor: pointer; font-weight: bold;}
+.text-section span.subhead.sc_collapsed {color: #5423DB; } */
+/*.text-section span.subhead.sc_collapsed::before {content: "+  "; color: blue;}*/
+
+/* .text-section div.subsubhead { text-align:center; font-weight: bold;  margin: 3px 0px 3px 0px;}
+
+.text-section .paragraph {padding-top: 5px; padding-bottom: 5px; display: table; width: 100%;}
+
+.text-section .bodytext { text-indent: 1em; text-align:justify; font-weight: normal;} */
+
+/* Gatha line */
+/* .text-section .gatha { margin-bottom: 0em; margin-left: 4em; text-align:left; font-weight: normal;}
+.text-section .gathalast { margin-bottom: 0.5cm; margin-left: 4em; text-align:left; font-weight: normal;}
+
+.text-section .ending { text-align:center; }
+.text-section .udana { font-style: italic; }
+.text-section .namothassa { font-style: italic; text-align: center } */
+/* scan panel of the Myanmar edition (scan-panel.js) */
+/* a button left pressed, as everything chosen or under the mouse: the brown accent */
+#scan-toggle.active, #pagetag-toggle.active, #apparatus-toggle.active, #translation-toggle.active, #commentary-toggle.active { background-color: var(--accent-bg); color: var(--accent-text); }
+pb.silent { cursor: default; }
+/* page divider where each Myanmar page starts: a full-width rule with the page number, in the colour of the
+   paragraph numbers; only while the scan panel is open */
+.page-divider { display: none; }
+.tab-contents.with-scan .page-divider {
+    display: flex; align-items: center; width: 100%; margin: 0.5em 0;
+    color: var(--special-color); font-weight: bold; font-size: 0.9em; text-indent: 0;
+}
+.tab-contents.with-scan .page-divider::before,
+.tab-contents.with-scan .page-divider::after { content: ''; flex: 1 1 0; border-top: 1px solid var(--special-color); }
+.tab-contents.with-scan .page-divider::before { margin-right: 0.8em; }
+.tab-contents.with-scan .page-divider::after { margin-left: 0.8em; }
+.tab-contents.with-scan pb.silent { cursor: pointer; }
+#scan-panel { border-left: 1px solid var(--border-color); }
+#scan-panel .scan-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+#scan-panel .scan-ref { overflow: hidden; text-overflow: ellipsis; font-size: smaller; }
+#scan-panel .scan-rights { flex: 0 0 auto; padding: 2px 6px; border-top: 1px solid var(--border-color); font-size: smaller; }
+#scan-panel .scan-alignment-warning {
+    order: -1;
+    flex: 0 0 auto;
+    padding: 0.25rem 0.6rem;
+    background-color: #a61b1b;
+    color: #fff;
+    font-size: smaller;
+    font-weight: bold;
+}
+#scan-panel .scan-missing { margin: 1rem; padding: 3rem 1rem; border: 1px dashed var(--border-color); color: var(--special-color); }
+#scan-panel .scan-msg { padding: 1rem; color: var(--icon-color); }
+@media screen and (max-width: 44em) {
+    .tab-contents.with-scan > #scan-panel { border-left: none; border-top: 1px solid var(--border-color); }
+}
+.tab-contents.stacked > #scan-panel { border-left: none; border-top: 1px solid var(--border-color); }
+
+/* the translation under each paragraph (translation.js): Gentium Plus (SIL, Google Fonts; Latin,
+   Greek and Cyrillic: other scripts fall back to the browser's fonts), a little larger (it looks smaller than Noto Sans),
+   apart from the Pāli by a thin line on its left; hidden with the button next to the apparatus */
+.tab-content .line-translation {
+    /* one blank line of the text above it: the text's line (1.5) in this font (1.05) */
+    display: block; margin: calc(1.5em / 1.05) 0 0.2em; padding-left: 0.6em; border-left: 1px solid var(--ink);
+    font-family: "Gentium Plus", "Noto Sans", serif; font-size: 1.05em; line-height: 1.45; text-align: left; text-indent: 0;
+    font-weight: normal; font-style: normal; word-spacing: normal;
+}
+/* the credit at the top, in the column of the text */
+.tab-content .translation-credit { margin: 0.3rem 0 0.8rem; padding: 0 2rem 0 4.5rem; font-size: 0.8rem; text-align: left; word-spacing: normal;
+    padding-left: var(--coll-room); padding-left: max(var(--coll-room), calc((100% - var(--text-size, 16px) * 48) / 2));
+    padding-right: max(2rem, calc((100% - var(--text-size, 16px) * 48) / 2)); }
+/* Study notice below each AI-assisted translation. */
+.tab-content .translation-ai-note { display: block; padding-left: calc(0.6em + 1px); font-family: "Noto Sans", sans-serif;
+    font-size: 0.7rem; line-height: 1.4; color: #1f5f23; text-align: left; text-indent: 0; font-weight: normal; font-style: normal; word-spacing: normal; }
+.tab-content .translation-ai-note a { color: inherit; }
+body.translation-hidden .line-translation, body.translation-hidden .translation-ai-note, body.translation-hidden .translation-credit { display: none; }
+/* a translation that could not be loaded: said at the top of the text, with a button to ask again */
+.tab-content .translation-credit.failed { font-style: italic; }
+/* on narrow screens, the margins of the lines (see div[line-ind] above) */
+@media screen and (max-width: 44em) {
+    .tab-content .translation-credit { padding-left: 4.5rem; padding-left: var(--coll-room); padding-right: 1rem; }
+}
+.tab-content .translation-retry { margin-left: 0.5rem; padding: 0.15rem 0.6rem; font: inherit; font-style: normal; cursor: pointer; }
+/* the scan panel's pin (scan-panel.js), as the popups' one: tilted while the page follows the text, upright and framed while it stays */
+#scan-panel .scan-pin i { color: var(--pin-color); transform: rotate(45deg); }
+#scan-panel .scan-pin.pf-pinned i { transform: none; }
+#scan-panel .scan-pin.pf-pinned { box-shadow: inset 0 0 0 1px var(--pin-color); background: var(--paper); }
+/* a message over the page kept (the reader in the index or a part without marks of the same text) */
+#scan-panel .scan-msg.scan-msg-over { order: -1; flex: 0 0 auto; padding: 0.3rem 0.6rem; font-size: smaller; border-bottom: 1px solid var(--border-color); }
+#scan-panel .scan-head { order: -2; }

@@ -1,0 +1,134 @@
+#editorial-area {
+    padding: 1rem;
+}
+
+#editorial-area > .pane-close {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    float: right;
+}
+
+.editorial-preface {
+    max-width: 38rem;
+    margin: 2.25rem auto 3.5rem;
+    font-family: 'Gentium Plus', Georgia, serif;
+    font-size: 1.16rem;
+    line-height: 1.5;
+    text-align: left;
+}
+
+#editorial-area [lang="km"] .editorial-preface {
+    font-family: 'Gentium Plus', khmer, serif;
+    line-height: 1.65;
+}
+
+.editorial-preface header {
+    margin-bottom: 1.85em;
+    text-align: center;
+}
+
+.editorial-preface .editorial-work {
+    margin: 0 0 0.4em;
+    font-style: italic;
+}
+
+.editorial-preface h1 {
+    margin: 0;
+    font-size: 1.85em;
+    font-weight: normal;
+    line-height: 1.2;
+    font-variant: small-caps;
+}
+
+.editorial-preface h2 {
+    margin: 1.05em 0 0.22em;
+    font-size: 1.1em;
+    font-weight: normal;
+    font-variant: small-caps;
+}
+
+.editorial-preface p {
+    margin: 0;
+}
+
+.editorial-preface > p + p {
+    text-indent: 1.15em;
+}
+
+.editorial-preface footer {
+    margin-top: 1.6em;
+    padding-top: 0.55em;
+    border-top: 1px solid currentColor;
+    font-size: 0.88em;
+    text-align: right;
+}
+
+/* Give the policy the full reading height where the dictionary is docked below it. */
+@media screen and (max-width: 44em) {
+    .editorial-open body { padding-right: 0 !important; }
+
+    .editorial-open #app {
+        height: 100vh !important;
+        height: 100dvh !important;
+    }
+
+    .editorial-open body #dpd-panel,
+    .editorial-open body #dpd-rail {
+        display: none;
+    }
+
+    .editorial-preface { margin-top: 1.5rem; }
+}
+
+@page editorial {
+    size: A4;
+    margin: 22mm 26mm;
+}
+
+@media print {
+    .editorial-open,
+    .editorial-open body,
+    .editorial-open #app,
+    .editorial-open #contents-area,
+    .editorial-open #editorial-area {
+        display: block;
+        height: auto;
+        overflow: visible;
+    }
+
+    .editorial-open #nav-bar,
+    .editorial-open #dpd-panel,
+    .editorial-open #dpd-rail,
+    .editorial-open #contents-area > :not(#editorial-area),
+    .editorial-open #editorial-area > .pane-close {
+        display: none !important;
+    }
+
+    .editorial-open #editorial-area {
+        padding: 0;
+    }
+
+    .editorial-open body { padding-right: 0 !important; }
+    .editorial-open #app { height: auto !important; }
+
+    .editorial-preface {
+        page: editorial;
+        max-width: none;
+        margin: 0;
+        font-size: 11.5pt;
+    }
+
+    .editorial-preface h2 {
+        page-break-after: avoid;
+    }
+
+    .editorial-preface p {
+        orphans: 3;
+        widows: 3;
+    }
+
+    .editorial-preface footer {
+        page-break-inside: avoid;
+    }
+}

@@ -1,0 +1,23 @@
+# Renews the reader's extractions of the Digital Pāḷi Dictionary (grammar card and dictionary
+# panel) when DPD publishes a new release: tools/dpd/update.sh, started by
+# tipitaka-dpd-update.timer. The Go server opens the new files by itself, with no restart.
+# Should be located in /etc/systemd/system/tipitaka-dpd-update.service, with the paths and the
+# user of tipitaka_app.service. The install needs tools/dpd/ (update.sh and build.py) copied next
+# to server-data/, and bash, curl, tar with xz, python3 and flock.
+
+[Unit]
+Description=Tipitaka.app: renew the extractions of the Digital Pali Dictionary
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=janaka
+WorkingDirectory=/home/janaka/www/tipitaka.app
+Environment=TIPITAKA_DIR=/home/janaka/www/tipitaka.app
+Environment=DPD_WORK_DIR=/var/tmp
+ExecStart=/home/janaka/www/tipitaka.app/tools/dpd/update.sh
+# downloading and building take a few minutes; the reader goes first
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3600

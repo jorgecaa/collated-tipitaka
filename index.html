@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="google-site-verification" content="3q30uQ1_gO_dEVjUO6EsTgpovt8MHTyY75774HmTSb0" />
+    <title data-i18n="nav.title">A Collated Tipiṭaka</title>
+    <meta name="description" data-i18n-content="page.description"
+        content="Collated edition reader of the Chaṭṭha Saṅgāyana Tipiṭaka with apparatus, scans and full-text search.">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="shortcut icon" href="./images/favicon.ico?v=6" type="image/x-icon">
+    <link rel="icon" href="./images/favicon.ico?v=6" type="image/x-icon">
+    <!-- bundled by the build into one style sheet with a hash of its content in its name, kept a year
+         by the browser, with the fonts it names (all of them this site's own: tools/fonts/build.py) -->
+    <link rel="stylesheet" href="./styles/common-styles.css" />
+    <link rel="stylesheet" href="./styles/font-styles.css" />
+    <link rel="stylesheet" href="./styles/tree-style.css" />
+    <link rel="stylesheet" href="./styles/text-styles.css" />
+    <link rel="stylesheet" href="./styles/icons.css" />
+    <link rel="stylesheet" href="./styles/search.css" />
+    <link rel="stylesheet" href="./styles/dialog-polyfill.css" />
+    <link rel="stylesheet" href="./styles/layout.css" />
+    <link rel="stylesheet" href="./styles/dpd-panel.css" />
+    <link rel="stylesheet" href="./styles/editorial.css" />
+
+    <script>
+        // Polyfill globalThis for Android 7 / Chrome < 71
+        if (typeof globalThis === 'undefined') {
+            var globalThis = window;
+        }
+    </script>
+</head>
+
+<body>
+
+    <div id="app">
+
+        <nav id="nav-bar">
+            <nav class="title-bar">
+                <img class="title-logo" src="./images/logo.png" alt="" width="31" height="40">
+                <div id="title-bar-text"><div class="title-box"><span data-i18n="nav.title">A Collated Tipiṭaka</span><i
+                        class="beta-badge UT" data-i18n="nav.beta"></i></div></div>
+                <!-- language menu: the language sets both the interface and the Pali script -->
+                <button type="button" class="button lang-toggle" aria-controls="lang-menu"
+                    data-i18n-title="nav.language-menu-title" data-i18n-label="nav.language-menu-title"><i class="icon icon-languages" aria-hidden="true"></i> <i
+                        class="lang-current UT"></i></button>
+            </nav>
+            <!-- dedication under the title bar, always shown with it -->
+            <p id="dedication" class="UT" data-i18n="nav.dedication"></p>
+            <nav id="search-bar-div">
+                <!-- sidebar icon: the left pane is filled while the tree is shown, empty while it is hidden -->
+                <button id="tree-toggle" class="button" type="button" aria-controls="pitaka-tree-panel"><svg class="panel-icon"
+                        viewBox="0 0 16 16" aria-hidden="true"><rect class="panel-fill" x="1.5" y="2.5" width="4.5" height="11"/><rect
+                        x="1.5" y="2.5" width="13" height="11" rx="1.5"/><line x1="6" y1="2.5" x2="6" y2="13.5"/></svg><span
+                        class="tree-toggle-label bar-label UT" data-i18n="nav.hide-tree"></span></button>
+                <div class="search-center">
+                    <button id="search-button" class="button" type="button" aria-controls="side-pane-search" aria-expanded="false">
+                        <i class="icon icon-search" aria-hidden="true"></i> <span class="bar-label UT" data-i18n="search.placeholder"></span></button>
+                    <!-- shows or hides the page marks of the editions (VRI, PTS…); in step with the menu setting -->
+                    <button id="pagetag-toggle" class="button" type="button" data-i18n-title="nav.page-tags-title"><i class="icon icon-tag"
+                            aria-hidden="true"></i> <span class="bar-label UT" data-i18n="nav.page-tags"></span></button>
+                    <!-- shows or hides the critical apparatus: the underlined words and their popup -->
+                    <button id="apparatus-toggle" class="button" type="button" aria-pressed="false"
+                        data-i18n-title="nav.apparatus-title"><i class="icon icon-eye-off" aria-hidden="true"></i>
+                        <span class="bar-label UT" data-i18n="nav.apparatus"></span></button>
+                    <!-- shows or hides the translation under each paragraph (translation.js) -->
+                    <button id="translation-toggle" class="button" type="button" aria-pressed="false"
+                        data-i18n-title="nav.translation-title"><i class="icon icon-captions" aria-hidden="true"></i>
+                        <span class="bar-label UT" data-i18n="nav.translation"></span></button>
+                    <button id="commentary-toggle" class="button" type="button" disabled aria-pressed="false"
+                        aria-controls="related-panel" data-i18n-title="text.read-commentary">
+                        <i class="icon icon-message-square" aria-hidden="true"></i>
+                        <span class="bar-label UT" data-i18n="tree.commentary"></span></button>
+                    <button id="scan-toggle" class="button" type="button" data-i18n-title="nav.scan-title"><i class="icon icon-book-open" aria-hidden="true"></i> <i
+                            class="bar-label UT" data-i18n="nav.scan"></i></button>
+                    <!-- one step down or up in the text sizes of the menu; the two together, on one row -->
+                    <span class="text-size-steps"><button id="text-smaller" class="button text-size-step" type="button" data-i18n-title="nav.text-smaller"
+                        data-i18n-label="nav.text-smaller"><i class="icon icon-type" aria-hidden="true"></i><i
+                            class="icon icon-minus" aria-hidden="true"></i></button>
+                    <button id="text-larger" class="button text-size-step" type="button" data-i18n-title="nav.text-larger"
+                        data-i18n-label="nav.text-larger"><i class="icon icon-type" aria-hidden="true"></i><i
+                            class="icon icon-plus" aria-hidden="true"></i></button></span>
+                </div>
+                <button type="button" id="menu-toggle" class="button" aria-controls="menu-list"
+                    data-i18n-title="nav.menu"><i class="icon icon-menu" aria-hidden="true"></i> <i class="bar-label UT"
+                        data-i18n="nav.menu"></i></button>
+            </nav>
+        </nav>
+
+        <div id="contents-area">
+            <div id="menu-list">
+                <button type="button" class="menu-list-item" id="options-menu-item" aria-controls="options-dialog"
+                        aria-haspopup="dialog"><i class="icon icon-settings icon-fw" aria-hidden="true"></i>
+                    <i class="UT" data-i18n="menu.options"></i></button>
+                <button type="button" class="menu-list-item" id="about-menu-item" sec="about-us"><i class="icon icon-info icon-fw"
+                        aria-hidden="true"></i> <i class="UT" data-i18n="menu.about"></i></button>
+                <button type="button" class="menu-list-item" id="editorial-menu-item" aria-controls="editorial-area"><i class="icon icon-file-text icon-fw"
+                        aria-hidden="true"></i> <i class="UT" data-i18n="menu.editorial"></i></button>
+                <button type="button" class="menu-list-item" id="rights-menu-item" sec="rights-and-licenses"><i class="icon icon-book icon-fw"
+                        aria-hidden="true"></i> <i class="UT" data-i18n="menu.rights"></i></button>
+                <button type="button" class="menu-list-item" id="help-menu-item" sec="help"><i class="icon icon-circle-question-mark icon-fw"
+                        aria-hidden="true"></i> <i class="UT" data-i18n="menu.help"></i></button>
+            </div>
+
+            <div id="lang-menu">
+                <div class="custom-radio lang-menu-list"></div>
+            </div>
+
+            <!-- the sidebar, as in the Digital Pali Reader: a tab for the tree and one for the search form
+                 (scripts/side-tabs.js); the hits of a search open in a tab of the text area
+                 (scripts/search-client.js, docs/search/DESIGN.md) -->
+            <div id="pitaka-tree-panel" class="pitaka-tree-container">
+                <div class="side-body">
+                    <div class="side-tabs" role="tablist">
+                        <button type="button" id="side-tab-tree" class="side-tab active UT" role="tab" aria-selected="true"
+                            aria-controls="side-pane-tree" value="tree" data-i18n="side.navigation"></button>
+                        <button type="button" id="side-tab-search" class="side-tab UT" role="tab" aria-selected="false"
+                            aria-controls="side-pane-search" value="search" tabindex="-1" data-i18n="search.placeholder"></button>
+                    </div>
+                    <div id="side-pane-tree" class="side-pane" role="tabpanel" aria-labelledby="side-tab-tree">
+                        <div class="pitaka-tree"></div>
+                    </div>
+                    <div id="side-pane-search" class="side-pane" role="tabpanel" aria-labelledby="side-tab-search" style="display: none">
+                        <form id="search-form" role="search" aria-labelledby="side-tab-search">
+                            <div class="sf-input-group">
+                                <input id="search-query" class="sf-control PT" type="text" inputmode="search" autocomplete="off" spellcheck="false"
+                                    aria-labelledby="side-tab-search" aria-describedby="search-scope" data-i18n-placeholder="search.placeholder">
+                                <button id="search-submit" type="submit" class="sf-btn sf-btn-append" data-i18n-title="search.title"
+                                    data-i18n-label="search.title"><i class="icon icon-search" aria-hidden="true"></i></button>
+                            </div>
+                            <p id="search-scope" class="sf-help UT" data-i18n="search.scope"></p>
+                            <div class="search-mode sf-btn-group" role="group" data-i18n-label="search.mode">
+                                <button type="button" class="sf-btn UT" value="words" data-i18n="search.mode-words" data-i18n-title="search.mode-words-title"></button>
+                                <button type="button" class="sf-btn UT" value="regex" data-i18n="search.mode-regex" data-i18n-title="search.mode-regex-title"></button>
+                            </div>
+                            <div class="sf-card search-options">
+                                <label class="sf-check search-option option-exact"><input type="checkbox" name="exact"> <span class="UT" data-i18n="search.exact"></span></label>
+                                <label class="sf-check search-option option-phrase"><input type="checkbox" name="phrase"> <span class="UT" data-i18n="search.phrase"></span></label>
+                                <label class="sf-check search-option option-order"><input type="checkbox" name="order"> <span class="UT" data-i18n="search.order"></span></label>
+                                <label class="search-option option-distance"><span class="UT" data-i18n="search.distance"></span> <input
+                                        id="search-distance" class="sf-control sf-small" type="number" min="1" max="99" step="1"></label>
+                            </div>
+                            <div class="sf-card search-witnesses" role="group" aria-labelledby="search-editions-label">
+                                <div id="search-editions-label" class="sf-card-header UT" data-i18n="search.readings-of"></div>
+                                <div class="sf-card-body search-witness-list">
+                                    <label class="sf-check search-witness" data-i18n-title="apparatus.witness.ce"><input type="checkbox" name="Ce"> Cᵉ</label>
+                                    <label class="sf-check search-witness" data-i18n-title="apparatus.witness.ee"><input type="checkbox" name="Ee"> Eᵉ</label>
+                                    <label class="sf-check search-witness" data-i18n-title="apparatus.witness.se"><input type="checkbox" name="Se"> Sᵉ</label>
+                                    <label class="sf-check search-witness" data-i18n-title="apparatus.witness.ms"><input type="checkbox" name="Ms"> Mᵉ</label>
+                                </div>
+                            </div>
+                            <div class="sf-card search-equivalences" role="group" aria-labelledby="search-equivalences-label">
+                                <div id="search-equivalences-label" class="sf-card-header UT" data-i18n="search.equivalences"></div>
+                                <div class="sf-card-body">
+                                    <div class="search-equiv-short">
+                                        <label class="sf-check search-equiv" data-i18n-title="search.equiv-bv-title"><input type="checkbox" name="bv"> b ~ v</label>
+                                        <label class="sf-check search-equiv" data-i18n-title="search.equiv-pb-title"><input type="checkbox" name="pb"> p ~ b</label>
+                                    </div>
+                                    <label class="sf-check search-equiv" data-i18n-title="search.equiv-gem-title"><input type="checkbox" name="gem"> <span class="UT" data-i18n="search.equiv-gem"></span></label>
+                                    <label class="sf-check search-equiv" data-i18n-title="search.equiv-long-title"><input type="checkbox" name="long"> <span class="UT" data-i18n="search.equiv-long"></span></label>
+                                    <label class="sf-check search-equiv" data-i18n-title="search.equiv-retro-title"><input type="checkbox" name="retro"> <span class="UT" data-i18n="search.equiv-retro"></span></label>
+                                    <div class="search-pair" data-i18n-title="search.pair-title">
+                                        <span class="UT" data-i18n="search.pair"></span>
+                                        <div class="search-pair-fields">
+                                            <input id="search-pair-a" class="sf-control sf-small PT" type="text" maxlength="8" autocomplete="off" spellcheck="false" data-i18n-label="search.pair-a">
+                                            <span aria-hidden="true">~</span>
+                                            <input id="search-pair-b" class="sf-control sf-small PT" type="text" maxlength="8" autocomplete="off" spellcheck="false" data-i18n-label="search.pair-b">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <details class="sf-card search-filter">
+                                <summary class="sf-card-header UT" data-i18n="search.collections"></summary>
+                                <div id="search-collection-list" class="sf-card-body"></div>
+                            </details>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div id="text-view-area" class="text-section top-pane">
+                <div class="tab-heads"></div>
+                <div class="tab-contents"></div>
+            </div>
+
+            <div id="help-area" class="top-pane UT"><button type="button" class="button pane-close" data-i18n-title="nav.back-to-text" data-i18n-label="nav.back-to-text"><i class="icon icon-x" aria-hidden="true"></i></button></div>
+            <div id="editorial-area" class="top-pane UT"><button type="button" class="button pane-close" data-i18n-title="nav.back-to-text" data-i18n-label="nav.back-to-text"><i class="icon icon-x" aria-hidden="true"></i></button></div>
+
+        </div>
+    </div>
+
+
+    <dialog id="options-dialog" aria-labelledby="options-title">
+        <header class="options-header">
+            <h2 id="options-title" data-i18n="menu.options"></h2>
+            <button type="button" class="button options-close" autofocus data-i18n-label="report.close"
+                    data-i18n-title="report.close"><i class="icon icon-x" aria-hidden="true"></i></button>
+        </header>
+        <div class="options-content">
+            <h3><i class="icon icon-folders"></i> <i class="UT" data-i18n="settings.multi-file"></i><button type="button" class="help-button"
+                    sec="tab-view-select" data-i18n-label="menu.help"></button></h3>
+            <div id="tab-view-select" class="custom-radio"></div>
+
+            <h3><i class="icon icon-type"></i> <i class="UT" data-i18n="settings.text-size"></i><button type="button" class="help-button"
+                    sec="text-size-select" data-i18n-label="menu.help"></button></h3>
+            <div id="text-size-select" class="custom-radio"></div>
+
+            <h3><i class="icon icon-message-square"></i> <i class="UT" data-i18n="settings.footnotes"></i><button type="button" class="help-button"
+                    sec="footnotes-select" data-i18n-label="menu.help"></button></h3>
+            <div id="footnote-format-select" class="custom-radio"></div>
+
+            <h3><i class="icon icon-book"></i> <i class="UT" data-i18n="settings.page-tags"></i><button type="button" class="help-button"
+                    sec="pagetags-select" data-i18n-label="menu.help"></button></h3>
+            <div id="pagetag-format-select" class="custom-radio"></div>
+
+            <h3><i class="icon icon-copy"></i> <i class="UT" data-i18n="settings.copy"></i><button type="button" class="help-button"
+                    sec="copy-select" data-i18n-label="menu.help"></button></h3>
+            <div id="copy-format-select" class="custom-radio"></div>
+        </div>
+    </dialog>
+    <dialog id="generic-dialog"></dialog>
+    <dialog id="abbreviations-dialog"></dialog>
+    <dialog id="report-dialog" aria-labelledby="report-title"></dialog>
+    <dialog id="pagetag-dialog">
+        <div id="pagetag-edition"></div>
+        <div><i class="UT" data-i18n="pagetag.book"></i> : <span id="pagetag-book"></span></div>
+        <div><i class="UT" data-i18n="pagetag.page"></i> : <span id="pagetag-page"></span></div>
+    </dialog>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <!-- blocking="render": nothing is painted until the bundle has built the page (interface texts,
+         dictionary panel, language); painted before, the page moved under the reader (CLS ~0.38).
+         Browsers without the attribute (before Chrome 105, Firefox, Safari) paint as before.
+         The build writes its own tag for the bundle, and the attribute again (vite.config.js, startupHead) -->
+    <script src="./scripts/index.js" type="module" blocking="render"></script>
+    <!-- use "npm run build" to build for production -->
+
+</body>
+
+</html>

@@ -1,0 +1,713 @@
+/*
+ * Dictionary panel (Digital Pāḷi Dictionary), fixed to the right edge of the window.
+ *
+ * Two parts: the panel itself (header, search, settings) and the entries that dpdict.net
+ * sends as HTML. Every rule is scoped to #dpd-panel so that neither the reader's styles nor
+ * these leak into each other. Sizes, spacing and colours follow the DPD browser extension,
+ * so that the panel looks the same; the rules themselves are written for this reader.
+ *
+ * Colours come from custom properties that scripts/dpd-panel.js sets for the chosen theme:
+ *   --dpd-bg, --dpd-text           panel background and text
+ *   --dpd-primary                  buttons, links, frames
+ *   --dpd-primary-alt              pressed buttons
+ *   --dpd-primary-text             headings of tables, in the primary hue
+ *   --dpd-ink                      text otherwise in the primary colours: set to the text colour in the
+ *                                  Auto theme, whose brown is for backgrounds and lines only
+ *   --dpd-button-text              text on pressed buttons
+ *   --dpd-tip-text                 text on tooltips
+ *   --dpd-freq0 … --dpd-freq10     frequency heat map
+ *
+ * Compatibility: Chrome 51 (Android 7). No container queries: the narrow layouts are classes
+ * that the script sets from the panel width (dpd-narrow, dpd-narrowest).
+ */
+
+/* ---------- room for the panel ---------- */
+/* the width until the script writes it, in pixels, on the panel and on the body's padding: its
+   least (MIN_WIDTH, NARROWEST in dpd-panel.js), until the reader drags its edge */
+:root { --dpd-width: 340px; }
+/* laptops: a smaller text (LAPTOP_FONT), and so a narrower panel */
+@media screen and (max-width: 100em) { :root { --dpd-width: 298px; } }
+@media screen and (max-width: 1019px) { :root { --dpd-width: 260px; } }
+body.dpd-open { padding-right: var(--dpd-width); box-sizing: border-box; }
+/* hidden: a strip on the right edge, with the dictionary icon, shows the panel again */
+:root { --dpd-rail-width: 28px; }
+/* the dictionary tabs not shown and the buttons that hide and show the panel take the brown with
+   white text of the reader (common-styles.css), in every theme */
+:root { --dpd-fold-bg: var(--accent-bg); --dpd-fold-text: var(--accent-text); }
+body.dpd-hidden { padding-right: var(--dpd-rail-width); box-sizing: border-box; }
+#dpd-rail {
+    display: none;
+    position: fixed; top: 0; right: 0; bottom: 0; width: var(--dpd-rail-width); z-index: 900;
+    box-sizing: border-box; padding: 10px 0 0; border: 0; align-items: flex-start; justify-content: center; cursor: pointer;
+    border-left: 1px solid var(--border-color); background-color: var(--dpd-fold-bg); color: var(--dpd-fold-text);
+}
+#dpd-rail:hover { background-color: var(--accent-bg); color: var(--accent-text); }
+body.dpd-hidden #dpd-rail { display: flex; }
+
+#dpd-panel {
+    /* the light theme, until the script sets the chosen one */
+    --dpd-bg: hsl(198, 100%, 95%);
+    --dpd-text: hsl(198, 100%, 5%);
+    --dpd-primary: hsl(198, 100%, 50%);
+    --dpd-primary-alt: hsl(205, 100%, 40%);
+    --dpd-primary-text: hsl(205, 79%, 48%);
+    --dpd-button-text: #ffffff;
+    --dpd-tip-text: #ffffff;
+    --dpd-border: hsla(0, 0%, 50%, 0.25);
+    --dpd-gray: hsl(0, 0%, 50%);
+    --dpd-secondary: hsl(158, 100%, 35%);
+    --dpd-shadow: 2px 2px 4px hsla(0, 0%, 20%, 0.4);
+    --dpd-shadow-hover: 2px 2px 4px hsla(0, 0%, 20%, 0.5);
+    --dpd-freq0: hsla(198, 90%, 50%, 0.1);
+    --dpd-freq1: hsla(200, 90%, 50%, 0.2);
+    --dpd-freq2: hsla(202, 90%, 50%, 0.3);
+    --dpd-freq3: hsla(204, 90%, 50%, 0.4);
+    --dpd-freq4: hsla(206, 90%, 50%, 0.5);
+    --dpd-freq5: hsla(208, 90%, 50%, 0.6);
+    --dpd-freq6: hsla(210, 90%, 50%, 0.7);
+    --dpd-freq7: hsla(212, 90%, 50%, 0.8);
+    --dpd-freq8: hsla(214, 90%, 50%, 0.9);
+    --dpd-freq9: hsla(216, 90%, 50%, 1);
+    --dpd-freq10: hsla(218, 90%, 50%, 1);
+
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--dpd-width);
+    z-index: 900;
+    display: none;
+    flex-direction: column;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border-left: 2px solid var(--dpd-border);
+    background: var(--dpd-bg);
+    color: var(--dpd-text);
+    font-family: "Inter", sans-serif;
+    font-size: 16px;   /* until the script writes the reader's size (dpd-panel.js fontSize) */
+    text-align: left;
+    direction: ltr;
+    line-height: normal;
+    -ms-touch-action: manipulation;
+    touch-action: manipulation;
+}
+/* laptops: a smaller text until the script writes the reader's size (LAPTOP_FONT) */
+@media screen and (max-width: 100em) { #dpd-panel { font-size: 14px; } }
+body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display: flex; }
+/* the script keeps the width in pixels, never below 340 px on windows of 1020 px or more */
+#dpd-panel * { box-sizing: border-box; }
+/* the reader's own styles for these elements stay outside */
+#dpd-panel span, #dpd-panel a, #dpd-panel font, #dpd-panel div, #dpd-panel p, #dpd-panel h3,
+#dpd-panel table, #dpd-panel tr, #dpd-panel td, #dpd-panel th {
+    margin: 0;
+    padding: 0;
+    border-collapse: collapse;
+    text-align: left;
+    color: inherit;
+    font-size: inherit;
+}
+
+/* the edge that is dragged to resize */
+#dpd-panel .dpd-resize {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -5px;
+    width: 10px;
+    cursor: col-resize;
+    z-index: 2;
+}
+#dpd-panel .dpd-resize:hover { background: hsla(0, 0%, 0%, 0.05); }
+/* over the whole window while dragging, so that the drag is not lost over the text */
+.dpd-resize-cover { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; cursor: col-resize; }
+/* where the edge will be when the mouse is released (placed by a transform from the left) */
+.dpd-resize-guide { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--ink); opacity: 0.6; will-change: transform; }
+
+/* ---------- header ---------- */
+#dpd-panel .dpd-head {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--dpd-border);
+    -webkit-user-select: none;
+    user-select: none;
+}
+#dpd-panel .dpd-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+#dpd-panel .dpd-brand,
+#dpd-panel .dpd-actions { display: flex; align-items: center; }
+#dpd-panel .dpd-top > * + * { margin-left: 4px; }
+/* the hide button stands apart: alone in the top right corner, larger, filled in brown with a
+   white arrow, in every theme */
+#dpd-panel .dpd-top { padding-right: 36px; }
+#dpd-panel .dpd-head .dpd-hide-button {
+    position: absolute; top: 4px; right: 6px;
+    width: 30px; height: 28px; justify-content: center; padding: 0;
+    border: 2px solid var(--dpd-fold-bg); border-radius: 4px; background: var(--dpd-fold-bg);
+    color: var(--dpd-fold-text); font-size: 18px; font-weight: bold;
+}
+#dpd-panel .dpd-head .dpd-hide-button:hover { background: var(--dpd-primary); border-color: var(--dpd-primary); color: var(--dpd-button-text); }
+#dpd-panel .dpd-hide-button > .dpd-tip-text { font-size: 12px; font-weight: normal; }
+#dpd-panel .dpd-brand { color: inherit; text-decoration: none; }
+#dpd-panel .dpd-brand > i { width: 20px; font-size: 18px; line-height: 20px; text-align: center; margin-right: 4px; }
+#dpd-panel .dpd-title { font-size: 0.95em; font-weight: normal; white-space: nowrap; }
+#dpd-panel .dpd-title-short { display: none; }
+
+#dpd-panel .dpd-head button {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 2px 4px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.75em;
+    cursor: pointer;
+}
+#dpd-panel .dpd-actions button + button { margin-left: 2px; }
+/* the button that disables the panel (red) and enables it again (green), in every theme: at the
+   right end of the row of tabs, shaped like the hide button, so that it takes no row of its own */
+#dpd-panel .dpd-tab-row { display: flex; align-items: flex-end; margin-top: 6px; border-bottom: 2px solid var(--dpd-primary); }
+#dpd-panel .dpd-tab-row > .dpd-tabs { flex: 1 1 auto; margin-top: 0; border-bottom: none; }
+#dpd-panel .dpd-head .dpd-power-button {
+    flex: 0 0 auto; box-sizing: border-box; height: 20px; margin: 0 0 2px 6px; padding: 0 6px; line-height: 1;
+    border: 1px solid #c62828; border-radius: 4px; background: #c62828;
+    color: #ffffff; font-size: 0.7em; font-weight: bold; white-space: nowrap;
+}
+#dpd-panel .dpd-head .dpd-power-button:hover { background: #a31f1f; border-color: #a31f1f; }
+#dpd-panel .dpd-power-button > .dpd-tip-text { left: auto; right: 0; -webkit-transform: none; transform: none;
+    width: 200px; font-size: 12px; white-space: normal; text-align: left; }
+#dpd-panel.dpd-disabled .dpd-head .dpd-power-button { background: #2e7d32; border-color: #2e7d32; }
+#dpd-panel.dpd-disabled .dpd-head .dpd-power-button:hover { background: #1f5f23; border-color: #1f5f23; }
+/* a narrow panel: tabs with less side room, so that the button keeps its place in their row */
+#dpd-panel.dpd-narrow .dpd-head .dpd-tab { padding-left: 6px; padding-right: 6px; }
+/* disabled: the search box and the tabs are off */
+#dpd-panel.dpd-disabled .dpd-tabs,
+#dpd-panel.dpd-disabled .dpd-search,
+#dpd-panel.dpd-disabled .dpd-hint { opacity: 0.45; pointer-events: none; }
+#dpd-panel .dpd-disabled-note { padding: 12px 10px; font-style: italic; }
+#dpd-panel .dpd-actions button i { width: 16px; font-size: 16px; line-height: 16px; text-align: center; }
+
+/* narrow panel: the title on its own row, then the buttons */
+#dpd-panel.dpd-narrow .dpd-brand { flex: 1 0 100%; justify-content: center; margin-bottom: 4px; }
+#dpd-panel.dpd-narrow .dpd-actions { flex: 1 1 auto; justify-content: flex-end; margin-left: 0; }
+/* narrowest: everything centred, one group per row, short title */
+#dpd-panel.dpd-narrowest .dpd-actions { flex: 1 0 100%; justify-content: center; margin: 0 0 2px 0; }
+#dpd-panel.dpd-narrowest .dpd-title-full { display: none; }
+#dpd-panel.dpd-narrowest .dpd-title-short { display: inline; }
+
+/* the search box, under the tabs, outlined in the brown of the tabs */
+#dpd-panel .dpd-search { display: flex; margin-top: 6px; }
+#dpd-panel .dpd-search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 28px;
+    margin: 0 4px 0 0;
+    padding: 2px 6px;
+    border: 1px solid var(--dpd-fold-bg);
+    border-radius: 3px;
+    background: var(--dpd-bg);
+    color: var(--dpd-text);
+    font: inherit;
+    outline-color: var(--dpd-primary);
+}
+#dpd-panel .dpd-search input::-webkit-input-placeholder { color: var(--dpd-text); opacity: 0.8; font-size: 0.85em; text-align: center; }
+#dpd-panel .dpd-search input::placeholder { color: var(--dpd-text); opacity: 0.8; font-size: 0.85em; text-align: center; }
+#dpd-panel .dpd-head .dpd-search-go {
+    flex: 0 0 auto;
+    justify-content: center;
+    width: 30px;
+    height: 28px;
+    padding: 2px 8px;
+    border: 1px solid var(--dpd-fold-bg);
+    border-radius: 3px;
+    background: var(--dpd-primary);
+    color: #ffffff;
+}
+#dpd-panel .dpd-search-go i { font-size: 14px; }
+#dpd-panel .dpd-hint { margin-top: 2px; font-size: 0.7rem; text-align: center; opacity: 0.8; }
+/* the tabs of the dictionaries, above the search box: the one shown filled in the primary colour */
+#dpd-panel .dpd-tabs { display: flex; position: relative; margin-top: 6px; border-bottom: 2px solid var(--dpd-primary); }
+#dpd-panel .dpd-head .dpd-tab {
+    padding: 3px 8px;
+    border: 1px solid var(--dpd-border);
+    border-bottom: none;
+    border-radius: 3px 3px 0 0;
+    background: var(--dpd-fold-bg);
+    color: var(--dpd-fold-text);
+    font-size: 0.8em;
+}
+#dpd-panel .dpd-head .dpd-tab + .dpd-tab { margin-left: 2px; }
+#dpd-panel .dpd-head .dpd-tab:hover { border-color: var(--dpd-primary); }
+#dpd-panel .dpd-head .dpd-tab.unavailable { opacity: 0.35; cursor: default; border-color: var(--dpd-border); }
+/* a click on an unavailable tab: why, under it, in the colours of the tooltips */
+#dpd-panel .dpd-tab-note {
+    position: absolute;
+    top: 100%;
+    margin-top: 6px;
+    z-index: 3;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--dpd-primary);
+    color: var(--dpd-tip-text);
+    box-shadow: 0 2px 4px hsla(0, 0%, 0%, 0.2);
+    font-size: 0.7em;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+}
+#dpd-panel .dpd-head .dpd-tab.active { background: var(--dpd-primary); border-color: var(--dpd-primary); color: var(--dpd-tip-text); }
+#dpd-panel .dpd-status { display: none; margin-top: 2px; font-size: 0.85em; text-align: center; color: var(--dpd-ink, var(--dpd-primary)); }
+
+@-webkit-keyframes dpd-pulse { 0%, 100% { opacity: 0.4; -webkit-transform: scale(0.98); } 50% { opacity: 1; -webkit-transform: scale(1); } }
+@keyframes dpd-pulse { 0%, 100% { opacity: 0.4; transform: scale(0.98); } 50% { opacity: 1; transform: scale(1); } }
+#dpd-panel .dpd-loading { -webkit-animation: dpd-pulse 1.2s infinite ease-in-out; animation: dpd-pulse 1.2s infinite ease-in-out; }
+
+/* tooltips of the header buttons: below the button, with a small arrow */
+#dpd-panel .dpd-tip { position: relative; }
+#dpd-panel .dpd-tip > .dpd-tip-text {
+    visibility: hidden;
+    opacity: 0;
+    position: absolute;
+    top: 140%;
+    left: 50%;
+    z-index: 3;
+    -webkit-transform: translateX(-50%);
+    transform: translateX(-50%);
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--dpd-primary);
+    color: var(--dpd-tip-text);
+    box-shadow: 0 2px 4px hsla(0, 0%, 0%, 0.2);
+    font-size: 0.7em;
+    font-weight: normal;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    -webkit-transition: opacity 0.2s ease;
+    transition: opacity 0.2s ease;
+}
+#dpd-panel .dpd-tip > .dpd-tip-text:after {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-bottom-color: var(--dpd-primary);
+}
+/* at the right edge the tooltip opens to the left, so that it stays inside the window */
+#dpd-panel .dpd-actions .dpd-tip > .dpd-tip-text,
+#dpd-panel .dpd-hide-button > .dpd-tip-text,
+#dpd-panel .dpd-search-go > .dpd-tip-text { left: auto; right: 0; -webkit-transform: none; transform: none; }
+#dpd-panel .dpd-actions .dpd-tip > .dpd-tip-text:after,
+#dpd-panel .dpd-hide-button > .dpd-tip-text:after,
+#dpd-panel .dpd-search-go > .dpd-tip-text:after { left: auto; right: 8px; margin-left: 0; }
+#dpd-panel .dpd-tip:hover > .dpd-tip-text { visibility: visible; opacity: 1; }
+
+/* ---------- theme and settings menus ---------- */
+#dpd-panel .dpd-menu {
+    position: absolute;
+    top: 30px;
+    right: 10px;
+    z-index: 4;
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid var(--dpd-border);
+    border-radius: 4px;
+    background: var(--dpd-bg);
+    box-shadow: 0 2px 10px hsla(0, 0%, 0%, 0.1);
+    -webkit-user-select: none;
+    user-select: none;
+}
+#dpd-panel .dpd-theme-menu { width: 180px; }
+#dpd-panel .dpd-theme-menu > div { padding: 8px 12px; border-bottom: 1px solid var(--dpd-border); font-size: 0.85rem; cursor: pointer; }
+#dpd-panel .dpd-theme-menu > div:hover { background: var(--dpd-border); }
+#dpd-panel .dpd-theme-menu > div.active { color: var(--dpd-ink, var(--dpd-primary)); }
+#dpd-panel .dpd-settings-menu { width: 220px; padding-bottom: 8px; font-size: 0.8rem; }
+#dpd-panel .dpd-settings-menu h3 { margin: 0 0 8px 0; padding: 8px; border-bottom: 1px solid var(--dpd-border); font-size: 0.85rem; font-weight: bold; }
+#dpd-panel .dpd-settings-menu .dpd-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px;
+}
+#dpd-panel .dpd-font-size { display: flex; align-items: center; }
+#dpd-panel .dpd-font-size button {
+    padding: 2px 6px;
+    border: none;
+    border-radius: 3px;
+    background: var(--dpd-border);
+    color: inherit;
+    cursor: pointer;
+}
+#dpd-panel .dpd-font-size span { min-width: 30px; text-align: center; }
+
+/* on/off switch */
+#dpd-panel .dpd-switch { position: relative; display: inline-block; flex: 0 0 auto; width: 36px; height: 20px; margin-left: 6px; }
+#dpd-panel .dpd-switch input { position: absolute; width: 0; height: 0; opacity: 0; }
+#dpd-panel .dpd-switch span {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 20px;
+    background: var(--dpd-border);
+    cursor: pointer;
+    -webkit-transition: 0.4s;
+    transition: 0.4s;
+}
+#dpd-panel .dpd-switch span:before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    bottom: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--dpd-bg);
+    -webkit-transition: 0.4s;
+    transition: 0.4s;
+}
+#dpd-panel .dpd-switch input:checked + span { background: var(--dpd-primary); }
+#dpd-panel .dpd-switch input:checked + span:before { -webkit-transform: translateX(16px); transform: translateX(16px); }
+
+/* ---------- entries ---------- */
+#dpd-panel .dpd-content {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px 10px 60px 10px;
+}
+#dpd-panel .dpd-content .hidden { display: none; }
+#dpd-panel.dpd-no-summary .dpd-summary-results { display: none; }
+#dpd-panel.dpd-no-variants .dpd-variants { display: none; }
+/* sandhi apostrophes: shown or hidden, never in the way of a double click */
+#dpd-panel .dpd-apostrophe { pointer-events: none; }
+#dpd-panel.dpd-no-sandhi .dpd-apostrophe { visibility: hidden; font-size: 0; }
+
+#dpd-panel h3.dpd { margin: 10px 0 1px 0; font-size: 130%; font-weight: bold; }
+/* the one-line definition under each heading, in a frame */
+#dpd-panel div.dpd {
+    overflow: auto;
+    padding: 3px 7px;
+    border: 2px solid var(--dpd-primary);
+    border-radius: 7px;
+    line-height: 150%;
+}
+#dpd-panel p { margin: 0; line-height: 150%; vertical-align: middle; }
+#dpd-panel b { font-weight: bold; }
+#dpd-panel .dpd-content a { color: var(--dpd-ink, var(--dpd-primary)); }
+#dpd-panel .summary-link,
+#dpd-panel .root-summary-link { color: var(--dpd-ink, var(--dpd-primary)); text-decoration: none; }
+#dpd-panel hr.dpd { display: block; width: 100%; height: 1px; margin: 0; padding: 0; border: none; background: var(--dpd-border); }
+#dpd-panel span.gray { color: var(--dpd-gray); }
+#dpd-panel .epd { color: var(--dpd-ink, var(--dpd-primary-text)); }
+#dpd-panel .epd:hover { color: var(--dpd-ink, var(--dpd-primary-alt)); text-decoration: underline; }
+#dpd-panel p.heading { padding: 2px 0; }
+#dpd-panel .underlined { margin-bottom: 5px; border-bottom: 1px solid var(--dpd-primary); }
+#dpd-panel .overlined { margin-top: 5px; border-top: 1px solid var(--dpd-primary); }
+#dpd-panel p.dpd-footer { margin-top: 5px; padding: 5px 0; border-top: 1px solid var(--dpd-primary); font-size: 80%; }
+#dpd-panel .dpd-link { color: var(--dpd-ink, var(--dpd-primary-text)); font-weight: bold; text-decoration: none; }
+#dpd-panel .dpd-link:hover { color: var(--dpd-ink, var(--dpd-primary-alt)); text-decoration: underline; }
+#dpd-panel p.sutta { padding: 0 0 3px 0; color: var(--dpd-ink, var(--dpd-primary-text)); font-style: italic; }
+#dpd-panel a.sutta_link { color: var(--dpd-ink, var(--dpd-primary-text)); font-style: italic; font-weight: bold; text-decoration: none; }
+#dpd-panel a.sutta_link:hover { color: var(--dpd-ink, var(--dpd-primary-alt)); text-decoration: underline; }
+#dpd-panel a.jump { display: inline; color: var(--dpd-ink, var(--dpd-primary)); font-weight: bold; text-decoration: none; }
+
+/* buttons that open the sections of an entry */
+#dpd-panel div.button-box { display: flex; flex-wrap: wrap; justify-content: flex-start; margin: 2px 0 3px 0; }
+#dpd-panel a.dpd-button {
+    display: inline-block;
+    margin: 1px 1px 2px 1px;
+    padding: 2px 5px;
+    border: 1px solid var(--dpd-primary);
+    border-radius: 7px;
+    background: var(--dpd-primary);
+    color: var(--dpd-button-text);
+    box-shadow: var(--dpd-shadow);
+    font-size: 80%;
+    font-weight: normal;
+    line-height: normal;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+}
+#dpd-panel a.dpd-button.active,
+#dpd-panel a.dpd-button:hover {
+    border-color: var(--dpd-primary-alt);
+    background: var(--dpd-primary-alt);
+    color: var(--dpd-button-text);
+    text-decoration: none;
+}
+#dpd-panel a.dpd-button:hover { box-shadow: var(--dpd-shadow-hover); }
+#dpd-panel a.dpd-button.close { float: right; margin: 10px; }
+#dpd-panel a.dpd-button svg { fill: currentColor; stroke: currentColor; }
+
+/* tables */
+#dpd-panel table { margin: 3px 0; }
+#dpd-panel table th,
+#dpd-panel table td { font-size: 100%; }
+
+/* grammar, sutta information and root information: name on the left, value on the right */
+#dpd-panel table.grammar,
+#dpd-panel table.sutta-info,
+#dpd-panel table.root_info { border: none; }
+#dpd-panel table.grammar th, #dpd-panel table.grammar td,
+#dpd-panel table.sutta-info th, #dpd-panel table.sutta-info td,
+#dpd-panel table.root_info th, #dpd-panel table.root_info td { padding: 0; vertical-align: top; text-align: left; }
+#dpd-panel table.grammar th,
+#dpd-panel table.sutta-info th,
+#dpd-panel table.root_info th { padding: 0 5px 2px 0; color: var(--dpd-ink, var(--dpd-primary-text)); font-weight: bold; white-space: nowrap; }
+#dpd-panel table.root_info th { white-space: normal; }
+#dpd-panel table.sutta-info th.heading { color: inherit; background: var(--dpd-border); }
+
+/* declension and conjugation */
+#dpd-panel table.inflection { width: 100%; padding: 0 0 5px 0; border: none; border-collapse: separate; border-radius: 7px; }
+#dpd-panel table.inflection th,
+#dpd-panel table.inflection td {
+    padding: 5px;
+    border: 1px solid var(--dpd-gray);
+    border-collapse: separate;
+    border-radius: 7px;
+    line-height: 150%;
+    text-align: center;
+    vertical-align: middle;
+}
+#dpd-panel table.inflection th { border-color: var(--dpd-primary); color: var(--dpd-ink, var(--dpd-primary-text)); font-weight: bold; white-space: nowrap; }
+#dpd-panel .inflection-highlight { padding: 0 2px; border-radius: 3px; background: #ffff00; color: hsl(198, 100%, 5%); }
+
+/* families: words of the same root, compound, idiom, set */
+#dpd-panel table.family,
+#dpd-panel table.root_family { border: none; }
+#dpd-panel table.family th, #dpd-panel table.family td,
+#dpd-panel table.root_family th, #dpd-panel table.root_family td { vertical-align: top; text-align: left; }
+#dpd-panel table.family th,
+#dpd-panel table.root_family th { color: var(--dpd-ink, var(--dpd-primary-text)); font-weight: bold; white-space: nowrap; }
+#dpd-panel table.family td { padding-right: 7px; }
+#dpd-panel table.root_matrix { width: 100%; }
+#dpd-panel table.root_matrix th,
+#dpd-panel table.root_matrix td { overflow: auto; padding: 5px; border-radius: 5px; line-height: 150%; vertical-align: top; }
+#dpd-panel table.root_matrix th { border: 1px solid var(--dpd-primary); color: var(--dpd-ink, var(--dpd-primary-text)); font-weight: bold; text-align: center; white-space: nowrap; }
+#dpd-panel table.root_matrix td { border: 1px solid var(--dpd-border); text-align: left; }
+#dpd-panel table.root_matrix td b { color: var(--dpd-ink, var(--dpd-primary-text)); white-space: nowrap; }
+
+/* variant readings and the grammar dictionary (its columns sort on click) */
+#dpd-panel table.variants,
+#dpd-panel table.grammar_dict {
+    width: auto;
+    max-width: 100%;
+    overflow: auto;
+    margin: 0;
+    padding: 2px 0;
+    border: none;
+    border-collapse: collapse;
+    line-height: 150%;
+    vertical-align: top;
+}
+#dpd-panel table.variants th, #dpd-panel table.variants td,
+#dpd-panel table.grammar_dict th, #dpd-panel table.grammar_dict td { padding: 2px 10px 0 0; text-align: left; vertical-align: middle; }
+#dpd-panel table.variants td:first-child,
+#dpd-panel table.variants td:nth-child(2) { white-space: nowrap; }
+#dpd-panel table.grammar_dict th { cursor: pointer; -webkit-user-select: none; user-select: none; }
+#dpd-panel table.grammar_dict th:hover { background: var(--dpd-border); }
+#dpd-panel table.grammar_dict .col_empty { display: none; }
+
+/* help and abbreviations */
+#dpd-panel div.tertiary { overflow: auto; padding: 3px 5px; border: 2px solid var(--dpd-secondary); border-radius: 7px; line-height: 150%; }
+#dpd-panel table.help { width: 100%; border: none; }
+#dpd-panel table.help th,
+#dpd-panel table.help td { padding: 0 5px 0 0; line-height: 150%; text-align: left; vertical-align: top; }
+#dpd-panel table.help th { width: 10%; background: var(--dpd-primary); color: #ffffff; font-weight: bold; }
+#dpd-panel table.help td { width: 90%; }
+/* entries laid out by the reader from its own extraction of DPD (scripts/dpd-entry.js) */
+#dpd-panel table.variants { width: 100%; border: none; }
+#dpd-panel table.variants td { padding: 0 6px 3px 0; line-height: 150%; text-align: left; vertical-align: top; }
+#dpd-panel table.variants td:first-child { color: var(--dpd-ink, var(--dpd-primary-text)); font-weight: bold; white-space: nowrap; }
+#dpd-panel .dpd-part-loading { opacity: 0.7; font-style: italic; }
+
+/* frequency heat map */
+#dpd-panel table.freq { border: none; border-collapse: separate; border-radius: 7px; }
+#dpd-panel table.freq thead th { text-align: center; }
+#dpd-panel table.freq tbody th {
+    width: 1ex;
+    padding: 5px 10px;
+    border: 1px solid var(--dpd-primary);
+    border-radius: 7px;
+    text-align: center;
+    vertical-align: middle;
+}
+#dpd-panel .vertical-text {
+    max-width: 1ex;
+    padding: 5px 20px;
+    word-break: break-all;
+    white-space: pre-wrap;
+    text-orientation: upright;
+}
+#dpd-panel table.freq td {
+    width: 2.5em;
+    min-width: 30px;
+    border: 1px solid var(--dpd-border);
+    border-collapse: separate;
+    border-radius: 7px;
+    font-size: 0.8em;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+#dpd-panel table.freq td.void { border: none; }
+#dpd-panel table.freq td.gap { width: 10px; border: none; }
+#dpd-panel table.freq td.gr0 { border-color: var(--dpd-border); color: transparent; }
+#dpd-panel table.freq td.gr1 { background: var(--dpd-freq1); border-color: var(--dpd-freq1); color: var(--dpd-text); }
+#dpd-panel table.freq td.gr2 { background: var(--dpd-freq2); border-color: var(--dpd-freq2); color: var(--dpd-text); }
+#dpd-panel table.freq td.gr3 { background: var(--dpd-freq3); border-color: var(--dpd-freq3); color: var(--dpd-text); }
+#dpd-panel table.freq td.gr4 { background: var(--dpd-freq4); border-color: var(--dpd-freq4); color: var(--dpd-text); }
+#dpd-panel table.freq td.gr5 { background: var(--dpd-freq5); border-color: var(--dpd-freq5); color: var(--dpd-text); }
+#dpd-panel table.freq td.gr6 { background: var(--dpd-freq6); border-color: var(--dpd-freq6); color: var(--dpd-bg); }
+#dpd-panel table.freq td.gr7 { background: var(--dpd-freq7); border-color: var(--dpd-freq7); color: var(--dpd-bg); }
+#dpd-panel table.freq td.gr8 { background: var(--dpd-freq8); border-color: var(--dpd-freq8); color: var(--dpd-bg); }
+#dpd-panel table.freq td.gr9 { background: var(--dpd-freq9); border-color: var(--dpd-freq9); color: var(--dpd-bg); }
+#dpd-panel table.freq td.gr10 { background: var(--dpd-freq10); border-color: var(--dpd-freq10); color: var(--dpd-bg); }
+#dpd-panel.dpd-dark table.freq td { color: var(--dpd-bg); }
+#dpd-panel.dpd-dark table.freq td.gr0 { color: transparent; }
+
+/* DPD's licence line, anchored at the foot of the panel */
+#dpd-panel .dpd-license {
+    display: none;
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    border-top: 1px solid var(--dpd-border);
+    background: var(--dpd-bg);
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center;
+}
+#dpd-panel .dpd-license .license-line { text-align: center; }
+#dpd-panel .dpd-license a { color: inherit; text-decoration: none; }
+#dpd-panel .dpd-license a:hover { text-decoration: underline; }
+#dpd-panel .dpd-license svg { margin-right: 2px; vertical-align: -0.1em; }
+
+/* small explanations shown on hover (data-title), above the word */
+#dpd-panel [data-title] { position: relative; cursor: pointer; }
+#dpd-panel [data-title]:hover:after {
+    content: attr(data-title);
+    position: absolute;
+    bottom: 125%;
+    left: 50%;
+    z-index: 3;
+    -webkit-transform: translateX(-50%);
+    transform: translateX(-50%);
+    padding: 2px 4px;
+    border-radius: 5px;
+    background: var(--dpd-primary);
+    color: #ffffff;
+    box-shadow: var(--dpd-shadow);
+    font-size: 10px;
+    font-weight: normal;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* "How to use" */
+#dpd-panel .dpd-info { padding: 10px; line-height: 1.5; }
+
+/* ---------- PED entries (ped.js; the HTML of tools/ped/fetch.py) ---------- */
+#dpd-panel .ped-results { padding: 8px 10px; line-height: 1.5; }
+/* the definitions (marked by tools/ped/fetch.py) in italics and in the orange of the meaning in
+   the grammar card (--meaning-color); the rest of the entry as it is */
+#dpd-panel .ped-entry .def { font-style: italic; color: var(--meaning-color); }
+#dpd-panel .ped-alike { margin-bottom: 8px; font-size: 0.85em; color: var(--dpd-gray); }
+#dpd-panel .ped-entry + .ped-entry { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--dpd-border); }
+#dpd-panel .ped-entry p { margin: 0 0 6px; }
+#dpd-panel .ped-entry hr { margin: 8px 0; border: none; border-top: 1px solid var(--dpd-border); }
+#dpd-panel .ped-entry b { color: var(--dpd-ink, var(--dpd-primary-text)); }
+#dpd-panel .ped-entry p > b:first-child { font-size: 1.1em; }
+/* the block of compounds of an entry */
+#dpd-panel .ped-entry .in1 { padding-left: 6px; border-left: 2px solid var(--dpd-primary); }
+/* the page numbers of the printed edition */
+#dpd-panel .ped-entry .f2 { font-size: 0.75em; color: var(--dpd-gray); }
+#dpd-panel .ped-entry .f2 b { color: inherit; }
+
+/* the bar at the top of the PED and MW tabs that points from each to the other, in the blue of
+   the sigla that open a scan (--scan-link-color) */
+#dpd-panel .dpd-crosscheck { margin: 0 0 8px; padding: 4px 8px; border-radius: 3px; font-size: 0.85em;
+    background: var(--scan-link-color, #0b57d0); color: #ffffff; }
+
+/* ---------- MW entries (mw.js; the HTML of tools/mw/build.py) ---------- */
+#dpd-panel .mw-results { padding: 8px 10px; line-height: 1.5; }
+#dpd-panel .mw-sanskrit { margin-bottom: 8px; font-size: 0.85em; color: var(--dpd-gray); }
+#dpd-panel .mw-entry + .mw-entry { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--dpd-border); }
+#dpd-panel .mw-entry p { margin: 0 0 6px; }
+/* the level of the entry in the printed book, (H1)…(H4), and its page */
+#dpd-panel .mw-entry p > strong:first-child, #dpd-panel .mw-entry .pcol-ref { font-size: 0.75em; font-weight: normal; color: var(--dpd-gray); }
+#dpd-panel .mw-entry .pcol-ref a { color: inherit; }
+/* Sanskrit words; abbreviations, with their meaning as a tooltip; the texts cited */
+#dpd-panel .mw-entry .sdata { color: var(--dpd-ink, var(--dpd-primary-text)); font-weight: bold; }
+#dpd-panel .mw-entry .dotunder { border-bottom: 1px dotted var(--dpd-gray); cursor: help; }
+#dpd-panel .mw-entry .ls { color: var(--dpd-gray); cursor: help; }
+#dpd-panel .mw-entry .hom { font-weight: bold; }
+
+/* ---------- DoP (dop.js): gandhari.org in a frame that fills the entries area ---------- */
+#dpd-panel[dictionary=dop] .dpd-content { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+#dpd-panel .dop-frame { display: block; flex: 1 1 0; min-height: 0; width: 100%; border: 0; background: #ffffff; }
+#dpd-panel[dictionary=dop] .dpd-visit { margin: 8px 10px; }
+
+/* the note at the top of the DoP tab inviting the reader to the dictionary's own website:
+   set like a scholarly note, in an italic serif between two fine rules */
+#dpd-panel .dpd-visit { margin: 0 0 10px; padding: 5px 6px; border-top: 1px solid var(--dpd-border);
+    border-bottom: 1px solid var(--dpd-border); font-family: Georgia, 'Times New Roman', serif; font-style: italic;
+    font-size: 0.85em; line-height: 1.45; text-align: center; color: var(--dpd-gray); }
+#dpd-panel .dpd-visit a { font-style: normal; font-variant: small-caps; letter-spacing: 0.03em; color: var(--dpd-ink, var(--dpd-primary));
+    text-decoration: none; border-bottom: 1px dotted currentColor; }
+#dpd-panel .dpd-visit a:hover { border-bottom-style: solid; }
+#dpd-panel .dpd-visit cite { font-style: normal; }
+#dpd-panel .dpd-info h3 { margin: 0 0 8px 0; font-size: 1.17em; font-weight: bold; color: var(--dpd-ink, var(--dpd-primary)); }
+#dpd-panel .dpd-info p { margin: 0 0 12px 0; line-height: 1.5; }
+
+/* ---------- at the bottom of the window (phones: dpd-panel.js atBottom) ---------- */
+/* the whole width, its height written by the script; the reader's part above it (#app, sized by
+   the script while it is open; the strip when hidden) */
+body.dpd-bottom.dpd-open, body.dpd-bottom.dpd-hidden { padding-right: 0; }
+body.dpd-bottom #dpd-panel {
+    top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 45vh;
+    border-left: 0; border-top: 2px solid var(--dpd-border);
+}
+body.dpd-bottom.dpd-hidden #app { height: calc(100vh - var(--dpd-rail-width)); height: calc(100dvh - var(--dpd-rail-width)); }
+body.dpd-bottom #dpd-rail {
+    top: auto; left: 0; right: 0; width: auto; height: var(--dpd-rail-width); padding-top: 4px;
+    border-left: 0; border-top: 1px solid var(--border-color);
+}
+/* the arrow of the hide button points down */
+body.dpd-bottom #dpd-panel .dpd-hide-button > i { transform: rotate(90deg); }
+/* the top edge is the handle: wide enough for a finger, with a grip in its middle */
+body.dpd-bottom #dpd-panel .dpd-resize {
+    top: -12px; bottom: auto; left: 0; right: 0; width: auto; height: 24px; cursor: row-resize;
+}
+body.dpd-bottom #dpd-panel .dpd-resize::before {
+    content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 4px; margin-left: -20px;
+    border-radius: 2px; background: var(--dpd-gray); opacity: 0.6;
+}
+.dpd-resize-cover.rows { cursor: row-resize; }
+.dpd-resize-cover.rows .dpd-resize-guide { right: 0; bottom: auto; width: auto; height: 2px; }
+/* a finger: the side edge wider too */
+@media (pointer: coarse) {
+    #dpd-panel .dpd-resize { left: -12px; width: 24px; }
+}
+
+/* the header's buttons: at least 24 px each way (WCAG 2.5.8); 44 px for a finger */
+#dpd-panel .dpd-head .dpd-actions button { min-width: 24px; min-height: 24px; justify-content: center; }
+@media (pointer: coarse) {
+    #dpd-panel .dpd-head .dpd-actions button, #dpd-panel .dpd-head .dpd-hide-button,
+    #dpd-panel .dpd-tab, #dpd-panel .dpd-search-go { min-width: 44px; min-height: 44px; }
+    #dpd-panel .dpd-search input { min-height: 44px; }
+    #dpd-panel .dpd-top { padding-right: 52px; }
+}

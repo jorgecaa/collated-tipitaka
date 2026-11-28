@@ -1,0 +1,419 @@
+"use strict";
+
+// Grammar card: while the mouse rests on a word of the text, the grammatical record of its
+// entries in the Digital Pāḷi Dictionary (lemma, part of speech, meaning, construction, synonyms,
+// root, Sanskrit, commentary, then the parsing of this form, grammar, compound). Answered by the
+// server from a local extraction of DPD (POST /dpd/cards), not by dpdict.net. The cards of the
+// words around the one asked for, in its line, come in the same request, so that the next words
+// the mouse rests on need no request of their own (each one is a round trip to the server). On a collated word the
+// card joins the apparatus popup when it is ready. A click
+// on the card opens the full entry in the dictionary panel. The entries are DPD data, not
+// interface text: they stay in Roman script.
+
+import { t } from './i18n.js';
+import { create, empty, append, fromHtml, hide, insertAfter, isVisible, on, prepend, qs, qsa } from './dom.js';
+import { cleanWord, toRoman } from './dpd-word.js';
+import { grammarCase, grammarNotation } from './dpd-tables.js';
+import { apparatusPopup, bindWordZoom, byTouch, dismissOn, placePopup, selecting, visibleRight, wordZoomButton } from './apparatus-popup.js';
+import { dpdPanel } from './dpd-panel.js';
+import { popupFoot, reportDialog } from './report-dialog.js';
+import { ncpedSenses, preloadNcped } from './ncped.js';
+import { frameBusy, makePopupFrame, popupBar, resetFrame } from './popup-frame.js';
+
+const SHOW_DELAY = 400;   // ms the mouse rests on a word before the card opens, time to start a selection first (the NCPED senses join it when they come)
+const HIDE_DELAY = 200;   // ms after leaving, so the pointer can move into the card
+const ASK_DELAY = 80;     // ms the mouse rests on a word before its card is asked for: none for the
+                          // words it only crosses, and still in time to open at SHOW_DELAY
+const BATCH = 64;         // cards asked for together: the word's and those of the words around it
+const AHEAD = 3;          // of the words around it, those after it (read next) three times as many
+const VISIBLE_PARSINGS = 5;
+
+// a root as DPD writes it: "√bah 2" of class 1 → √bah･1 (its number only tells homonyms apart)
+const rootName = e => {
+    const root = e.root_key.replace(/\s+\d+$/, '');
+    return e.root_group ? `${root}･${e.root_group}` : e.root_key;
+};
+
+// DPD's lookup supplies [lemma, pos, parsing]; the Grammar row shows the part of speech and parsing.
+function grammarTable(parsings) {
+    if (!parsings || !parsings.length) return '';
+    const rows = parsings.map(([, pos, parsing]) =>
+        `<tr><td>${escapeHtml(grammarNotation(pos))}</td><td>${escapeHtml(grammarNotation(parsing))}</td></tr>`);
+    const visible = rows.slice(0, VISIBLE_PARSINGS).join('');
+    const remaining = rows.slice(VISIBLE_PARSINGS).join('');
+    const extraRows = remaining ? `<tbody class="gc-grammar-extra" hidden>${remaining}</tbody>` : '';
+    const toggle = remaining
+        ? `<button class="gc-grammar-toggle" type="button" aria-expanded="false">${escapeHtml(t('ui.see-more'))}</button>` : '';
+    return `<table class="gc-grammar-table"><tbody>${visible}</tbody>${extraRows}</table>${toggle}`;
+}
+
+// the rows of an entry: interface text key, value
+const ROWS = [
+    ['card.meaning', e => e.meaning || e.meaning_2],
+    ['card.literal', e => e.meaning_lit],
+    ['card.derived-from', e => e.derived_from],
+    ['card.construction', e => e.construction],
+    ['card.synonym', e => e.synonym],
+    ['card.antonym', e => e.antonym],
+    ['card.root', e => e.root_key && [rootName(e), e.root_sign, e.root_meaning && `(${e.root_meaning})`,
+        e.root_base && `· ${e.root_base}`].filter(Boolean).join(' ')],
+    ['card.sanskrit', e => e.sanskrit],
+    ['card.sanskrit-root', e => e.sanskrit_root && e.sanskrit_root != '-' && [e.sanskrit_root, e.sanskrit_root_class,
+        e.sanskrit_root_meaning && `(${e.sanskrit_root_meaning})`].filter(Boolean).join(' ')],
+    ['card.commentary', e => e.commentary],
+    ['card.compound', e => [e.compound_type, e.compound_construction && `(${e.compound_construction})`].filter(Boolean).join(' ')],
+    ['card.variant', e => e.variant],
+    ['card.notes', e => e.notes],
+    // always last, with DPD's grammar table of the form under it
+    // as DPD's Grammar row: the grammar, its negation, kind of verb and transitivity, and the case
+    // it takes (plus_case already has its "+": "+acc"); its first part left out when it is only the
+    // part of speech ("pr", "nt") and the table under it gives it with the form's parsing ("pr 3rd pl")
+    ['card.grammar', e => {
+        const parts = String(e.grammar || '').split(', ').filter(Boolean);
+        if (parts[0] == e.pos && e.forms && e.forms.length) parts.shift();
+        return [...parts, e.neg, e.verb, e.trans].filter(Boolean).map(grammarNotation).join(', ')
+            + (e.plus_case ? ` (${grammarCase(e.plus_case)})` : '');
+    }],
+];
+
+// "nandī 1.01" → "nandī": the lemma as other dictionaries write it
+const bareLemma = lemma => lemma.replace(/\s+[\d.]+$/, '');
+
+// text as HTML, as the browser writes a text node (and, in an attribute, its quotes)
+const escapeHtml = value => String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\u00a0/g, '&nbsp;');
+const escapeAttr = value => escapeHtml(value).replace(/"/g, '&quot;');
+
+// the NCPED senses of an entry, below DPD's meaning: one line per NCPED entry, its senses numbered;
+// with several entries, each with its grammar
+function ncpedHtml(found) {
+    const several = found.length > 1;
+    return found.map(({ grammar, senses }) => {
+        const text = senses.length > 1 ? senses.map((s, k) => `${k + 1}. ${s}`).join('; ') : senses[0];
+        return `<div>${escapeHtml(several && grammar ? `(${grammar}) ${text}` : text)}</div>`;
+    }).join('');
+}
+
+// the row of the NCPED senses of an entry
+function ncpedRow(found) {
+    return `<tr class="gc-ncped"><td title="${escapeAttr(t('card.ncped-source'))}">${escapeHtml(t('card.ncped'))}</td>`
+        + `<td>${definitionHtml(ncpedHtml(found))}</td></tr>`;
+}
+
+function definitionHtml(html) {
+    return `<div class="gc-definition">${html}</div>`
+        + `<a class="gc-definition-toggle" href="#" aria-expanded="false" hidden>${escapeHtml(t('ui.see-more'))}</a>`;
+}
+
+// DPD fields carry a little markup (bold in constructions and commentaries): keep only that
+function dpdHtml(text) {
+    return escapeHtml(text).replace(/&lt;(\/?)(b|i|br\s*\/?)&gt;/g, '<$1$2>');
+}
+
+class GrammarCard {
+    constructor() {
+        this.cache = new Map(); // form → answer, for this visit
+        this.pending = new Map(); // form → promise of its answer, while its request is on its way
+        this.showTimer = this.hideTimer = null;
+        this.showing = 0;       // the latest show: an earlier one still waiting is dropped
+        this.asking = null;     // the card about to be asked for: [timer, its promise's resolve]
+        this.pinned = false;    // the red pin: it closes only with its close button
+    }
+
+    init() {
+        this.root = create('div', { id: 'grammar-card' });
+        document.body.appendChild(this.root);
+        hide(this.root);
+        this.root.addEventListener('mouseenter', () => clearTimeout(this.hideTimer));
+        this.root.addEventListener('mouseleave', () => { if (!byTouch()) this.scheduleHide(); });
+        on(this.root, 'click', '.rp-open', () => { this.hideNow(); reportDialog.open(this.word); });
+        // dragged by its bar, resized from its corner, with the red pin and the close button
+        makePopupFrame(this.root, {
+            handle: '.pf-bar', right: visibleRight,
+            onPin: pinned => { this.pinned = pinned; },
+            onClose: () => this.close(),
+            onEnd: () => { if (!this.root.matches(':hover')) this.scheduleHide(); },
+        });
+        this.hideZoom = bindWordZoom(this.root, () => this.word);
+        dismissOn(this);
+        const placeCard = element => {
+            const popup = element.closest('#apparatus-popup') ? apparatusPopup : this;
+            placePopup(popup.root, popup.word);
+        };
+        // several entries: one tab each, one entry shown at a time
+        on(document.body, 'click', '.gc-tab', (e, tab) => {
+            const card = tab.closest('.gc-card');
+            qsa('.gc-tab, .gc-entry', card).forEach(el => el.classList.remove('active'));
+            tab.classList.add('active');
+            const entry = qsa('.gc-entry', card)[Array.prototype.indexOf.call(tab.parentNode.children, tab)];
+            if (entry) entry.classList.add('active');
+            placeCard(tab);
+        });
+        on(document.body, 'wheel', '.gc-tabs', (e, row) => { // the row of tabs scrolls sideways
+            if (row.scrollWidth <= row.clientWidth || !e.deltaY) return;
+            row.scrollLeft += e.deltaMode == 1 ? e.deltaY * 20 : e.deltaY;
+            e.preventDefault();
+        });
+        on(document.body, 'popup:layout', '#grammar-card, #apparatus-popup', (e, popup) => {
+            qsa('.gc-definition-toggle', popup).forEach(link => {
+                const definition = link.previousElementSibling;
+                link.hidden = link.getAttribute('aria-expanded') != 'true'
+                    && definition.scrollHeight <= definition.clientHeight;
+            });
+        });
+        on(document.body, 'click', '.gc-definition-toggle', (e, link) => {
+            e.preventDefault();
+            const expanded = link.previousElementSibling.classList.toggle('expanded');
+            link.setAttribute('aria-expanded', expanded);
+            link.textContent = t(expanded ? 'ui.see-less' : 'ui.see-more');
+            placeCard(link);
+        });
+        on(document.body, 'click', '.gc-grammar-toggle', (e, button) => {
+            const extraRows = qs('.gc-grammar-extra', button.previousElementSibling);
+            const expanded = extraRows.hidden;
+            extraRows.hidden = !expanded;
+            button.setAttribute('aria-expanded', expanded);
+            button.textContent = t(expanded ? 'ui.see-less' : 'ui.see-more');
+            placeCard(button);
+        });
+        on(document.body, 'click', '.gc-card', (e, card) => {
+            if (e.target.closest('a, button, .gc-tabs') || !dpdPanel.enabled) return;
+            dpdPanel.setVisible(true);
+            dpdPanel.search(card.getAttribute('form'));
+        });
+        apparatusPopup.setSection(word => this.cardFor(word));
+    }
+
+    // now: asked for from the keyboard (a selected word and Enter), opened at once like a tap
+    hover(word, now = false) {
+        if (this.pinned) return;   // pinned: it keeps what it shows
+        clearTimeout(this.showTimer);
+        const showing = ++this.showing;
+        this.requestedWord = null;
+        if (!now && selecting()) return;   // selecting text: no card over it
+        if (word.hasAttribute('abbr')) return;   // an abbreviation (…pe…): not Pali
+        // a collated word: in its apparatus popup, unless the apparatus is hidden
+        if (word.classList.contains('collated') && !document.body.classList.contains('apparatus-hidden')) { this.hideNow(); return; }
+        const form = cleanWord(toRoman(cleanWord(word.textContent)));
+        if (!form) return;
+        // the same form: the card shown stays, beside this word
+        if (this.shownForm == form && isVisible(this.root)) {
+            clearTimeout(this.hideTimer);
+            if (word != this.word) { this.word = word; placePopup(this.root, word); }
+            return;
+        }
+        // another form: the card shown goes when the hide of the word left comes, unless the new one
+        // is ready first; it never stays beside a word the mouse is not on.
+        // The card is asked for at once, so that it is there when it opens
+        if (now && isVisible(this.root)) {
+            hide(this.root);
+            this.hideZoom();
+        }
+        this.requestedWord = word;
+        const answer = this.lookUpSoon(form, word, now);
+        this.showTimer = setTimeout(() => this.show(word, form, answer, showing, now), now ? 0 : SHOW_DELAY);
+    }
+
+    leave() {
+        clearTimeout(this.showTimer);
+        this.showing++;
+        this.requestedWord = null;
+        this.cancelAsking();
+        this.scheduleHide();
+    }
+
+    scheduleHide() {
+        clearTimeout(this.hideTimer);
+        this.hideTimer = setTimeout(() => {
+            if (this.pinned || frameBusy() || this.root.matches(':hover')) return;
+            hide(this.root);
+            this.hideZoom();
+        }, HIDE_DELAY);
+    }
+
+    // its close button: the only way a pinned card closes
+    close() {
+        this.pinned = false;
+        this.hideNow();
+    }
+
+    // hidden at once, and whatever was on its way to it dropped
+    hideNow() {
+        if (this.pinned || frameBusy()) return;
+        clearTimeout(this.showTimer);
+        clearTimeout(this.hideTimer);
+        this.showing++;
+        this.requestedWord = null;
+        this.cancelAsking();
+        hide(this.root);
+        this.hideZoom();
+    }
+
+    // answer: the promise of DPD's answer, asked for when the mouse came onto the word; the card is
+    // shown with it, and the NCPED senses are added when they come
+    async show(word, form, answer, showing, now) {
+        answer = await answer;
+        if (showing !== this.showing) return; // another word or a dismissal came meanwhile
+        this.requestedWord = null;
+        if (!answer?.entries.length || !word.getClientRects().length || this.pinned) return;
+        if (!now && (!word.matches(':hover') || selecting())) return;
+        clearTimeout(this.hideTimer);   // the hide of the word left must not take the new card away
+        apparatusPopup.hideNow();       // never two popups at once
+        this.shownForm = form;
+        this.word = word;
+        resetFrame(this.root);
+        const card = this.render(form, answer, true);
+        append(empty(this.root), popupBar(false), card, popupFoot(true));
+        placePopup(this.root, word);
+        this.completeNcped(card, answer, this);
+    }
+
+    // the card of a collated word, for its apparatus popup; null if DPD knows nothing of it
+    async cardFor(word) {
+        if (!(word.matches && word.matches('w')) || word.hasAttribute('abbr')) return null; // the gap between two words of a lemma, an abbreviation
+        const form = cleanWord(toRoman(cleanWord(word.textContent)));
+        const answer = form && await this.lookUpSoon(form, word);
+        if (!answer || !answer.entries.length) return null;
+        const card = this.render(form, answer);
+        this.completeNcped(card, answer, apparatusPopup);
+        return card;
+    }
+
+    // card shown without the NCPED senses (not there yet): they join it when they come, below
+    // DPD's meaning of each entry, as render puts them; popup: the one the card is in, placed again
+    completeNcped(card, answer, popup) {
+        if (answer.ncped) return;
+        this.addNcped(answer).then(() => {
+            if (!document.documentElement.contains(card)) return;   // another card shown meanwhile
+            let added = false;
+            qsa('.gc-entry', card).forEach((pane, i) => {
+                const found = answer.ncped[i];
+                if (!found || !found.length) return;
+                const row = fromHtml(ncpedRow(found)), meaning = qs('tr.gc-meaning', pane);
+                if (meaning) insertAfter(row, meaning);
+                else {
+                    const rows = qs('.gc-rows', pane);
+                    if (rows) prepend(rows, row);
+                }
+                added = true;
+            });
+            if (added && isVisible(popup.root) && popup.word?.getClientRects().length) {
+                placePopup(popup.root, popup.word);
+            }
+        });
+    }
+
+    // the answer once the mouse has rested ASK_DELAY on the word (at once for a tap, or when it is
+    // known); null if the mouse leaves first or another word is asked for meanwhile
+    lookUpSoon(form, word, now = false) {
+        this.cancelAsking();
+        if (now || this.cache.has(form) || this.pending.has(form) || byTouch()) return this.lookUp(form, word);
+        return new Promise(resolve => {
+            const timer = setTimeout(() => { this.asking = null; resolve(this.lookUp(form, word)); }, ASK_DELAY);
+            this.asking = [timer, resolve];
+        });
+    }
+
+    cancelAsking() {
+        if (!this.asking) return;
+        const [timer, resolve] = this.asking;
+        this.asking = null;
+        clearTimeout(timer);
+        resolve(null);
+    }
+
+    // the answer for form; word: the word of the text it is on, whose neighbours are asked for with it
+    lookUp(form, word) {
+        if (this.cache.has(form)) return Promise.resolve(this.cache.get(form));
+        if (this.pending.has(form)) return this.pending.get(form);
+        const forms = [form, ...this.neighbours(word, form)];
+        const request = this.fetchCards(forms);
+        forms.forEach(f => this.pending.set(f, request.then(cards => cards ? cards[f] : null)));
+        const answer = this.pending.get(form);
+        request.then(() => forms.forEach(f => this.pending.delete(f)));
+        return answer;
+    }
+
+    // the forms of the other words of word's line, nearest first, those after it more than those
+    // before; without the ones known or on their way, at most BATCH - 1
+    neighbours(word, form) {
+        const line = word && word.closest && word.closest('.line-text');
+        if (!line) return [];
+        const words = line.getElementsByTagName('w'), at = Array.prototype.indexOf.call(words, word);
+        if (at < 0) return [];
+        const found = [], seen = new Set([form]);
+        const take = w => {
+            const f = cleanWord(toRoman(cleanWord(w.textContent)));
+            if (f && !seen.has(f) && !this.cache.has(f) && !this.pending.has(f)) found.push(f);
+            seen.add(f);
+        };
+        let after = at + 1, before = at - 1;
+        while (found.length < BATCH - 1 && (after < words.length || before >= 0)) {
+            for (let k = 0; k < AHEAD && after < words.length && found.length < BATCH - 1; k++) take(words[after++]);
+            if (before >= 0 && found.length < BATCH - 1) take(words[before--]);
+        }
+        return found;
+    }
+
+    // {form: answer} for the forms, each kept; null if the server could not be reached (nothing
+    // kept: asked for again next time)
+    async fetchCards(forms) {
+        try {
+            const resp = await fetch('/dpd/cards', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ forms })
+            });
+            if (!resp.ok) {
+                console.warn(`grammar cards for ${forms[0]}…: ${resp.status}`);
+                return null;
+            }
+            const answer = await resp.json();
+            const cards = {};
+            forms.forEach(f => {
+                cards[f] = { entries: answer.cards[f] || [], grammar: (answer.grammar || {})[f] || [], version: answer.version };
+                this.cache.set(f, cards[f]);
+            });
+            // the NCPED files of all these entries, asked for now: the first card waits for none
+            // of them, and the next words find theirs there
+            preloadNcped(forms.flatMap(f => cards[f].entries.map(e => bareLemma(e.lemma))));
+            return cards;
+        } catch (e) {
+            console.warn(`grammar cards for ${forms[0]}…: ${e}`);
+            return null;
+        }
+    }
+
+    // the NCPED senses of each entry, kept with the answer: [[{grammar, senses}, …] per entry]
+    async addNcped(answer) {
+        if (!answer.ncped) answer.ncped = await Promise.all(answer.entries.map(e => ncpedSenses(bareLemma(e.lemma))));
+    }
+
+    // the card as one HTML string, parsed once (building it element by element took
+    // most of the time of showing it)
+    render(form, answer, standalone = false) {
+        const several = answer.entries.length > 1, tabs = [], panes = [];
+        const zoom = standalone ? wordZoomButton().outerHTML : '';
+        answer.entries.forEach((e, i) => {
+            const active = i == 0 ? ' active' : '';
+            tabs.push(`<span class="gc-tab${active}">${escapeHtml(e.lemma)}</span>`);
+            let rows = '';
+            ROWS.forEach(([key, value]) => {
+                const text = value(e);
+                if (text || (key == 'card.grammar' && answer.grammar && answer.grammar.length)) {
+                    const html = dpdHtml(text);
+                    const value = key == 'card.meaning' ? definitionHtml(html)
+                        : key == 'card.grammar' ? html + grammarTable(answer.grammar) : html;
+                    rows += `<tr class="gc-${key.slice(5)}"><td>${escapeHtml(t(key))}</td><td>${value}</td></tr>`;
+                }
+                if (key == 'card.meaning' && answer.ncped && answer.ncped[i].length) rows += ncpedRow(answer.ncped[i]);
+            });
+            panes.push(`<div class="gc-entry${active}"><div class="gc-head"><span><span class="gc-lemma">${escapeHtml(e.lemma)}</span>${zoom}</span>`
+                + `<span class="gc-pos">${escapeHtml(grammarNotation(e.pos))}</span></div><table class="gc-rows">${rows}</table></div>`);
+        });
+        // the entries are stacked: the card keeps the size of the largest whichever is shown
+        return fromHtml(`<div class="gc-card" form="${escapeAttr(form)}" title="${escapeAttr(t('card.open-panel'))}">`
+            + `<div class="gc-tabs"${several ? '' : ' style="display: none;"'}>${tabs.join('')}</div>`
+            + `<div class="gc-panes">${panes.join('')}</div></div>`);
+    }
+}
+
+export const grammarCard = new GrammarCard();

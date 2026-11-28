@@ -1,0 +1,237 @@
+{
+ "_note": "Volumes of the Sixth Council edition (1954–61) extracted to scans/<folder>/. 'pdf' is relative to 'base' unless it starts with '/'. 'pdf_pages' limits the range used from the PDF. 'segments' builds a volume from several PDFs; 'numbers' limits the printed pages taken from each. 'corrections': {segment: {PDF page: printed number}}, checked by eye; the split treats them as certain readings. 'page_fixes': manual fixes applied after naming by fix_pages.py (duplicated leaves, swapped leaves, misplaced unnumbered pages).",
+ "base": "/home/jorge/PaliTexts/Edición Sexto Concilio (Birmano)/Tipitaka",
+ "volumes": [
+  {
+   "folder": "01-vin-parajika",
+   "pdf": "Vinaya Pitaka/Vinaya Piṭaka - Pārājika-Pāḷi.pdf"
+  },
+  {
+   "folder": "02-vin-pacittiya",
+   "pdf": "Vinaya Pitaka/Vinaya Piṭaka - Pācittiya-Pāḷi.pdf"
+  },
+  {
+   "folder": "03-vin-mahavagga",
+   "pdf": "Vinaya Pitaka/Vinaya Pitaka - Mahāvagga.pdf"
+  },
+  {
+   "folder": "04-vin-culavagga",
+   "pdf": "Vinaya Pitaka/Vinaya Piṭaka - Cūḷavagga-Pāḷi.pdf"
+  },
+  {
+   "folder": "05-vin-parivara",
+   "pdf": "Vinaya Pitaka/Vinaya Piṭaka - Parivāra-Pāḷi.pdf"
+  },
+  {
+   "folder": "06-dn1-silakkhandhavagga",
+   "pdf": "Sutta Pitaka/Digha Nikaya/DN-1 Dīgha Nikāya - Sīlakkhandhavagga.pdf"
+  },
+  {
+   "folder": "07-dn2-mahavagga",
+   "pdf": "Sutta Pitaka/Digha Nikaya/DN-2 Mahāvagga.pdf"
+  },
+  {
+   "folder": "08-dn3-pathikavagga",
+   "pdf": "Sutta Pitaka/Digha Nikaya/DN-3 Dīgha Nikāya - Pāthikavagga.pdf",
+   "corrections": {
+    "t0": {
+     "287": 278
+    }
+   }
+  },
+  {
+   "folder": "09-mn1-mulapannasa",
+   "pdf": "/home/jorge/Descargas/000009.pdf"
+  },
+  {
+   "folder": "10-mn2-majjhimapannasa",
+   "pdf": "Sutta Pitaka/Majjhima Nikaya/MN-1 Majjhima Nikāya - Mūlapaṇṇāsa-Pāḷi.pdf",
+   "_note": "the file name is wrong: the title page is Majjhimapaṇṇāsa"
+  },
+  {
+   "folder": "11-mn3-uparipannasa",
+   "pdf": "Sutta Pitaka/Majjhima Nikaya/MN-3 Majjhima Nikāya - Uparipaṇṇāsa-Pāḷi.pdf"
+  },
+  {
+   "folder": "12-sn1-sagatha-nidana",
+   "segments": [
+    {
+     "pdf": "/home/jorge/Descargas/000012.pdf",
+     "_note": "1957 edition: front matter and pp. 1–242 (Sagāthāvagga)",
+     "numbers": [
+      1,
+      242
+     ]
+    },
+    {
+     "pdf": "Sutta Pitaka/Samyutta Nikaya/SN-1-2.pdf",
+     "_note": "2004 reprint (5th printing): pp. 243 onwards (Nidānavagga)",
+     "numbers": [
+      243,
+      null
+     ]
+    }
+   ],
+   "corrections": {
+    "t1": {
+     "532": 490
+    }
+   },
+   "page_fixes": {
+    "discard": {
+     "0039": "duplicate of 0038 (page 39 not scanned)"
+    }
+   }
+  },
+  {
+   "folder": "13-sn2-khandha-salayatana",
+   "pdf": "Sutta Pitaka/Samyutta Nikaya/SN 3-4 Saṃyutta Nikāya - Khandhavagga_Saḷāyatanavagga-Pāḷi.pdf"
+  },
+  {
+   "folder": "14-sn3-mahavagga",
+   "pdf": "Sutta Pitaka/Samyutta Nikaya/SN-5 Saṃyutta Nikāya - Mahāvagga-Pāḷi.pdf"
+  },
+  {
+   "folder": "15-an1-nipata-01-04",
+   "pdf": "Sutta Pitaka/Anguttara Nikaya/AN-1-4 Aṅguttara Nikāya - Ekaka-Catukka Nipāta-Pāḷi.pdf",
+   "page_fixes": {
+    "discard": {
+     "0530": "duplicate of 0529 (page 530 not scanned)"
+    }
+   }
+  },
+  {
+   "folder": "16-an2-nipata-05-07",
+   "pdf": "Sutta Pitaka/Anguttara Nikaya/AN-5-7 Aṅguttara Nikāya - Pañcaka-Sattaka Nipāta-Pāḷi.pdf"
+  },
+  {
+   "folder": "17-an3-nipata-08-11",
+   "pdf": "Sutta Pitaka/Anguttara Nikaya/AN-8-11 Aṅguttara Nikāya - Aṭṭhaka-Ekādasaka Nipāta-Pāḷi.pdf"
+  },
+  {
+   "folder": "18-kn01-khp-dhp-ud-iti-snp",
+   "pdf": "Sutta Pitaka/Khuddaka Nikāya/Khuddaka Nikāya - Khuddakapāṭha_Dhammapada_Udāna_Itivuttaka_Suttanipāta-Pāḷi.pdf"
+  },
+  {
+   "folder": "19-kn02-vv-pv-thag-thig",
+   "pdf": "/home/jorge/Descargas/000020.pdf"
+  },
+  {
+   "folder": "20-kn03-apadana-1",
+   "pdf": "Sutta Pitaka/Khuddaka Nikāya/Khuddaka Nikāya - Apadāna-Pāḷi-Paṭhama.pdf",
+   "page_fixes": {
+    "discard": {
+     "0476": "duplicate of 0475 (page 476 not scanned)"
+    }
+   }
+  },
+  {
+   "folder": "21-kn04-apadana-2-bv-cp",
+   "pdf": "Sutta Pitaka/Khuddaka Nikāya/Khuddaka Nikāya - Apadāna-Pāḷi-Dutiya_Buddhavaṃsa-Pāḷi_Cariyāpiṭaka-Pāḷi.pdf"
+  },
+  {
+   "folder": "22-kn05-jataka-1",
+   "pdf": "Sutta Pitaka/Khuddaka Nikāya/Khuddaka Nikāya - Jātaka-Pāḷi-Paṭhama.pdf",
+   "page_fixes": {
+    "rename": {
+     "0398": "0399",
+     "0399": "0398"
+    }
+   }
+  },
+  {
+   "folder": "23-kn06-jataka-2",
+   "pdf": "Sutta Pitaka/Khuddaka Nikāya/Khuddaka Nikāya - Jātaka-Pāḷi-Dutiya.pdf"
+  },
+  {
+   "folder": "24-kn07-mahaniddesa",
+   "pdf": "Sutta Pitaka/Khuddaka Nikāya/Khuddaka Nikāya - Mahāniddesa-Pāḷi.pdf"
+  },
+  {
+   "folder": "25-kn08-culaniddesa",
+   "pdf": "Sutta Pitaka/Khuddaka Nikāya/Khuddaka Nikāya - Cūḷaniddesa-Pāḷi.pdf"
+  },
+  {
+   "folder": "26-kn09-patisambhidamagga",
+   "pdf": "Sutta Pitaka/Khuddaka Nikāya/Khuddaka Nikāya - Paṭisambhidāmagga-Pāḷi.pdf"
+  },
+  {
+   "folder": "27-kn10-netti-petakopadesa",
+   "pdf": "Sutta Pitaka/Khuddaka Nikāya/Khuddaka Nikāya - Netti_Petakopadesa-Pāḷi.pdf"
+  },
+  {
+   "folder": "28-kn11-milindapanha",
+   "pdf": "Sutta Pitaka/Khuddaka Nikāya/Khuddaka Nikāya - Milindapañhā-Pāḷi.pdf",
+   "page_fixes": {
+    "discard": {
+     "0154": "duplicate of 0153 (page 154 not scanned)"
+    }
+   }
+  },
+  {
+   "folder": "29-abh01-dhammasangani",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Dhammasaṅgaṇī-Pāḷi.pdf"
+  },
+  {
+   "folder": "30-abh02-vibhanga",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Vibhaṅga-Pāḷi.pdf"
+  },
+  {
+   "folder": "31-abh03-dhatukatha-puggalapannatti",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Dhātukathā_Puggalapaññatti-Pāḷi.pdf",
+   "page_fixes": {
+    "rename": {
+     "0188": "0187",
+     "0189": "0188",
+     "0190": "0189"
+    }
+   }
+  },
+  {
+   "folder": "32-abh04-kathavatthu",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Kathāvatthu-Pāḷi.pdf"
+  },
+  {
+   "folder": "33-abh05-yamaka-1",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Yamaka-Pāḷi-Paṭhama.pdf"
+  },
+  {
+   "folder": "34-abh06-yamaka-2",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Yamaka-Pāḷi-Dutiya.pdf"
+  },
+  {
+   "folder": "35-abh07-yamaka-3",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Yamaka-Pāḷi-Tatiya.pdf"
+  },
+  {
+   "folder": "36-abh08-patthana-1",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Paṭṭhāna-Pāḷi-Paṭhama.pdf"
+  },
+  {
+   "folder": "37-abh09-patthana-2",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Paṭṭhāna-Pāḷi-Dutiya.pdf"
+  },
+  {
+   "folder": "38-abh10-patthana-3",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Paṭṭhāna-Pāḷi-Tatiya.pdf",
+   "page_fixes": {
+    "discard": {
+     "0385": "duplicate of 0384 (page 385 not scanned)"
+    }
+   }
+  },
+  {
+   "folder": "39-abh11-patthana-4",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Paṭṭhāna-Pāḷi-Catuttha.pdf"
+  },
+  {
+   "folder": "40-abh12-patthana-5",
+   "pdf": "Abhidhamma Pitaka/Abhidhamma Piṭaka - Paṭṭhāna-Pāḷi-Pañcama.pdf",
+   "pdf_pages": [
+    1,
+    441
+   ],
+   "_note": "the PDF contains the volume twice; the first copy is used"
+  }
+ ]
+}

@@ -1,0 +1,1121 @@
+"use strict";
+
+// Dictionary panel: the entries for the word double-clicked or selected in the reader, or typed
+// in its own search box, in one of its dictionaries, one tab each:
+//   DPD  the Digital Pāḷi Dictionary. It looks and behaves like the DPD browser extension,
+//        rewritten for the reader (the extension's code is CC BY-NC-SA). Its data comes from the
+//        server's own extraction of DPD (GET /dpd/entry?q=<word in Roman script>, replaced each
+//        month), laid out by dpd-entry.js; the large sections (inflections, families, frequency,
+//        the tables of a root) are asked for when they are opened (GET /dpd/part). A server
+//        without the extraction answers 503 dpd-panel-missing (one older than it, 404), and the tab asks dpdict.net
+//        through the server (GET /dpd/search_json → {summary_html, dpd_html}); in those pages the
+//        play buttons are removed, as the reader has no audio (the IPA stays).
+//   PED  the Pali Text Society's Pali-English Dictionary, from its local copy (ped.js): the
+//        entries of the word itself and of the lemmas DPD gives for it.
+//   MW   the Monier-Williams Sanskrit-English Dictionary, from the server's local database
+//        (mw.js): the entries of the Sanskrit DPD gives for the word.
+//   DoP  A Dictionary of Pāli (Margaret Cone), gandhari.org in a frame, relayed by the server
+//        (dop.js), opened at the first lemma DPD gives for the word, or at the word itself.
+// The tab shown is kept; the history holds the words looked up, shown in the tab of the moment.
+// The entries come in English from the dictionaries and are not interface text: only the panel
+// is translated.
+
+import { appSettings } from './settings.js';
+import { t, UT, serverMessage } from './i18n.js';
+import { cleanWord, toRoman, watchSelections } from './dpd-word.js';
+import { grammarCard } from './grammar-card.js';
+import { pedHeadwords, pedEntries } from './ped.js';
+import { sanskritWords, mwEntries } from './mw.js';
+import { dopPage } from './dop.js';
+import { renderAnswer, suggestionsHtml } from './dpd-entry.js';
+import { localizeDpdTables } from './dpd-tables.js';
+import { qs, qsa, create, append, fromHtml, setHtml, empty, remove, show, hide, toggle, isVisible, position } from './dom.js';
+
+const HISTORY_SIZE = 50;
+const MIN_WIDTH = 340;          // px, on windows at least MIN_WIDTH_FROM wide
+const MIN_WIDTH_FROM = 1020;
+const MAX_WIDTH = 0.8;          // of the window
+const NARROW = 340, NARROWEST = 260; // px of the panel: the header rearranges below these
+// Beside the text the panel leaves it at least TEXT_REM wide (as the other panels, reading-width.js);
+// on a window where even the narrowest panel would not leave that, the panel goes to the bottom of
+// the window, the whole width, as a sheet (phones), BOTTOM_HEIGHT of the window high until the
+// reader drags its top edge, between BOTTOM_MIN and BOTTOM_MAX of it
+const TEXT_REM = 28;
+const BOTTOM_HEIGHT = 0.45, BOTTOM_MIN = 0.2, BOTTOM_MAX = 0.8;
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+const FONT_SIZES = [12, 24];
+// the panel's text size until the reader chooses one: smaller on laptops (windows up to LAPTOP px
+// wide), where the panel is then narrower too (its least width goes with its text size)
+const LAPTOP = 1600, LAPTOP_FONT = 14, FONT = 16;
+const forFont = (px, font) => Math.round(px * font / FONT);
+
+// the dictionaries of the panel, one tab each, in this order; their names are proper names, not
+// interface text. The MW tab goes right after the PED tab: a dictionary added later goes after MW.
+const DICTIONARIES = {
+    dpd: { tab: 'DPD', title: 'Digital Pāḷi Dictionary', site: 'https://dpdict.net' },
+    ped: { tab: 'PED', title: 'PTS Pāli-English Dictionary', short: 'PTS PED', site: 'https://bhaddacak.github.io/ptsped' },
+    mw: { tab: 'MW', title: 'Monier-Williams Sanskrit-English Dictionary', short: 'Monier-Williams',
+        site: 'https://www.sanskrit-lexicon.uni-koeln.de' },
+    dop: { tab: 'DoP', title: 'A Dictionary of Pāli', short: 'DoP', site: 'https://gandhari.org/dictionary?section=dop' },
+};
+const MW_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/3.0/';
+// the credit at the foot of the DPD tab when its entries come from the server's own extraction:
+// the dictionary's name and author and its licence, as DPD gives them, in the line dpd.credit
+const DPD_NAME = 'Digital Pāḷi Dictionary (DPD), Bodhirasa Bhikkhu';
+const DPD_LICENSE_NAME = 'CC BY-NC-SA 4.0';
+const DPD_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
+const bareLemma = lemma => lemma.replace(/\s+[\d.]+$/, '');   // "nandī 1.01" → "nandī"
+
+const defaultOptions = {
+    fontSize: 0,        // 0: not chosen, FONT (LAPTOP_FONT on laptops)
+    niggahita: false,   // ṃ like the reader's text; on: ṁ
+    grammar: false,     // grammar sections open when an entry is shown
+    example: false,     // example sections open when an entry is shown
+    oneButton: true,    // opening a section closes the others
+    summary: true,      // the one-line summary of each entry above the entries
+    sandhi: true,       // the apostrophes that mark sandhi
+    variants: false,    // the variant readings DPD gives for a word (its block and summary line)
+};
+
+// theme → colours; 'auto' takes them from the reader. The light theme keeps the frequency
+// colours of the stylesheet; the others derive them from their primary colour. ink and gray: the
+// text in the primary hue and the gray text, where those colours would be too light on the
+// background to read (WCAG 1.4.3: at least 4.5:1; the light blue of DPD gives 2.2:1, its gray 3.6:1)
+const DPD_FONT = '"Inter", sans-serif';
+const THEMES = {
+    light: { bg: 'hsl(198, 100%, 95%)', text: 'hsl(198, 100%, 5%)', primary: 'hsl(198, 100%, 50%)', font: DPD_FONT, ownFreq: true,
+        ink: 'hsl(205, 100%, 33%)', gray: 'hsl(0, 0%, 40%)' },   // 5.8:1 and 5.2:1
+    dark: { bg: 'hsl(198, 100%, 5%)', text: 'hsl(198, 100%, 95%)', primary: 'hsl(198, 100%, 50%)', font: DPD_FONT, dark: true },
+};
+const THEME_KEYS = [['auto', 'dpd.theme-auto'], ['light', 'dpd.theme-light'], ['dark', 'dpd.theme-dark']];
+
+// Pāḷi alphabetical order, for sorting the columns of the grammar dictionary
+const PALI_ORDER = ['√', 'a', 'ā', 'i', 'ī', 'u', 'ū', 'e', 'o', 'k', 'kh', 'g', 'gh', 'ṅ', 'c', 'ch', 'j', 'jh', 'ñ',
+    'ṭ', 'ṭh', 'ḍ', 'ḍh', 'ṇ', 't', 'th', 'd', 'dh', 'n', 'p', 'ph', 'b', 'bh', 'm', 'y', 'r', 'l', 'v', 's', 'h', 'ḷ', 'ṃ'];
+const PALI_RANK = new Map(PALI_ORDER.map((letter, i) => [letter, String(i).padStart(2, '0')]));
+const PALI_LETTER = new RegExp(PALI_ORDER.slice().sort((a, b) => b.length - a.length).join('|'), 'g');
+const paliSortKey = word => word.toLowerCase().replace(PALI_LETTER, letter => PALI_RANK.get(letter));
+
+// ---------- colours ----------
+
+function parseColor(color) { // → [r, g, b] 0–255, as the browser computes it
+    const probe = create('i');
+    probe.style.color = color;
+    document.body.appendChild(probe);
+    const rgb = (window.getComputedStyle(probe).color.match(/\d+(\.\d+)?/g) || [0, 0, 0]).map(Number);
+    remove(probe);
+    return rgb.slice(0, 3);
+}
+function toHsl([r, g, b]) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+    let h = 0, s = 0;
+    if (max != min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        h = max == r ? (g - b) / d + (g < b ? 6 : 0) : max == g ? (b - r) / d + 2 : (r - g) / d + 4;
+        h /= 6;
+    }
+    return [Math.round(h * 360), Math.round(s * 100), Math.round(l * 100)];
+}
+const hsl = (h, s, l, a) => a === undefined ? `hsl(${h}, ${s}%, ${l}%)` : `hsla(${h}, ${s}%, ${l}%, ${a})`;
+function contrastText(color) { // black or white, whichever reads better on color
+    const [r, g, b] = parseColor(color);
+    if (r < 30 && g < 30 && b < 30) return '#ffffff';
+    return 0.2126 * r / 255 + 0.7152 * g / 255 + 0.0722 * b / 255 > 0.35 ? '#000000' : '#ffffff';
+}
+function isTransparent(color) {
+    return color == 'transparent' || /^rgba\(.*,\s*0\)$/.test(color);
+}
+
+// the reader's own colours: background and text of the page, primary from its links
+function readerColors() {
+    let el = document.body, bg = window.getComputedStyle(el).backgroundColor;
+    while (isTransparent(bg) && el.parentElement) {
+        el = el.parentElement;
+        bg = window.getComputedStyle(el).backgroundColor;
+    }
+    if (isTransparent(bg)) bg = '#ffffff';
+    const body = window.getComputedStyle(document.body);
+    // the reader's accent, brown with white text (common-styles.css), in place of its black and white
+    const root = window.getComputedStyle(document.documentElement);
+    const accent = root.getPropertyValue('--accent-bg').trim(), accentText = root.getPropertyValue('--accent-text').trim();
+    const [, , lightness] = toHsl(parseColor(bg));
+    if (accent) return { bg, text: body.color, primary: accent, onPrimary: accentText || '#ffffff',
+        font: body.fontFamily, dark: lightness < 50 };
+    // else the colour of the first link; if it is a gray, an element marked as primary or accent
+    const link = document.querySelector('a');
+    let primary = link ? window.getComputedStyle(link).color : THEMES.light.primary;
+    const isGray = color => toHsl(parseColor(color))[1] < 10;
+    if (isGray(primary)) {
+        const marked = document.querySelector('.primary, .bg-primary, .text-primary, [class*="primary"], [class*="accent"]');
+        if (marked) {
+            const style = window.getComputedStyle(marked);
+            const color = isTransparent(style.backgroundColor) ? style.color : style.backgroundColor;
+            if (!isGray(color)) primary = color;
+        }
+    }
+    return { bg, text: body.color, primary, font: body.fontFamily, dark: lightness < 50 };
+}
+
+// ---------- the panel ----------
+
+class DpdPanel {
+    constructor() {
+        this.options = Object.assign({}, defaultOptions, appSettings.get('dpd') || {});
+        this.history = [];
+        this.historyIndex = -1;
+        this.searchSeq = 0;
+        this.localDpd = null;   // false once the server says it has no extraction of DPD: dpdict.net then
+        this.parts = new Map(); // address of a large section (GET /dpd/part) → promise of its HTML
+        this.dict = DICTIONARIES[appSettings.get('dpdDictionary')] ? appSettings.get('dpdDictionary') : 'dpd';
+    }
+
+    init() {
+        this.root = fromHtml(`<div id="dpd-panel">
+            <div class="dpd-resize"></div>
+            <div class="dpd-head">
+                <button type="button" class="dpd-hide-button dpd-tip"><i class="icon icon-chevrons-right"></i><span class="dpd-tip-text"></span></button>
+                <div class="dpd-top">
+                    <a class="dpd-brand dpd-tip" href="https://dpdict.net" target="_blank" rel="noopener">
+                        <i class="icon icon-book"></i>
+                        <span class="dpd-title"><span class="dpd-title-full"></span><span class="dpd-title-short"></span></span>
+                        <span class="dpd-tip-text"></span>
+                    </a>
+                    <span class="dpd-actions">
+                        <button type="button" class="dpd-info-button dpd-tip"><i class="icon icon-info"></i><span class="dpd-tip-text"></span></button>
+                        <button type="button" class="dpd-theme-button dpd-tip"><i class="icon icon-palette"></i><span class="dpd-tip-text"></span></button>
+                        <button type="button" class="dpd-settings-button dpd-tip"><i class="icon icon-settings"></i><span class="dpd-tip-text"></span></button>
+                    </span>
+                </div>
+                <div class="dpd-tab-row">
+                    <div class="dpd-tabs" role="tablist"></div>
+                    <button type="button" class="dpd-power-button dpd-tip"><span class="dpd-power-label"></span><span class="dpd-tip-text"></span></button>
+                </div>
+                <div class="dpd-search">
+                    <input type="text" autocomplete="off" spellcheck="false">
+                    <button type="button" class="dpd-search-go dpd-tip"><i class="icon icon-search"></i><span class="dpd-tip-text"></span></button>
+                </div>
+                <div class="dpd-hint"></div>
+                <div class="dpd-status"></div>
+            </div>
+            <div class="dpd-content"></div>
+            <div class="dpd-license"></div>
+        </div>`);
+        document.body.appendChild(this.root);
+        // hidden, the panel leaves a strip on the right edge of the window that shows it again
+        this.rail = fromHtml(`<button type="button" id="dpd-rail"><i class="icon icon-book" aria-hidden="true"></i></button>`);
+        this.rail.setAttribute('title', t('dpd.show'));
+        this.rail.setAttribute('aria-label', t('dpd.show'));
+        document.body.appendChild(this.rail);
+        this.content = qs('.dpd-content', this.root);
+        this.license = qs('.dpd-license', this.root);
+        this.input = qs('.dpd-search input', this.root);
+        this.status = qs('.dpd-status', this.root);
+
+        // interface texts
+        qs('.dpd-info-button .dpd-tip-text', this.root).textContent = t('dpd.how-to-use');
+        qs('.dpd-theme-button .dpd-tip-text', this.root).textContent = t('dpd.change-theme');
+        qs('.dpd-settings-button .dpd-tip-text', this.root).textContent = t('dpd.settings');
+        qs('.dpd-hide-button .dpd-tip-text', this.root).textContent = t('dpd.hide');
+        qs('.dpd-search-go .dpd-tip-text', this.root).textContent = t('dpd.search');
+        this.input.setAttribute('placeholder', t('dpd.placeholder'));
+        this.input.setAttribute('aria-label', t('dpd.search'));
+        append(qs('.dpd-hint', this.root), this.hintLine('dpd.hint-double-click', 'dpd.double-click'), create('br'),
+            this.hintLine('dpd.hint-drag', 'dpd.drag'));
+
+        // the tabs of the dictionaries
+        const tabs = qs('.dpd-tabs', this.root);
+        tabs.setAttribute('aria-label', t('dpd.dictionaries'));
+        Object.keys(DICTIONARIES).forEach(key => {
+            const tab = create('button', { type: 'button', role: 'tab', class: 'dpd-tab', dict: key }, DICTIONARIES[key].tab);
+            tab.addEventListener('click', () => this.setDictionary(key));
+            tabs.appendChild(tab);
+        });
+        this.showDictionary();
+
+        // header
+        qs('.dpd-info-button', this.root).addEventListener('click', () => this.showInfo());
+        qs('.dpd-theme-button', this.root).addEventListener('click', e => this.toggleMenu(e, 'theme'));
+        qs('.dpd-settings-button', this.root).addEventListener('click', e => this.toggleMenu(e, 'settings'));
+        qs('.dpd-hide-button', this.root).addEventListener('click', () => this.setVisible(false));
+        qs('.dpd-power-button', this.root).addEventListener('click', () => this.enabled ? this.confirmDisable() : this.setEnabled(true));
+        this.rail.addEventListener('click', () => this.setVisible(true));
+        qs('.dpd-search-go', this.root).addEventListener('click', () => this.searchTyped());
+        this.input.addEventListener('input', () => { this.input.value = velthuis(this.input.value); });
+        this.input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key == 'Enter') this.searchTyped(); });
+        this.input.addEventListener('keyup', e => e.stopPropagation());
+        this.input.addEventListener('keypress', e => e.stopPropagation());
+        this.content.addEventListener('click', e => this.onContentClick(e));
+        this.setupResize();
+        window.addEventListener('resize', () => { this.applyOptions(); this.applyWidth(); });
+        // in the window's own orientation change too (some phones send no resize for it at once)
+        window.addEventListener('orientationchange', () => setTimeout(() => this.applyWidth(), 300));
+
+        watchSelections(this.root, text => this.enabled && isVisible(this.root) && this.search(text));
+
+        this.applyTheme();
+        this.applyOptions();
+        this.setEnabled(appSettings.get('dpdEnabled') !== false, true); // enabled until it is disabled
+        this.setVisible(appSettings.get('dpdPanel') !== false); // shown until it is hidden
+    }
+
+    setVisible(v, remember = true) {
+        this.visible = v;
+        if (remember) {
+            this.foldedForParallelReading = false;
+            appSettings.set('dpdPanel', v);
+        }
+        document.body.classList.toggle('dpd-open', v);
+        document.body.classList.toggle('dpd-hidden', !v);
+        if (!v) {
+            document.body.style.paddingRight = '';
+            this.sizeApp(0);
+            this.closeMenus();
+            window.dispatchEvent(new CustomEvent('dpd:layout'));
+            return;
+        }
+        this.applyWidth();
+        if (!this.history.length && !this.content.children.length) this.showInfo(); // a first look
+    }
+
+    // Leave room for both text panes on phones without changing the stored preference.
+    foldForParallelReading(readingHeight) {
+        if (!this.visible || !this.atBottom() || readingHeight >= 20 * rem()) return;
+        this.foldedForParallelReading = true;
+        this.setVisible(false, false);
+    }
+
+    restoreAfterParallelReading() {
+        if (!this.foldedForParallelReading) return;
+        this.foldedForParallelReading = false;
+        this.setVisible(true, false);
+    }
+
+    // the red button at the top of the panel disables it: words double-clicked or selected on the
+    // page, or a click on a grammar card, no longer look anything up, and its search box and tabs
+    // are off; the same button, then green, enables it again. The choice is kept.
+    setEnabled(on, starting = false) {
+        this.enabled = on;
+        appSettings.set('dpdEnabled', on);
+        this.root.classList.toggle('dpd-disabled', !on);
+        const button = qs('.dpd-power-button', this.root);
+        qs('.dpd-power-label', button).textContent = t(on ? 'dpd.disable' : 'dpd.enable');
+        qs('.dpd-tip-text', button).textContent = t(on ? 'dpd.disable-tip' : 'dpd.enable-tip');
+        button.setAttribute('aria-pressed', String(!on));
+        this.input.disabled = !on;
+        qs('.dpd-search-go', this.root).disabled = !on;
+        qsa('.dpd-tab', this.root).forEach(tab => { tab.disabled = !on; });
+        if (!on) {
+            this.searchSeq++;   // an answer still coming is not shown
+            this.closeMenus();
+            this.setStatus('');
+            hide(empty(this.license));
+            this.setContent(create('p', { class: 'dpd-disabled-note' }, t('dpd.disabled-note')));
+        } else if (!starting) {
+            if (this.historyIndex >= 0) this.showEntries(); else this.showInfo();
+        }
+    }
+
+    // before the panel is disabled, a short dialog says what that does and asks to confirm
+    confirmDisable() {
+        let dialog = document.getElementById('dpd-disable-dialog');
+        if (!dialog) {
+            dialog = create('dialog', { id: 'dpd-disable-dialog', 'aria-labelledby': 'dpd-disable-title' });
+            document.body.appendChild(dialog);
+            dialogPolyfill.registerDialog(dialog);
+        }
+        const button = (text, cls, action) => {
+            const b = create('button', { type: 'button', class: cls }, text);
+            b.addEventListener('click', () => { dialog.close(); if (action) action(); });
+            return b;
+        };
+        const cancel = button(t('dpd.cancel'), '');
+        empty(dialog).appendChild(create('div', { class: 'rp-form' },
+            create('h2', { class: 'rp-title', id: 'dpd-disable-title' }, t('dpd.disable-title')),
+            create('p', {}, t('dpd.disable-text')),
+            create('div', { class: 'rp-buttons' }, cancel,
+                button(t('dpd.disable-confirm'), 'rp-send dpd-disable-confirm', () => this.setEnabled(false)))));
+        dialog.showModal();
+        cancel.focus();
+    }
+
+    // the note at the top of the DoP tab that invites the reader to the dictionary's own
+    // website, at the word shown: "… consult {title} on its own website, {site}.", the title of the
+    // dictionary in italics and its website a link
+    visitNote(title, url, label) {
+        const note = create('div', { class: 'dpd-visit' });
+        t('dpd.visit-site').split(/(\{title\}|\{site\})/).forEach(part => {
+            if (part == '{title}') note.appendChild(create('cite', {}, title));
+            else if (part == '{site}') note.appendChild(create('a', { href: url, target: '_blank', rel: 'noopener' }, label));
+            else if (part) note.appendChild(document.createTextNode(part));
+        });
+        return note;
+    }
+
+    // a hint line with its key words in bold: "{action} anywhere … to search"
+    hintLine(key, actionKey) {
+        const parts = t(key).split('{action}');
+        const line = create('span', {}, parts[0]);
+        if (parts.length > 1) append(line, create('b', {}, t(actionKey)), document.createTextNode(parts[1]));
+        return line;
+    }
+
+    // ---------- width ----------
+
+    // the width the panel takes when asked for width (none, before the reader drags its edge: its
+    // least, MIN_WIDTH or NARROWEST); beside the text, never so wide that the text is left narrower
+    // than TEXT_REM
+    clampWidth(width) {
+        const win = window.innerWidth;
+        width = width || 0;
+        if (win >= MIN_WIDTH_FROM) width = Math.max(width, this.minWidth());
+        width = Math.min(width, win - TEXT_REM * rem());
+        return Math.round(Math.max(NARROWEST, Math.min(width, win * MAX_WIDTH)));
+    }
+    // at the bottom: the window too narrow for the panel beside a text of TEXT_REM
+    atBottom() {
+        return window.innerWidth - NARROWEST < TEXT_REM * rem();
+    }
+    // the height the panel takes at the bottom (none: BOTTOM_HEIGHT of the window)
+    clampHeight(height) {
+        const win = window.innerHeight;
+        height = height || win * BOTTOM_HEIGHT;
+        return Math.round(Math.min(Math.max(height, win * BOTTOM_MIN), win * BOTTOM_MAX));
+    }
+    // the reader's part of the window, above the panel at the bottom (below: px it leaves out)
+    sizeApp(below) {
+        const app = document.getElementById('app');
+        if (!app) return;
+        if (!below) { app.style.height = ''; return; }
+        app.style.height = `calc(100vh - ${below}px)`;
+        app.style.height = `calc(100dvh - ${below}px)`;   // ignored where dvh is unknown: the line above stays
+    }
+
+    // width: the one dragged to; else the one kept in the settings
+    applyWidth(width = Number(appSettings.get('dpdWidth'))) {
+        const bottom = this.atBottom();
+        document.body.classList.toggle('dpd-bottom', bottom);
+        if (bottom) {
+            const height = this.height = this.clampHeight(Number(appSettings.get('dpdHeight')));
+            this.root.style.width = '';
+            this.root.style.height = `${height}px`;
+            document.body.style.paddingRight = '';
+            if (this.visible) this.sizeApp(height);
+            else this.sizeApp(0);
+            this.root.classList.toggle('dpd-narrow', window.innerWidth <= NARROW);
+            this.root.classList.toggle('dpd-narrowest', window.innerWidth <= NARROWEST);
+            window.dispatchEvent(new CustomEvent('dpd:layout'));   // the popups move out from under it
+            return;
+        }
+        this.root.style.height = '';
+        this.sizeApp(0);
+        width = this.width = this.clampWidth(width);
+        // written on the two boxes it sizes, not as a variable of the whole page: a variable is
+        // inherited, so changing it restyled every element of the text
+        this.root.style.width = `${width}px`;
+        if (this.visible) document.body.style.paddingRight = `${width}px`;
+        this.root.classList.toggle('dpd-narrow', width <= forFont(NARROW, this.fontSize()));
+        this.root.classList.toggle('dpd-narrowest', width <= NARROWEST);
+    }
+    // the text size shown: the one chosen, else FONT, or LAPTOP_FONT on laptops
+    fontSize() {
+        return this.options.fontSize || (window.innerWidth <= LAPTOP ? LAPTOP_FONT : FONT);
+    }
+    // the least width beside the text, in proportion to the text size
+    minWidth() {
+        return forFont(MIN_WIDTH, this.fontSize());
+    }
+
+    setupResize() {
+        // while dragging, a line shows where the edge will be, and the panel takes that width when
+        // the mouse is released (as editors resize their panes: each new width lays the whole text
+        // out again, too slow to follow the mouse); Escape leaves the width as it was. The line
+        // is moved by a transform, which needs no layout.
+        // At the bottom of the window (phones) the top edge is dragged up and down instead, with a
+        // larger handle; the finger drags as the mouse does (touch events: Chrome 51 has no pointer events).
+        let cover = null, guide = null, dragWidth = 0, frame = 0, rows = false;
+        const place = () => {
+            frame = 0;
+            guide.style.transform = rows ? `translateY(${window.innerHeight - this.clampHeight(dragWidth) - 1}px)`
+                : `translateX(${window.innerWidth - this.clampWidth(dragWidth) - 1}px)`;
+        };
+        const stop = apply => {
+            if (!cover) return;
+            cancelAnimationFrame(frame);
+            frame = 0;
+            remove(cover);
+            cover = guide = null;
+            document.body.style.userSelect = document.body.style.webkitUserSelect = '';
+            if (apply && dragWidth && rows && this.clampHeight(dragWidth) != this.height) {
+                appSettings.set('dpdHeight', this.clampHeight(dragWidth));
+                this.applyWidth();
+            } else if (apply && dragWidth && !rows && this.clampWidth(dragWidth) != this.width) {
+                this.applyWidth(dragWidth);
+                appSettings.set('dpdWidth', this.width);
+            }
+            dragWidth = 0;
+        };
+        const start = e => {
+            e.preventDefault();
+            rows = document.body.classList.contains('dpd-bottom');
+            // a cover over the whole window keeps the drag going over the text and catches
+            // a release outside the panel
+            cover = fromHtml(`<div class="dpd-resize-cover${rows ? ' rows' : ''}"><div class="dpd-resize-guide"></div></div>`);
+            document.body.appendChild(cover);
+            guide = cover.firstChild;
+            dragWidth = rows ? this.height : this.width;
+            place();
+            document.body.style.userSelect = document.body.style.webkitUserSelect = 'none';
+        };
+        const move = (x, y) => {
+            const size = rows ? window.innerHeight - y : window.innerWidth - x;
+            if (rows || (size > this.minWidth() && size < window.innerWidth * MAX_WIDTH)) {
+                dragWidth = size;
+                if (!frame) frame = requestAnimationFrame(place);
+            }
+        };
+        const handle = qs('.dpd-resize', this.root);
+        handle.addEventListener('mousedown', start);
+        handle.addEventListener('touchstart', start, { passive: false });
+        document.addEventListener('mousemove', e => {
+            if (!cover) return;
+            if (e.buttons === 0) { stop(true); return; } // released where no mouseup reached us
+            move(e.clientX, e.clientY);
+        });
+        document.addEventListener('touchmove', e => {
+            if (!cover || !e.touches.length) return;
+            e.preventDefault();   // the finger resizes, the page does not scroll
+            move(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+        document.addEventListener('mouseup', () => stop(true));
+        document.addEventListener('touchend', () => stop(true));
+        document.addEventListener('touchcancel', () => stop(false));
+        // before any other use of Escape (layers.js): during a drag it only cancels the drag
+        window.addEventListener('keydown', e => {
+            if (e.key == 'Escape' && cover) { e.preventDefault(); stop(false); }
+        }, true);
+        window.addEventListener('blur', () => stop(true));
+    }
+
+    // ---------- dictionaries ----------
+
+    setDictionary(key) {
+        const tab = qs(`.dpd-tab[dict=${key}]`, this.root);
+        if (tab.classList.contains('unavailable')) return this.showTabNote(tab); // a click says what the mouse over it says
+        if (key == this.dict) return;
+        this.dict = key;
+        appSettings.set('dpdDictionary', key);
+        this.closeMenus();
+        this.showDictionary();
+        if (this.historyIndex >= 0) this.showEntries();   // the same word, in the other dictionary
+    }
+
+    // the tab and the name of the dictionary shown: the one chosen, or DPD while the word is not
+    // in the PED or the MW, or the DoP is not available (the choice stays for the next word)
+    showDictionary(shown = this.dict) {
+        const d = DICTIONARIES[shown];
+        qsa('.dpd-tab', this.root).forEach(tab => {
+            const active = tab.getAttribute('dict') == shown;
+            tab.classList.toggle('active', active);
+            tab.setAttribute('aria-selected', String(active));
+        });
+        qs('.dpd-title-full', this.root).textContent = d.title;
+        qs('.dpd-title-short', this.root).textContent = shown === 'dpd' ? t('dpd.short-title') : d.short;
+        qs('.dpd-brand', this.root).setAttribute('href', d.site);
+        qs('.dpd-brand .dpd-tip-text', this.root).textContent = t('dpd.open-site', { site: d.site.replace(/^https:\/\//, '') });
+        this.root.setAttribute('dictionary', shown);
+    }
+
+    // the PED, MW or DoP tab unavailable when the word is not in that dictionary, saying why (null:
+    // available; no word, or the word is there)
+    setTab(key, why) {
+        const tab = qs(`.dpd-tab[dict=${key}]`, this.root), missing = !!why;
+        tab.classList.toggle('unavailable', missing);
+        tab.setAttribute('aria-disabled', String(missing));
+        if (why) tab.setAttribute('title', why); else tab.removeAttribute('title');
+        if (!qs('.dpd-tab.unavailable', this.root)) qsa('.dpd-tab-note', this.root).forEach(remove);
+    }
+    // the reason a tab is unavailable, under it for a moment
+    showTabNote(tab) {
+        qsa('.dpd-tab-note', this.root).forEach(remove);
+        const note = create('span', { class: 'dpd-tab-note' }, tab.getAttribute('title'));
+        qs('.dpd-tabs', this.root).appendChild(note);
+        note.style.left = `${Math.max(0, position(tab).left)}px`;
+        clearTimeout(this.tabNoteTimer);
+        this.tabNoteTimer = setTimeout(() => remove(note), 2500);
+    }
+
+    // the word of a history item and the lemmas DPD gives for it, each once
+    wordAndLemmas(item) {
+        return grammarCard.lookUp(item.query).then(card => {
+            const lemmas = card ? card.entries.map(e => bareLemma(e.lemma)) : [];
+            return [item.query].concat(lemmas.filter((l, i) => l != item.query && lemmas.indexOf(l) == i));
+        });
+    }
+
+    // the PED headwords of the word of a history item, found once in the index: {headwords, alike}
+    pedOf(item) {
+        if (!item.ped) item.ped = this.wordAndLemmas(item).then(pedHeadwords);
+        return item.ped;
+    }
+    // their entries, downloaded once, when the PED tab shows them: {entries, alike}
+    pedEntriesOf(item) {
+        if (!item.pedEntries) item.pedEntries = this.pedOf(item).then(pedEntries);
+        return item.pedEntries;
+    }
+
+    // the DoP page of the word of a history item, found once: {url} or {failed}; it opens at the
+    // first lemma DPD gives for the word (its headwords are lemmas), else at the word
+    dopOf(item) {
+        if (!item.dop) item.dop = this.wordAndLemmas(item).then(words => dopPage(words[1] || words[0]));
+        return item.dop;
+    }
+
+    // the MW entries of the word of a history item, looked up once: {entries, sanskrit, failed}
+    // with sanskrit the Sanskrit DPD gives for it, which the words looked up come from
+    mwOf(item) {
+        if (!item.mw) {
+            item.mw = grammarCard.lookUp(item.query).then(card => {
+                const fields = card ? card.entries.map(e => e.sanskrit).filter((s, i, all) => s && all.indexOf(s) == i) : [];
+                // DPD does not know the word: as it is, as Sanskrit typed in the search box
+                const groups = card && card.entries.length ? sanskritWords(fields) : [[item.query], [], []];
+                return mwEntries(groups).then(found => Object.assign(found, { sanskrit: fields.join('; ') }));
+            });
+        }
+        return item.mw;
+    }
+
+    // ---------- searching ----------
+
+    searchTyped() {
+        const q = this.input.value.trim();
+        if (q) this.search(q);
+    }
+
+    search(text) {
+        const word = cleanWord(toRoman(cleanWord(text)));
+        if (!word) return;
+        this.input.value = word;
+        this.history = this.history.slice(0, this.historyIndex + 1);
+        this.history.push({ query: word });   // its DPD answer, PED and MW entries and DoP page are kept there once they come
+        if (this.history.length > HISTORY_SIZE) this.history.shift();
+        this.historyIndex = this.history.length - 1;
+        this.showEntries();
+    }
+
+    // the entries of the word of the history shown, in the dictionary shown
+    async showEntries() {
+        const item = this.history[this.historyIndex], word = item.query;
+        const seq = ++this.searchSeq; // a slower earlier answer must not replace a newer one
+        // the PED and MW tabs, disabled while it is not known whether they have the word
+        this.setTab('ped', t('dpd.ped-missing', { word }));
+        this.setTab('mw', t('dpd.mw-missing', { word }));
+        const ped = this.pedOf(item).then(found => {
+            if (seq == this.searchSeq) this.setTab('ped', found.headwords.length ? null : t('dpd.ped-missing', { word }));
+            return found;
+        });
+        const mw = this.mwOf(item).then(found => {
+            if (seq == this.searchSeq) this.setTab('mw', found.entries.length ? null
+                : found.failed ? serverMessage(found.failed, 0) : t('dpd.mw-missing', { word }));
+            return found;
+        });
+        const dop = this.dopOf(item).then(found => {
+            if (seq == this.searchSeq) this.setTab('dop', found.failed ? serverMessage(found.failed, 0) : null);
+            return found;
+        });
+        if (this.dict == 'dop') {
+            this.setStatus(t('dpd.loading'), true);
+            const found = await dop;
+            if (seq != this.searchSeq) return;
+            if (found.url) return this.showDop(found);
+        }
+        // the PED's entries only for its tab: the other lookups need just its index
+        const local = { ped: () => ped.then(found => found.headwords.length ? this.pedEntriesOf(item) : { entries: [] }),
+            mw: () => mw }[this.dict];
+        if (local) {
+            this.setStatus(t('dpd.loading'), true);
+            const found = await local();
+            if (seq != this.searchSeq) return;
+            if (found.entries.length) {
+                if (this.dict == 'ped') return this.showPed(word, found);
+                return this.showMw(found);
+            }
+        }
+        this.showDictionary('dpd');
+        if (item.dpd) { this.setStatus(''); this.render(item.dpd); return; }
+        if (item.local) { this.renderLocal(item.local); return; }
+        this.setStatus(t('dpd.loading'), true);
+        empty(this.content);
+        hide(empty(this.license));
+        let answer, resp;
+        if (this.localDpd !== false) {   // the server's own extraction of DPD
+            try {
+                resp = await fetch(`/dpd/entry?q=${encodeURIComponent(word)}`);
+                answer = await resp.json().catch(() => null);
+            } catch (e) {
+                answer = null;
+            }
+            if (seq != this.searchSeq) return;
+            if (resp && resp.ok && answer) {
+                this.localDpd = true;
+                item.local = answer;
+                this.renderLocal(answer);
+                return;
+            }
+            // no extraction on this server (503 dpd-panel-missing), or a server older than it (404)
+            const missing = resp && (resp.status == 404 || (resp.status == 503 && answer && answer.code == 'dpd-panel-missing'));
+            if (!missing) {
+                this.setStatus(t('dpd.failed', { reason: serverMessage(answer, resp ? resp.status : 0) }));
+                return;
+            }
+            this.localDpd = false;   // dpdict.net, from now on
+        }
+        try {
+            resp = await fetch(`/dpd/search_json?q=${encodeURIComponent(word)}`);
+            answer = await resp.json().catch(() => null);
+        } catch (e) {
+            answer = null;
+        }
+        if (seq != this.searchSeq) return;
+        if (!resp || !resp.ok || !answer) {
+            this.setStatus(t('dpd.failed', { reason: serverMessage(answer, resp ? resp.status : 0) }));
+            return;
+        }
+        if (!answer.summary_html && !answer.dpd_html) {
+            this.setStatus(t('dpd.no-results', { word }));
+            return;
+        }
+        this.setStatus('');
+        item.dpd = (answer.summary_html || '') + '<hr class="dpd">' + (answer.dpd_html || '');
+        this.render(item.dpd);
+    }
+
+    // the PED entries of the word and of its lemmas in DPD
+    showPed(word, { entries, alike }) {
+        this.showDictionary('ped');
+        this.setStatus('');
+        const results = create('div', { class: 'ped-results' }, create('div', { class: 'dpd-crosscheck' }, t('dpd.ped-verify-mw')));
+        // not the word nor its lemmas: headwords spelt alike, which may be other words
+        if (alike) results.appendChild(create('div', { class: 'ped-alike' }, t('dpd.ped-alike', { word })));
+        entries.forEach(e => results.appendChild(setHtml(create('div', { class: 'ped-entry' }), e.d)));
+        this.setContent(results);
+        this.setLicense(create('div', { class: 'license-line' }, t('dpd.ped-credit'), ' · ',
+            create('a', { href: 'https://buddhadust.net/backmatter/indexes/idx_downloads.htm', target: '_blank', rel: 'noopener' },
+                t('menu.rights'))));
+        this.applyNiggahita();
+    }
+
+    // the MW entries of the Sanskrit DPD gives for the word, under that Sanskrit
+    showMw({ entries, sanskrit }) {
+        this.showDictionary('mw');
+        this.setStatus('');
+        const results = create('div', { class: 'mw-results' }, create('div', { class: 'dpd-crosscheck' }, t('dpd.mw-verify-ped')));
+        if (sanskrit) results.appendChild(create('div', { class: 'mw-sanskrit' }, t('dpd.mw-sanskrit', { sanskrit })));
+        entries.forEach(e => results.appendChild(setHtml(create('div', { class: 'mw-entry' }), e.html)));
+        externalLinks(results, 'noopener');
+        this.setContent(results);
+        this.setLicense(create('div', { class: 'license-line' }, t('dpd.mw-credit') + ' ',
+            create('a', { href: MW_LICENSE, target: '_blank', rel: 'license noopener' }, MW_LICENSE)));
+    }
+
+    // the DoP in a frame, at the lemma of the word
+    showDop({ url, site }) {
+        this.showDictionary('dop');
+        this.setStatus('');
+        this.setContent(this.visitNote('A Dictionary of Pāli', site, 'gandhari.org'),
+            create('iframe', { class: 'dop-frame', src: url, title: DICTIONARIES.dop.title }));
+        this.setLicense(create('div', { class: 'license-line' }, t('dpd.dop-credit')));
+    }
+
+    setStatus(text, loading = false) {
+        this.status.textContent = text;
+        toggle(this.status, !!text);
+        this.status.classList.toggle('dpd-loading', loading);
+        qs('.dpd-search-go', this.root).classList.toggle('dpd-loading', loading);
+    }
+
+    // the content of the panel replaced by nodes, scrolled to the top
+    setContent(...nodes) {
+        append(empty(this.content), ...nodes);
+        this.content.scrollTop = 0;
+    }
+    // the licence line at the foot of the panel replaced by a node, shown
+    setLicense(node) {
+        append(empty(this.license), node);
+        show(this.license);
+    }
+
+    // ---------- the entries ----------
+
+    // an answer of the server's own extraction (GET /dpd/entry), laid out by dpd-entry.js
+    renderLocal(answer) {
+        const found = renderAnswer(answer);
+        const credit = create('div', { class: 'license-line' },
+            t('dpd.credit', { dictionary: DPD_NAME, version: answer.version || '', license: DPD_LICENSE_NAME }) + ' ',
+            create('a', { href: DPD_LICENSE, target: '_blank', rel: 'license noopener' }, DPD_LICENSE));
+        if (!found) {
+            this.setStatus(t('dpd.no-results', { word: answer.query }));
+            append(empty(this.content), setHtml(create('div', { class: 'dpd-results' }), suggestionsHtml(answer.query, answer.suggestions)));
+            hide(empty(this.license));
+            return;
+        }
+        this.setStatus('');
+        const summary = setHtml(create('div', { class: 'dpd-summary-results' }), found.summary + RULE);
+        const results = setHtml(create('div', { class: 'dpd-results' }), found.results);
+        markApostrophes(summary);
+        markApostrophes(results);
+        this.setLicense(credit);
+        this.setContent(summary, results);
+        this.applyNiggahita();
+        this.applySectionDefaults();
+        this.markVariants();
+        this.setupSorting();
+    }
+
+    // the HTML of a large section, asked for once (GET /dpd/part)
+    part(address) {
+        if (!this.parts.has(address)) {
+            // a failure gives {status, answer}: the server's JSON error (its code), when it sent one
+            const html = fetch(`/dpd/part?${address}`).then(resp => resp.ok ? resp.text()
+                : resp.json().catch(() => null).then(answer => Promise.reject({ status: resp.status, answer })));
+            html.catch(() => this.parts.delete(address));   // asked for again the next time
+            this.parts.set(address, html);
+        }
+        return this.parts.get(address);
+    }
+
+    // a section of the server's extraction opened for the first time: its content, asked for now
+    loadPart(section) {
+        const address = section.getAttribute('data-part');
+        if (!address || section.getAttribute('data-loaded')) return;
+        section.setAttribute('data-loaded', 'loading');
+        append(empty(section), create('p', { class: 'dpd-part-loading' }, t('dpd.loading')));
+        Promise.all(address.split('|').map(a => this.part(a))).then(parts => {
+            const box = setHtml(create('div'), parts.join(''));
+            localizeDpdTables(box);
+            markApostrophes(box);
+            externalLinks(box, 'noopener');
+            empty(section);
+            while (box.firstChild) section.appendChild(box.firstChild);
+            section.setAttribute('data-loaded', 'yes');
+            this.applyNiggahita();
+        }, failure => {
+            const { status = 0, answer = null } = failure && typeof failure == 'object' ? failure : {};
+            section.removeAttribute('data-loaded');
+            append(empty(section), create('p', {}, t('dpd.failed', { reason: serverMessage(answer, status) })));
+        });
+    }
+
+    render(html) {
+        const box = setHtml(create('div'), html);
+        localizeDpdTables(box);
+        markApostrophes(box);
+        // the summary is what comes before the first rule; the entries, the rest
+        const summary = create('div', { class: 'dpd-summary-results' });
+        const results = create('div', { class: 'dpd-results' });
+        const split = splitAtRule(box);
+        if (split) {   // the parsed nodes moved, not written out and parsed again (DPD's answers reach 2 MB)
+            summary.appendChild(split[0]);
+            results.appendChild(split[1]);
+        } else {
+            const parts = box.innerHTML.split(RULE);
+            if (parts.length > 1) {
+                setHtml(summary, parts[0] + RULE);
+                setHtml(results, parts.slice(1).join(RULE));
+            } else {
+                hide(summary);
+                setHtml(results, parts[0]);
+            }
+        }
+        qsa('a.dpd-button.play', results).forEach(remove);
+        externalLinks(results, 'noopener');
+        // DPD's licence line stays at the foot of the panel, outside the scrolling entries
+        const license = qsa('.license-line', results);
+        license.forEach(remove);
+        license.forEach(line => externalLinks(line, 'license noopener'));
+        append(empty(this.license), license);
+        toggle(this.license, license.length > 0);
+        this.setContent(summary, results);
+        this.applyNiggahita();
+        this.applySectionDefaults();
+        this.markVariants();
+        this.setupSorting();
+    }
+
+    onContentClick(e) {
+        const link = e.target.closest('a');
+        if (!link) return;
+        if (link.matches('.dpd-search-word')) {   // a word in the entries: looked up in the panel
+            e.preventDefault();
+            this.search(link.getAttribute('data-word'));
+            return;
+        }
+        if (link.matches('.dpd-button[data-target]')) {
+            e.preventDefault();
+            this.toggleSection(link);
+            return;
+        }
+        const href = link.getAttribute('href') || '';
+        if (href[0] == '#') { // a summary line: to its entry, inside the panel (the address stays as it is)
+            e.preventDefault();
+            const target = href.length > 1 && document.getElementById(decodeURIComponent(href.slice(1)));
+            if (target && this.content.contains(target)) target.scrollIntoView();
+        }
+    }
+
+    toggleSection(button) {
+        const section = qs(`[id="${button.getAttribute('data-target').replace(/"/g, '\\"')}"]`, this.content);
+        if (!section) return;
+        if (this.options.oneButton) {
+            qsa('.dpd-button[data-target]', this.content).filter(b => b !== button).forEach(b => b.classList.remove('active'));
+            qsa('.content', this.content).filter(c => c !== section && !c.matches('.summary')).forEach(c => c.classList.add('hidden'));
+        }
+        section.classList.toggle('hidden');
+        button.classList.toggle('active');
+        if (!section.classList.contains('hidden')) this.loadPart(section);
+    }
+
+    // grammar and example sections start open or closed as set; the buttons still toggle them
+    applySectionDefaults() {
+        [['grammar', this.options.grammar], ['example', this.options.example]].forEach(([name, open]) => {
+            qsa(`[name="${name}-button"]`, this.content).forEach(el => el.classList.toggle('active', open));
+            qsa(`[name="${name}-div"]`, this.content).forEach(el => el.classList.toggle('hidden', !open));
+        });
+    }
+
+    // the block of variant readings and its summary line, hidden unless the setting shows them
+    // (ids: dpd-variants-<word> from the local extraction, "variants: <word>" from dpdict.net)
+    // A word DPD knows only by its variant readings keeps them shown, as DPD's app (which always
+    // shows them) would: else the panel would be empty.
+    markVariants() {
+        const links = qsa('a.summary-link[href^="#dpd-variants-"], a.summary-link[href^="#variants: "]', this.content);
+        const lines = qsa('p.summary', this.content);
+        const linkLines = links.map(link => link.closest('p.summary')).filter((line, i, all) => line && all.indexOf(line) == i);
+        if (!links.length || linkLines.length == lines.length) return;
+        qsa('h3[id^="dpd-variants-"], h3[id^="variants: "]', this.content).forEach(head => {
+            head.classList.add('dpd-variants');
+            const next = head.nextElementSibling;
+            if (next && next.matches('div')) next.classList.add('dpd-variants');
+        });
+        linkLines.forEach(line => line.classList.add('dpd-variants'));
+    }
+
+    applyNiggahita() {
+        const [from, to] = this.options.niggahita ? ['ṃ', 'ṁ'] : ['ṁ', 'ṃ'];
+        eachText(this.content, node => {
+            if (node.nodeValue.indexOf(from) >= 0) node.nodeValue = node.nodeValue.split(from).join(to);
+        });
+    }
+
+    // the columns of the grammar dictionary sort on click: up, down, as it came
+    setupSorting() {
+        qsa('table.grammar_dict', this.content).forEach(table => {
+            const tbody = qs('tbody', table);
+            const headers = qsa('th', table).filter(th => !th.matches('#col5'));
+            const bodyRows = () => tbody ? Array.prototype.filter.call(tbody.children, row => row.matches('tr')) : [];
+            const original = bodyRows();
+            const label = th => th.textContent.replace(/[⇅▲▼]/g, '').trim();
+            headers.forEach(th => {
+                th.style.cursor = 'pointer';
+                th.textContent = `${label(th)} ⇅`;
+                th.addEventListener('click', e => {
+                e.stopPropagation();
+                const order = { '': 'asc', asc: 'desc', desc: '' }[sortOrder.get(th) || ''];
+                let rows = original.slice();
+                if (order) {
+                    const col = th.cellIndex, pali = th.id == 'col1' || th.id == 'col6';
+                    const value = row => {
+                        const text = row.cells[col] ? row.cells[col].textContent.trim() : '';
+                        return pali ? paliSortKey(text) : text;
+                    };
+                    rows = bodyRows().sort((a, b) =>
+                        (order == 'asc' ? 1 : -1) * value(a).localeCompare(value(b)));
+                }
+                if (tbody) append(tbody, rows);
+                headers.forEach(h => { sortOrder.set(h, ''); h.textContent = `${label(h)} ⇅`; });
+                sortOrder.set(th, order);
+                th.textContent = `${label(th)} ${{ asc: '▲', desc: '▼', '': '⇅' }[order]}`;
+                });
+            });
+        });
+    }
+
+    showInfo() {
+        const info = create('div', { class: 'dpd-info' },
+            create('h3', {}, t('dpd.how-to-use')),
+            create('p', {}, create('b', {}, t('dpd.info-internet-title')), create('br'),
+                t(this.localDpd === false ? 'dpd.info-internet' : 'dpd.info-local')),
+            create('p', {}, create('b', {}, t('dpd.info-search-title')), create('br'),
+                '• ', this.hintLine('dpd.hint-double-click', 'dpd.double-click'), create('br'),
+                '• ', this.hintLine('dpd.hint-drag', 'dpd.drag')),
+            create('p', {}, create('b', {}, t('dpd.info-hide-title')), create('br'), t(this.atBottom() ? 'dpd.info-hide-bottom' : 'dpd.info-hide')));
+        this.setContent(info);
+        hide(empty(this.license));
+        this.setStatus('');
+        this.searchSeq++;   // no word: an answer still coming is not shown, and all tabs are open
+        this.setTab('ped', null);
+        this.setTab('mw', null);
+        this.setTab('dop', null);
+        this.showDictionary();
+    }
+
+    // ---------- options ----------
+
+    setOption(name, value) {
+        this.options[name] = value;
+        appSettings.set('dpd', this.options);
+        this.applyOptions();
+        if (name == 'grammar' || name == 'example') this.applySectionDefaults();
+    }
+
+    applyOptions() {
+        this.root.style.fontSize = `${this.fontSize()}px`;
+        this.root.classList.toggle('dpd-no-summary', !this.options.summary);
+        this.root.classList.toggle('dpd-no-sandhi', !this.options.sandhi);
+        this.root.classList.toggle('dpd-no-variants', !this.options.variants);
+        this.applyNiggahita();
+    }
+
+    applyTheme() {
+        const key = appSettings.get('dpdTheme') || 'auto';
+        const theme = THEMES[key] || readerColors();
+        const [h, s, l] = toHsl(parseColor(theme.primary));
+        const primary = hsl(h, s, l), primaryAlt = hsl((h + 7) % 360, s, Math.max(0, l - 10));
+        const primaryText = hsl((h + 7) % 360, Math.max(0, s - 21), Math.max(0, l - 2));
+        const style = this.root.style;
+        style.setProperty('--dpd-bg', theme.bg);
+        style.setProperty('--dpd-text', theme.text);
+        style.setProperty('--dpd-primary', primary);
+        style.setProperty('--dpd-primary-alt', primaryAlt);
+        style.setProperty('--dpd-primary-text', primaryText);
+        style.setProperty('--dpd-button-text', theme.onPrimary || contrastText(primaryAlt));
+        style.setProperty('--dpd-tip-text', theme.onPrimary || contrastText(primary));
+        // the reader's brown is for backgrounds and lines: text keeps the text colour
+        if (theme.onPrimary || theme.ink) style.setProperty('--dpd-ink', theme.ink || theme.text);
+        else style.removeProperty('--dpd-ink');
+        if (theme.gray) style.setProperty('--dpd-gray', theme.gray);
+        else style.removeProperty('--dpd-gray');
+        // frequency heat map: from clear to full in the primary colour
+        for (let i = 0; i <= 10; i++) {
+            if (theme.ownFreq) style.removeProperty(`--dpd-freq${i}`);
+            else style.setProperty(`--dpd-freq${i}`, hsl(h, s, 50, i / 10));
+        }
+        this.root.style.fontFamily = theme.font || DPD_FONT;
+        this.root.classList.toggle('dpd-dark', !!theme.dark);
+    }
+
+    // ---------- menus ----------
+
+    closeMenus() {
+        qsa('.dpd-menu', this.root).forEach(remove);
+        if (this.menuListener) document.removeEventListener('click', this.menuListener);
+        this.menuListener = null;
+    }
+
+    toggleMenu(e, which) {
+        e.stopPropagation();
+        const open = qs(`.dpd-${which}-menu`, this.root);
+        this.closeMenus();
+        if (open) return;
+        const menu = which == 'theme' ? this.themeMenu() : this.settingsMenu();
+        menu.classList.add('dpd-menu', `dpd-${which}-menu`);
+        this.root.appendChild(menu);
+        // a click anywhere else closes it
+        this.menuListener = ev => { if (!menu.contains(ev.target)) this.closeMenus(); };
+        document.addEventListener('click', this.menuListener);
+    }
+
+    themeMenu() {
+        const current = appSettings.get('dpdTheme') || 'auto';
+        const menu = create('div');
+        THEME_KEYS.forEach(([key, label]) => {
+            const item = create('div', {}, t(label));
+            item.classList.toggle('active', key == current);
+            item.addEventListener('click', () => { appSettings.set('dpdTheme', key); this.applyTheme(); this.closeMenus(); });
+            menu.appendChild(item);
+        });
+        return menu;
+    }
+
+    settingsMenu() {
+        const menu = create('div', {}, create('h3', {}, t('dpd.settings')));
+        const size = create('span', {}, `${this.fontSize()}px`);
+        const step = d => {
+            const v = this.fontSize() + d;
+            if (v < FONT_SIZES[0] || v > FONT_SIZES[1]) return;
+            this.setOption('fontSize', v);
+            size.textContent = `${v}px`;
+        };
+        const minus = create('button', { type: 'button' }, '-'), plus = create('button', { type: 'button' }, '+');
+        minus.addEventListener('click', () => step(-1));
+        plus.addEventListener('click', () => step(+1));
+        menu.appendChild(create('div', { class: 'dpd-setting' }, create('span', {}, t('dpd.font-size')),
+            create('span', { class: 'dpd-font-size' }, minus, size, plus)));
+        [['niggahita', 'dpd.option-niggahita'], ['grammar', 'dpd.option-grammar'], ['example', 'dpd.option-example'],
+            ['oneButton', 'dpd.option-one-button'], ['summary', 'dpd.option-summary'], ['sandhi', 'dpd.option-sandhi'],
+            ['variants', 'dpd.option-variants']].forEach(([name, label]) => {
+            const box = create('input', { type: 'checkbox' });
+            box.checked = !!this.options[name];
+            box.addEventListener('change', () => this.setOption(name, box.checked));
+            menu.appendChild(create('div', { class: 'dpd-setting' }, UT(label),
+                create('label', { class: 'dpd-switch' }, box, create('span'))));
+        });
+        return menu;
+    }
+}
+
+// typing Velthuis in the search box gives the Pāḷi letters
+// the sort order of a column header of the grammar dictionary: 'asc', 'desc' or '' (as it came)
+const sortOrder = new WeakMap();
+
+// the links of root that leave the reader open in another window
+function externalLinks(root, rel) {
+    qsa('a[href^="http"]', root).forEach(a => { a.setAttribute('target', '_blank'); a.setAttribute('rel', rel); });
+}
+
+function velthuis(text) {
+    return text.replace(/aa/g, 'ā').replace(/ii/g, 'ī').replace(/uu/g, 'ū').replace(/"n/g, 'ṅ').replace(/~n/g, 'ñ')
+        .replace(/\.t/g, 'ṭ').replace(/\.d/g, 'ḍ').replace(/\.n/g, 'ṇ').replace(/\.m/g, 'ṃ').replace(/\.l/g, 'ḷ')
+        .replace(/\.h/g, 'ḥ');
+}
+
+function eachText(root, fn) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(fn);
+}
+
+// each sandhi apostrophe in its own element, so that a setting can hide them all
+const RULE = '<hr class="dpd">';   // between DPD's summary and its entries
+
+// root's nodes in two fragments, up to its first rule (included) and after it, when the rule is
+// one of root's children: what splitting root's HTML at its first rule gives. null otherwise
+// (no rule, a rule inside an element, or the rule's text in a comment), for the split by text
+function splitAtRule(root) {
+    const rule = Array.prototype.find.call(root.getElementsByTagName('hr'), hr => hr.outerHTML == RULE);
+    if (!rule || rule.parentNode != root) return null;
+    const comments = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
+    while (comments.nextNode()) if (comments.currentNode.nodeValue.indexOf('hr class="dpd"') >= 0) return null;
+    const before = document.createDocumentFragment(), after = document.createDocumentFragment();
+    while (root.firstChild != rule) before.appendChild(root.firstChild);
+    before.appendChild(rule);
+    while (root.firstChild) after.appendChild(root.firstChild);
+    return [before, after];
+}
+
+function markApostrophes(root) {
+    eachText(root, node => {
+        if (node.nodeValue.indexOf("'") < 0) return;
+        const pieces = node.nodeValue.split("'");
+        const frag = document.createDocumentFragment();
+        pieces.forEach((piece, i) => {
+            if (i) frag.appendChild(create('span', { class: 'dpd-apostrophe' }, "'"));
+            if (piece) frag.appendChild(document.createTextNode(piece));
+        });
+        node.parentNode.replaceChild(frag, node);
+    });
+}
+
+export const dpdPanel = new DpdPanel();

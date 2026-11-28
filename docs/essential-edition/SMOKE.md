@@ -1,0 +1,147 @@
+# Essential Edition Smoke Checklist
+
+Run after each phase and before release. The search cases require the search index at `server-data/db/search.db` (`node tools/search-index/build.mjs`).
+
+## Build and server
+
+- [ ] `npm run build` passes.
+- [ ] `go build` passes.
+- [ ] Server starts with `-root-path`.
+- [ ] `GET /` returns 200 and the CST title.
+- [ ] `GET /help-en.html` returns 200.
+- [ ] `GET /scan-ref?file=1a1&m=.1` returns 200.
+- [ ] `GET /scans/01-vin-parajika/0001.png` returns a PNG.
+- [ ] `POST /tipitaka-query/` with an FTS query returns results.
+- [ ] `POST /sql-query` returns 404 or 405 (no handler).
+- [ ] `GET /dpd/search_json?q=dhamma` returns JSON with `summary_html` and `dpd_html`.
+- [ ] `GET /dpd/entry?q=dhammo` returns JSON with its `version`, `words` and `entries`; with `server-data/db/dpd-panel.db` missing, 503 `dpd-panel-missing`.
+- [ ] `GET /dpd/part?kind=inflections&id=<an entry id>` returns an HTML table; a second request with its ETag in `If-None-Match` returns 304.
+- [ ] `tools/dpd/update.sh --check` says the release installed and the one published.
+
+## Navigation and reader
+
+- [ ] Tree loads with the four collections.
+- [ ] Opening a tree leaf opens the corresponding text; clicking a folder (also a file with headings or a heading with sub-headings) only unfolds or folds it, without opening a text.
+- [ ] Sections collapse and expand.
+- [ ] A file with a single title opens it automatically.
+- [ ] M/A/T buttons open the matching collection file.
+- [ ] Columns mode opens two or three files side by side.
+- [ ] Single view is the default.
+- [ ] Tabbed view: a click opens the text in the active tab (or in the tab already showing that file).
+- [ ] Tabbed view: Ctrl+click, middle click or the + of a tree item opens a new tab; a direct link opens in a new tab.
+- [ ] Tabbed view: tabs drag to another place; right click closes a tab, the others or those to the right; middle click closes.
+- [ ] Tabbed view: the ⌄ list shows the number of tabs and, with more than 8, a box to find one; the active tab stays in sight after reload.
+- [ ] Single view keeps only one file open.
+- [ ] Closing a column or tab works.
+- [ ] Direct link `?a=file-line-script` opens the file, expands the section and highlights the line.
+
+## Scholarly layer
+
+- [ ] Notes show in the three formats: hidden, on click, inline.
+- [ ] Clicking a note opens the note dialog.
+- [ ] Abbreviations in notes open the abbreviation dialog.
+- [ ] Page tags show in the four formats: hidden, `¶`, short and full.
+- [ ] Clicking a page tag opens edition, book and page.
+- [ ] Clicking an M page tag opens the scan at that page.
+- [ ] Underlined apparatus words show the popup on hover.
+- [ ] The popup shows lemma, entry number, readings, editions and M/V/P/T pages.
+- [ ] Apparatus entries are rendered as notes according to the footnote format.
+- [ ] Scan panel opens from the toolbar.
+- [ ] Scan follows the reading position.
+- [ ] Previous/next page, zoom in/out and close work.
+- [ ] Page dividers appear while the scan panel is open.
+- [ ] VRI errata and missing-page messages behave correctly.
+
+## Dictionary panel
+
+- [ ] The » button in the panel hides it, leaving a strip on the right edge; the strip shows it again; the choice survives a reload.
+- [ ] The first time, the panel shows How to use.
+- [ ] Double-clicking a word in the text, in any Pali script, shows its entries; a drag selection outside the panel does too.
+- [ ] Typing Velthuis in the search box gives Pāḷi letters; Enter and the search button look the word up.
+- [ ] Back and forward walk the history.
+- [ ] Section buttons open and close; with one section at a time, opening one closes the others.
+- [ ] Entries show no play buttons; the IPA line stays.
+- [ ] A summary line scrolls to its entry inside the panel and does not change the address.
+- [ ] The grammar dictionary columns sort on click.
+- [ ] Settings (font size, niggahita, grammar, examples, one section, summary, sandhi) apply at once and survive a reload.
+- [ ] Themes auto, light and dark apply.
+- [ ] Dragging the left edge resizes the panel between 340 px and 80 % of the window; the width survives a reload.
+- [ ] With `dpd-panel.db` on the server, the DPD tab shows the entries laid out by the reader, its foot names DPD and its release; declension or conjugation, families and frequency load when opened.
+- [ ] A word DPD does not know shows the words that begin alike; clicking one looks it up.
+- [ ] Without `dpd-panel.db`, the DPD tab shows dpdict.net's pages instead.
+- [ ] With the server offline from dpdict.net, a lookup without `dpd-panel.db` shows a translated error.
+
+## Search
+
+- [ ] `node tools/search-index/verify.mjs http://127.0.0.1:8402` reports that all queries agree.
+- [ ] Search shows the sidebar on its Search tab (pressed again, hides it); the Navigation and Search tabs switch with a click and with Left/Right; Enter opens the hits in a tab of the text area, after the active tab; closing that tab and pressing Enter again reopens it.
+- [ ] Same letters: `sabyañjanaṃ` with b ~ v also finds savyañjanaṃ; `sati` with single ~ double finds satti;
+      `kanha` with dental ~ retroflex finds kaṇha; `nibbana` with long ~ short finds nibbāna; an own pair `ā ~ a` works and an own pair `a ~ 1` shows a translated error.
+- [ ] Words: `nibbāna*` and `su?a` find hits; with Whole word off, `dhamm` finds the words that begin so.
+- [ ] Regex: `sa(b|v)yañjan.*` finds hits; `((` shows a translated error.
+- [ ] A query typed in Sinhala or another script finds the same hits as in Roman.
+- [ ] Exact phrase (`evaṃ me sutaṃ`), In order and the word distance change the hits.
+- [ ] Order by the words before or after changes the order; Previous and Next page through the hits.
+- [ ] In Single view, opening a hit turns the tabs on and shows it in the preview tab (title in italics, a pin),
+      with the words highlighted and in sight; the text being read keeps its tab.
+- [ ] The next hit reuses the preview tab; Ctrl or middle click opens a tab of its own; the pin, a double click or
+      "Keep this tab" keep the preview tab.
+- [ ] Reloading the page keeps the query (`?q=…`) and shows the same hits.
+- [ ] `savyañjanaṃ` finds the readings of Eᵉ, each under the underlined words of the text it replaces; opening one
+      highlights those words. Unchecking an edition drops its readings; with none checked it finds nothing.
+- [ ] Opening the search hides the tree; closing it shows the tree again (not when the tree was hidden before).
+- [ ] Word distance option accepts 1-99.
+- [ ] Sort by book option works.
+- [ ] FTS book filter works.
+- [ ] Word list shows frequency and file count.
+- [ ] Clicking a word shows its files.
+- [ ] Clicking a file opens the text with hits highlighted.
+- [ ] No-results and too-many-results messages appear.
+
+## Scripts and settings
+
+- [ ] The Menu holds exactly four settings, above About and Help: multi-file view, text size, footnotes and page tags. There is no script setting and no Settings button; the app starts on the empty text view.
+- [ ] The script follows the interface language: English shows Roman; Sinhala, Hindi, Thai, Lao, Myanmar, Khmer and Bengali show their own script, each with its flag in the language menu.
+- [ ] An old stored script value is replaced by the script of the interface language.
+- [ ] Text size changes.
+- [ ] Footnote format persists after reload.
+- [ ] Page tag format persists after reload.
+- [ ] Multi-file view (single, tabbed, columns) persists after reload.
+
+## Help and licence
+
+- [ ] Help loads in English.
+- [ ] Help covers apparatus, scans, notes, page tags, M/A/T, tabbed and columns views, FTS options, direct links and scripts.
+- [ ] Context help buttons open the correct section.
+- [ ] About shows CC BY-SA and VRI attribution.
+
+## Interface language
+
+- [ ] `npm run i18n:check` reports no problems.
+- [ ] With `?lang=qps` every interface text is bracketed and accented (pseudo-translation), nothing overflows, and the language menu appears in the top right corner.
+- [ ] Choosing a language in that menu reloads the page in it, with the Pali text in its script, and the choice is kept on the next visit.
+- [ ] With a single catalog in `locales/` the language menu is hidden.
+- [ ] The page `lang` attribute follows the interface language.
+- [ ] Server errors (for example a full-text search with the server stopped) show a translated message, never raw server text.
+
+## Removed features (must be absent)
+
+- [ ] No dictionary search mode or word-analysis window (the Digital Pāḷi Dictionary panel is the only dictionary).
+- [ ] No dictionary database files.
+- [ ] No bookmark stars, pane, counter or strings.
+- [ ] No flags or fonts for removed scripts.
+- [ ] No script converter page or menu item.
+- [ ] No offline software menu or settings block.
+- [ ] No Facebook menu item.
+- [ ] No PWA manifest, Android asset links or mobile-app meta tags.
+- [ ] No Google Analytics, GPS lookup or `/sql-query`.
+- [ ] No console 404s for help, translations, images or fonts.
+
+## Data
+
+- [ ] `public/text/` has 2,662 files.
+- [ ] `public/apparatus/` has 263 files.
+- [ ] `scans/` has 40 volumes.
+- [ ] The FTS index is present in production.
+- [ ] `server-data/dicts/` is absent.
+- [ ] `server-data/db/breakups.db` is absent.

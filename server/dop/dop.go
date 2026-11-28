@@ -1,0 +1,192 @@
+// Package dop shows A Dictionary of Pāli (Margaret Cone, Pali Text Society) in the DoP tab of the
+// reader's dictionary panel, as gandhari.org publishes it, inside a frame.
+//
+// gandhari.org asks for its files with absolute paths (/main/plugins/dev/…) and paths relative to
+// the page (../dev/php/…), so it cannot be relayed under a path of the reader: it is relayed whole
+// on a host name of its own, given by -dop-url (dop.localhost here; a subdomain such as
+// dop.example.org on a public server, with its DNS entry and certificate). Every request with that
+// host goes to gandhari.org; its pages get embed/embed.css and embed/embed.js, adapted from
+// ../testgandhari (which does the same with nginx), that remove its menus and open it at the word
+// asked for: <dop-url>/dictionary?section=dop&q=word. Being another origin, gandhari.org's scripts
+// cannot reach the reader's storage.
+//
+// The answers of gandhari.org to GET are kept (cache.go, server/relaycache), in memory and on disk in
+// server-data/cache/dop/, so that only the first reader to look up a word waits for gandhari.org,
+// also after a restart; the browser may keep them for a day.
+//
+// GET /dop/config, on the reader's host, answers {url}: the address of the relay.
+package dop
+
+import (
+	"bytes"
+	"context"
+	_ "embed"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+const upstream = "https://gandhari.org"
+
+// the largest answer relayed
+const maxBody = 32 << 20
+
+//go:embed embed/embed.css
+var embedCSS []byte
+
+//go:embed embed/embed.js
+var embedJS []byte
+
+var (
+	publicURL = "" // the relay as the browser reaches it, e.g. https://dop.example.org
+	relayHost = "" // its host name, without the port
+	client    = &http.Client{
+		Timeout: 30 * time.Second,
+		// a redirect goes back to the browser, rewritten to the relay
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+)
+
+// Init sets the address of the relay (empty turns the DoP tab off), the directory where its cache
+// is kept and how many bytes its files may take.
+func Init(address, cacheDir string, cacheBytes int64) error {
+	publicURL = strings.TrimRight(address, "/")
+	if publicURL == "" {
+		return nil
+	}
+	if err := pages.UseDir(cacheDir, cacheBytes); err != nil {
+		return fmt.Errorf("cache kept only in memory: %w", err)
+	}
+	u, err := url.Parse(publicURL)
+	if err != nil {
+		return err
+	}
+	relayHost = strings.ToLower(u.Hostname())
+	return nil
+}
+
+// errorAnswer: the error in English (logs, tools) and as a code for the reader (server.<code>)
+func errorAnswer(c *fiber.Ctx, status int, text, code string) error {
+	return c.Status(status).JSON(fiber.Map{"error": text, "code": code})
+}
+
+// HandleConfig answers GET /dop/config with {url}: where the DoP tab's frame opens.
+func HandleConfig(c *fiber.Ctx) error {
+	if publicURL == "" {
+		return errorAnswer(c, fiber.StatusServiceUnavailable, "DoP relay turned off (-dop-url)", "dop-missing")
+	}
+	return c.JSON(fiber.Map{"url": publicURL})
+}
+
+// Relay answers every request whose host is the relay's, and passes the others on. It goes before
+// the security headers of the reader, which would forbid the frame.
+func Relay(c *fiber.Ctx) error {
+	if relayHost == "" || hostOnly(c.Hostname()) != relayHost {
+		return c.Next()
+	}
+	switch c.Path() {
+	case "/_embed/embed.css":
+		c.Set(fiber.HeaderContentType, "text/css; charset=utf-8")
+		c.Set(fiber.HeaderCacheControl, "no-cache")
+		return c.Send(embedCSS)
+	case "/_embed/embed.js":
+		c.Set(fiber.HeaderContentType, "text/javascript; charset=utf-8")
+		c.Set(fiber.HeaderCacheControl, "no-cache")
+		return c.Send(embedJS)
+	}
+
+	if c.Method() != fiber.MethodGet {
+		a, cookies, err := fetch(c.Context(), c, string(c.Request().RequestURI()))
+		if err != nil {
+			return c.Status(fiber.StatusBadGateway).SendString("gandhari.org could not be reached: " + err.Error())
+		}
+		return send(c, a, cookies, false)
+	}
+	// a GET is answered from the cache, or fetched once for all who ask for it at the same time
+	key := cacheKey(c)
+	if a := pages.Get(key); a != nil {
+		return send(c, a, nil, true)
+	}
+	a, cookies, err := pages.Fetch(key, func() (*answer, []string, error) {
+		return fetch(context.Background(), c, string(c.Request().RequestURI()))
+	})
+	if err != nil {
+		return c.Status(fiber.StatusBadGateway).SendString("gandhari.org could not be reached: " + err.Error())
+	}
+	return send(c, a, cookies, false)
+}
+
+// fetch asks gandhari.org for uri with the request's headers: its answer and the cookies it sets
+func fetch(ctx context.Context, c *fiber.Ctx, uri string) (*answer, []string, error) {
+	var body io.Reader
+	if len(c.Body()) > 0 {
+		body = bytes.NewReader(append([]byte(nil), c.Body()...))
+	}
+	req, err := http.NewRequestWithContext(ctx, c.Method(), upstream+uri, body)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, h := range []string{"Accept", "Accept-Language", "Content-Type", "Cookie", "X-Requested-With"} {
+		if v := c.Get(h); v != "" {
+			req.Header.Set(h, v)
+		}
+	}
+	// uncompressed, so that the page can take the injected files
+	req.Header.Set("Accept-Encoding", "identity")
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	if err != nil {
+		return nil, nil, err
+	}
+	a := &answer{Status: resp.StatusCode, Header: map[string]string{}, Body: data}
+	for _, h := range []string{"Content-Type", "Last-Modified", "ETag"} {
+		if v := resp.Header.Get(h); v != "" {
+			a.Header[h] = v
+		}
+	}
+	if loc := resp.Header.Get("Location"); loc != "" {
+		a.Header["Location"] = strings.Replace(loc, upstream, publicURL, 1)
+	}
+	if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") {
+		page := strings.Replace(string(data), "</head>", `<link rel="stylesheet" href="/_embed/embed.css"></head>`, 1)
+		page = strings.Replace(page, "</body>", `<script src="/_embed/embed.js"></script></body>`, 1)
+		a.Body = []byte(page)
+	}
+	return a, resp.Header.Values("Set-Cookie"), nil
+}
+
+// send answers the browser with a, which it may keep for a day when it can be cached
+func send(c *fiber.Ctx, a *answer, cookies []string, hit bool) error {
+	for h, v := range a.Header {
+		c.Set(h, v)
+	}
+	for _, v := range cookies {
+		c.Response().Header.Add("Set-Cookie", v)
+	}
+	if c.Method() == fiber.MethodGet && a.Status == http.StatusOK {
+		c.Set(fiber.HeaderCacheControl, "public, max-age=86400")
+	}
+	if hit {
+		c.Set("X-Relay-Cache", "hit")
+	} else {
+		c.Set("X-Relay-Cache", "miss")
+	}
+	return c.Status(a.Status).Send(a.Body)
+}
+
+func hostOnly(host string) string {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	return strings.ToLower(host)
+}

@@ -1,0 +1,63 @@
+.cache
+.vscode
+.DS_Store
+dev
+node_modules
+dist
+dict-all.db
+
+
+server/bin
+server-data/db/dict-all.db
+# the search index (tools/search-index/build.mjs): made from the VRI texts, copied to each install
+server-data/db/search.db
+server-data/db/search.db.tmp
+*.fiber.gz
+# scans: the images go through Git LFS (see .gitattributes and .lfsconfig);
+# discarded and intermediate extraction files are not committed
+scans/*/_discarded/
+scans/*/_raw/
+__pycache__/
+# compiled macOS binary
+server/server
+
+# local symlink to the collated edition data, kept outside this repository
+tipitaka-collated
+
+# extractions of the Digital Pāḷi Dictionary for the grammar card and the dictionary panel
+# (CC BY-NC-SA 4.0): built on each install by tools/dpd/build.py (tools/dpd/update.sh, monthly),
+# never committed
+server-data/db/dpd-card.db
+server-data/db/dpd-card.db.tmp
+server-data/db/dpd-card.db.prev
+server-data/db/dpd-panel.db
+server-data/db/dpd-panel.db.tmp
+server-data/db/dpd-panel.db.prev
+server-data/db/.dpd-update.lock
+
+# local copies from older imports, superseded by public/apparatus/
+server-data/apparatus-full/
+
+# scans of the national editions for the apparatus popup: built by tools/edition-scans/build.py
+# and copied to each install, never committed
+server-data/edition-scans/
+
+# the problems readers report from the popups (server/report): written by the server, never committed
+server-data/db/reports.db
+
+# the Monier-Williams Sanskrit-English Dictionary of the dictionary panel (CC BY-NC-SA 3.0): built by
+# tools/mw/build.py and copied to each install, never committed
+server-data/db/mw.db
+server-data/db/mw.db.tmp
+
+# the Critical Pāli Dictionary, removed from the reader for copyright reasons: a copy left on an install is never committed
+server-data/db/cpd.db
+server-data/db/cpd.db.tmp
+
+# the caches of the DoP relay (server/dop, answers of gandhari.org), of the BJT scans
+# (server/editionscans, pages of pitaka.lk) and of the DPD relay (server/dpd, answers of
+# dpdict.net), rebuilt as readers use them
+server-data/cache/
+
+# E-Piṭaka translations under each paragraph, built by tools/translations/build.py
+server-data/translations/

@@ -1,0 +1,483 @@
+html,
+body {
+    font-family: 'Noto Sans', sans-serif;
+    text-rendering: optimizeLegibility !important;
+    -webkit-font-smoothing: antialiased !important;
+    /* underlines below the dots of ṭ ḍ ṇ ḷ ṃ (0.18em under the baseline in Noto Sans); inherited everywhere */
+    text-underline-offset: 0.3em;
+}
+
+/*
+ * Black and white only: a white base with black painted on top. States are shown with
+ * a 1px line, inversion (white on black), weight or underline, never with a colour.
+ * The exceptions are the boxed page tag (pb.click in text-styles.css), the flags of the script
+ * options (.custom-radio img), which keep their colours: without them they are not flags, and the
+ * blue sigla of the national editions in the apparatus popup (--scan-link-color), which open the
+ * scanned page of their reading, and their readings in the same blue, the blue underline of the letters where the lemma of the popup
+ * differs from its readings (--diff-color), the orange meaning of the grammar card
+ * (--meaning-color), shared by DPD and NCPED definitions, and the brown with white text
+ * (--accent-bg, --accent-text) that replaces inversion in the bands and buttons of the tree on the
+ * left, under the mouse on the buttons of the top bar, and in the tabs and fold buttons of the
+ * dictionary panel, the red pin that keeps a popup open (--pin-color), and the blue of the tree's
+ * way to the text being read: the down chevrons of the unfolded branches and the text of the active
+ * tab (--tree-way-color), the purple part of speech at the top right of the grammar card
+ * (--pos-color), and the light grey under the page of the Thai edition, shown as text beside the
+ * apparatus popup (--text-page-bg).
+ */
+:root {
+    --ink: #000;
+    --paper: #fff;
+
+    --main-color: var(--ink);
+    --main-bcolor: var(--paper);
+    --border-color: var(--ink);
+    /* foreground accents follow the text colour, so they turn white inside an inverted element */
+    --special-color: currentColor;
+    --heading-color: currentColor;
+    --icon-color: currentColor;
+    --link-color: currentColor;
+    --scan-link-color: #0b57d0; /* blue: sigla that open a scan, and their readings (6.6:1 on white) */
+    --diff-color: #0b57d0;      /* blue: underline where the lemma differs from its readings */
+    --meaning-color: #b75d0b;   /* orange: the meaning in the grammar card (4.6:1 on white) */
+    --accent-bg: #5c2e1f;       /* mahogany brown, with white text (11.3:1): the tree bands, the tabs, the dictionary tabs */
+    --accent-text: #fff;
+    --pin-color: #c62828;       /* red: the pin that keeps a popup open (5.6:1 on white) */
+    --tree-way-color: #0b57d0;  /* blue: unfolded branches and the open text in the tree (6.6:1 on white) */
+    --pos-color: #6a1b9a;       /* purple: the part of speech in the grammar card (9.4:1 on white) */
+    --text-page-bg: #f0f0f0;    /* light grey: under the Thai page shown as text (black on it 18.1:1) */
+    --reference-green: #35a853; /* green: the counts of the editions in the apparatus popup (3.0:1 on white) */
+    --search-reference-color: #1f5f23; /* dark green, as the button that enables the dictionary again under the mouse: the reference of each search hit (7.7:1 on white) */
+    --search-hit-color: #cc4400; /* orange, as in the Digital Pali Reader: the words a search found, in its list of hits (4.8:1 on white) */
+
+    color: var(--main-color);
+    background-color: var(--main-bcolor);
+    scrollbar-color: var(--ink) var(--paper);
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    background-color: var(--paper);
+}
+
+input,
+select,
+textarea,
+button {
+    font-family: inherit;
+    border-radius: 0;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+button:focus {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+}
+
+/* the keyboard's focus: a ring in ink with a ring in paper inside it, so that it shows on dark
+   buttons (pressed, active tab) as on light ones (WCAG 2.4.7, 1.4.11) */
+:focus-visible, button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--paper);
+}
+/* a button pressed with the mouse shows no ring (browsers without :focus-visible ignore this rule
+   and keep the ring above) */
+button:focus:not(:focus-visible) { outline: none; }
+
+::placeholder {
+    color: var(--ink);
+    opacity: 1;
+    font-style: italic;
+}
+
+::selection {
+    background-color: var(--ink);
+    color: var(--paper);
+}
+
+i {
+    font-style: normal;
+}
+
+.title-bar {
+    padding: 6pt 8pt 6pt 8pt;
+    background-color: var(--paper);
+    border-bottom: 1px solid var(--ink);
+    font-size: 1.25rem;
+    cursor: pointer;
+    display: flex;
+    flex-direction: row;
+    flex-flow: row nowrap;
+    align-items: center;
+}
+
+#menu-list {
+    position: absolute;
+    z-index: 9999;
+    display: none;
+    background-color: var(--paper);
+    text-align: left;
+    border: 1px solid var(--ink);
+    width: 26rem;
+    max-width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+}
+
+/* language menu of the top bar: options one per row */
+#lang-menu {
+    position: absolute;
+    z-index: 9999;
+    display: none;
+    background-color: var(--paper);
+    border: 1px solid var(--ink);
+    max-height: 100%;
+    overflow-y: auto;
+}
+
+#lang-menu .custom-radio {
+    flex-direction: column;
+    flex-wrap: nowrap;
+}
+
+#lang-menu .option {
+    margin: 0;
+    border: none;
+    padding: 5pt 8pt 5pt 5pt;
+}
+
+#lang-menu .option .name {
+    flex: 1 1 auto;
+    text-align: left;
+    padding-right: 8pt;
+}
+
+.menu-list-item {
+    font-size: 1rem;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 5pt 8pt 5pt 5pt;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.menu-list-item:hover {
+    background-color: var(--accent-bg);
+    color: var(--accent-text);
+}
+
+.menu-list-item i.icon {
+    color: var(--icon-color);
+}
+
+#search-bar-div {
+    z-index: 40;
+    position: relative;
+    font-size: 1.125rem;
+    background-color: var(--paper);
+    border-bottom: 1px solid var(--ink);
+}
+
+a[href] {
+    color: var(--link-color);
+}
+
+a.button, button.button {
+    font-size: inherit;
+    background-color: var(--paper);
+    color: var(--ink);
+    margin: 2pt 1pt 2pt 1pt;
+    padding: 6px 5px 6px 5px;
+    text-align: center;
+    text-decoration: none;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-block;
+    border: 1px solid var(--ink);
+}
+
+/* text size buttons: a letter with a small minus or plus, kept on one line */
+.button.text-size-step { white-space: nowrap; }
+.button.text-size-step .icon-minus,
+.button.text-size-step .icon-plus {
+    font-size: 0.6em;
+    vertical-align: super;
+}
+
+#search-button, #apparatus-toggle, #translation-toggle, #commentary-toggle, #tree-toggle { flex: 0 0 auto; white-space: nowrap; font-size: inherit; background-color: var(--paper); color: var(--ink); }
+
+/* Tree toggle: a compact sidebar icon, with a visible action when the tree is open. */
+#tree-toggle .panel-icon {
+    width: 1em; height: 1em;
+    vertical-align: -0.125em;
+    fill: none; stroke: currentColor; stroke-width: 1.3;
+}
+#tree-toggle .panel-fill { fill: currentColor; stroke: none; visibility: hidden; }
+#tree-toggle.tree-open .panel-fill { visibility: visible; }
+.tree-toggle-label { display: none; }
+#tree-toggle.tree-open { padding-left: 0.6rem; padding-right: 0.6rem; font-weight: 600; }
+#tree-toggle.tree-open .tree-toggle-label { display: inline; margin-left: 0.4em; font-size: 0.85em; }
+
+a.button:hover, #search-bar-div .button:hover, .title-bar .button:hover, .pane-close:hover, #search-button:hover, #apparatus-toggle:hover, #translation-toggle:hover, #tree-toggle:hover, #tree-toggle.tree-open {
+    background-color: var(--accent-bg);
+    color: var(--accent-text);
+}
+
+#search-bar-div #commentary-toggle:disabled { opacity: 0.5; cursor: default; background-color: var(--paper); color: var(--ink); }
+
+#options-dialog {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    width: 32rem;
+    max-width: calc(100% - 1.5rem);
+    max-height: calc(100vh - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    padding: 0;
+}
+
+#options-dialog::backdrop { background: rgba(0, 0, 0, 0.24); }
+#options-dialog + .backdrop { background: rgba(0, 0, 0, 0.24); }
+
+.options-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--ink);
+    background: var(--paper);
+}
+
+.options-header h2 { margin: 0; font-size: 1.15rem; }
+.options-content { padding: 0.35rem 1rem 1rem; }
+.options-content h3 { display: flex; align-items: center; margin: 0.75rem 0 0.3rem; font-size: 1rem; }
+.options-content h3 > .icon { flex: 0 0 auto; margin-right: 0.4rem; }
+.options-content h3 > .help-button { flex: 0 0 auto; margin-left: auto; }
+.options-content .custom-radio { justify-content: flex-start; }
+.options-close:hover { background: var(--accent-bg); color: var(--accent-text); }
+
+.custom-radio {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.custom-radio .name::before {
+    font-family: "lucide";
+    padding-right: 5pt;
+    font-size: 1rem;
+}
+
+.custom-radio .option,
+.custom-radio .group {
+    cursor: pointer;
+    padding: 3pt;
+    border: 1px solid var(--ink);
+    margin: 1pt;
+    display: flex;
+    align-items: center;
+    background-color: var(--paper);
+}
+
+.custom-radio .option.active {
+    background-color: var(--accent-bg);
+    color: var(--accent-text);
+}
+
+.custom-radio .option .name::before {
+    content: "\e076"; /* circle */
+}
+
+.custom-radio .option.active .name::before {
+    content: "\e345"; /* circle-dot */
+}
+
+.custom-radio .option:hover,
+.custom-radio .option.hover {
+    background-color: var(--accent-bg);
+    color: var(--accent-text);
+}
+
+.custom-radio img {
+    height: 30px;
+    vertical-align: middle;
+    margin-left: 3pt;
+    border: 1px solid var(--ink); /* the edge of a flag with white on it stays visible on the white base */
+}
+
+.custom-radio .option .example {
+    padding-left: 5pt;
+    color: var(--icon-color);
+    font-size: smaller;
+}
+
+.custom-radio .option.larger {
+    font-size: larger;
+}
+
+/* option check boxes */
+.custom-radio .check .name::before {
+    content: "\e167"; /* square */
+}
+
+.custom-radio .check.active .name::before {
+    content: "\e559"; /* square-check */
+}
+
+/* option groups */
+.custom-radio .group.active {
+    background-color: var(--accent-bg);
+    color: var(--accent-text);
+}
+
+.custom-radio .group>.name {
+    text-transform: capitalize;
+    font-weight: bold;
+}
+
+.custom-radio .group>.name::before {
+    content: "\e07a"; /* circle-arrow-right */
+}
+
+.custom-radio .group.open>.name::before {
+    content: "\e079"; /* circle-arrow-left */
+}
+
+.custom-radio .group.active>.name::before {
+    -webkit-text-stroke: 0.05em currentColor;
+}
+
+.custom-radio .group:hover {
+    background-color: var(--accent-bg);
+    color: var(--accent-text);
+}
+
+.custom-radio .group:hover .name::before {
+    -webkit-text-stroke: 0.05em currentColor;
+}
+
+.custom-radio .option[group]:not(.open) {
+    display: none;
+}
+
+.loading-dlg {
+    padding: 0.5rem;
+    font-size: 1rem;
+    color: var(--main-color);
+}
+
+.help-button { padding: 0; border: 0; background: transparent; cursor: help; }
+.help-button::before {
+    font-family: "lucide";
+    content: "\e082"; /* circle-question-mark */
+    padding: 5pt;
+    font-size: 1rem;
+    color: var(--icon-color);
+}
+
+.help-button:hover::before {
+    cursor: help;
+    -webkit-text-stroke: 0.05em currentColor;
+}
+
+#help-area i {
+    padding: 0rem 0.3rem 0rem 0.3rem;
+    color: var(--icon-color);
+}
+
+#help-area h2 {
+    text-align: center;
+    color: var(--heading-color);
+}
+
+div.menu-item-dialog {
+    text-align: center;
+    font-size: 1.1rem;
+}
+
+
+/* The snackbar - position it at the bottom and in the middle of the screen */
+#toast {
+    display: none;
+    /* Hidden by default. Visible on click */
+    color: var(--paper);
+    background-color: var(--ink);
+    text-align: center;
+    padding: 5pt 10pt 5pt 10pt;
+    position: fixed;
+    /* Sit on top of the screen */
+    z-index: 1000;
+    left: 50%;
+    /* Center the snackbar */
+    transform: translateX(-50%);
+    bottom: 30pt;
+    /* 30px from the bottom */
+}
+
+::-webkit-scrollbar {
+    width: 12px;
+}
+
+::-webkit-scrollbar-track {
+    background-color: var(--paper);
+}
+
+/* a thin black bar: the white border keeps the paper around it */
+::-webkit-scrollbar-thumb {
+    background-color: var(--ink);
+    border: 4px solid var(--paper);
+}
+
+/** not used */
+.tooltip {
+    position: fixed;
+    background-color: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    padding: 3pt;
+    width: auto;
+    font-size: 0.8rem;
+    z-index: 9999;
+}
+
+/* the title of the report dialog is its heading (its accessible name) and looks as before */
+#report-dialog h2.rp-title { font: inherit; }
+
+/* the reader asked the system for less motion: no transitions or endless animations (WCAG 2.3.3);
+   the slides and fades of scripts/dom.js check the same setting */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* A finger, not a mouse (pointer: coarse): every control at least 44 px each way, the size the
+   platform guides ask for (WCAG 2.5.5, Apple HIG); with a mouse the 24 px of WCAG 2.5.8 hold */
+@media (pointer: coarse) {
+    #search-bar-div .button, .title-bar .button, .pane-close, .coll-button, .tab-list-button,
+    .custom-radio .option, .custom-radio .group, .menu-list-item, .tab-head, .tab-list-item, .tab-menu-item,
+    .pitaka-tree .tree-divider, .pitaka-tree li > a, .options-close {
+        min-height: 44px; box-sizing: border-box;
+    }
+    #search-bar-div .search-center .button, #search-bar-div > button.button, #search-bar-div #apparatus-toggle,
+    .title-bar .button, .pane-close, .coll-button, .tab-list-button, .options-close { min-width: 44px; }
+    .pitaka-tree li > a, .tab-list-item, .tab-menu-item, .menu-list-item { display: flex; align-items: center; }
+    .pitaka-tree .tree-divider { display: flex; align-items: center; }
+    .help-button { display: inline-block; min-width: 44px; min-height: 44px; text-align: center; }
+}

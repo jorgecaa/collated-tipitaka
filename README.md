@@ -1,0 +1,205 @@
+# A Collated Tipiṭaka
+
+A collated-edition reader for the Chaṭṭha Saṅgāyana Tipiṭaka: the complete mūla,
+aṭṭhakathā, ṭīkā and añña texts, with notes, page tags, the critical apparatus of
+the four editions, the Myanmar Sixth Council scans, six Pali scripts and
+full-text search.
+
+There are no dictionaries, bookmarks, UI translations, script converter or
+desktop/Android packaging in this edition.
+
+## Repository layout
+
+- `index.html` and `scripts/` - frontend application bundled by Vite.
+- `public/text/` - 2,662 CST text files in Sinhala script.
+- `public/apparatus/` - critical apparatus for the four nikāyas and the Khuddaka Nikāya.
+- `public/json/` - Tipiṭaka tree and title-search index.
+- `scans/` - Sixth Council page scans (Git LFS).
+- `server/` - Go server for full-text search and scan references.
+- `server-data/` - production data; the FTS index lives here.
+
+## Installation
+
+A fresh clone builds and runs the reader: the texts, apparatus, tree, notes,
+interface catalogs, fonts, the NCPED and the PED are in the repository. The
+full-text search index can be built from the repository; the other data
+(dictionaries, translations, national-edition scans) come from outside it and
+are optional (see [Optional data](#optional-data)).
+
+### Prerequisites
+
+- Node.js 22 and npm.
+- Go 1.25 or newer (the version in `server/go.mod`), with CGO enabled and a C
+  compiler, for `mattn/go-sqlite3`.
+- Git LFS, only for the Sixth Council scans.
+- Python 3, only for the optional data.
+
+### 1. Clone and install the dependencies
+
+```bash
+git clone https://github.com/jorgecaa/collated-tipitaka.git
+cd collated-tipitaka
+npm install
+```
+
+### 2. Build the frontend
+
+```bash
+npm run build
+```
+
+The build is written to `dist/`, with a brotli copy of each text file. The
+first build compresses the whole corpus and takes about 7 minutes more; later
+builds compress only what changed (copies kept in `node_modules/.cache/precompress/`).
+
+### 3. Build the search index
+
+```bash
+node tools/search-index/build.mjs
+```
+
+It writes `server-data/db/search.db` (about 25 s). Rebuild it whenever
+`public/text/` or `public/apparatus/` changes. Without it, the search answers
+that the index is missing; the rest of the reader works.
+
+### 4. Fetch the Sixth Council scans (optional)
+
+`scans/` is tracked with Git LFS and is not fetched on clone (about 790 MB). The public
+repository keeps only their LFS pointers, not the images: copy `scans/` to each install from
+an existing one. Where a remote does hold the images:
+
+```bash
+git lfs pull --include="scans/**"
+```
+
+### 5. Run the server
+
+```bash
+cd server
+go run main.go -root-path=../
+```
+
+`-root-path=../` tells the server to look for `dist` and `server-data` relative
+to the binary directory. Open <http://localhost:8402> after the server starts.
+The server does not open a browser.
+
+For development, run `npm run dev` (Vite on port 5155) alongside the server: it
+sends the search, scans and dictionary requests to `localhost:8402`.
+
+### Build the server binary
+
+```bash
+cd server
+go build -o tipitaka_server
+```
+
+### Optional data
+
+None of these files is in the repository. Each feature works without the
+others, and the reader works without all of them.
+
+| Feature | Data | Build |
+| --- | --- | --- |
+| Grammar card and DPD tab | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, from a full DPD database ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)). Without them the card does not appear and the DPD tab asks dpdict.net. |
+| Monier-Williams tab | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| Translations under each paragraph | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, from the unzipped `epitaka.db` and `epitaka_<lang>.db` ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
+| Scans of the national editions | `server-data/edition-scans/` | `tools/edition-scans/build.py`, from foureditions and the Siam Rath and Cambodian PDFs (see [Deployment](#deployment)) |
+
+The DoP tab needs no data: the server relays gandhari.org, so it needs that
+site to be reachable.
+
+The text corpus, apparatus and scans are the product data and must be preserved.
+
+## Deployment
+
+1. Build the frontend with `npm run build`.
+2. Build the Go server.
+3. Deploy `dist/` (it contains the text and apparatus), `server-data/` (including
+   the FTS index) and `scans/`.
+4. Keep the process alive with systemd; see `server/tipitaka_app.service`.
+
+The critical apparatus in `public/apparatus/` includes the Cambodian edition.
+Build the scan images separately and copy `server-data/edition-scans/` to the
+installation. For the Thai Royal and Cambodian editions, run the following
+command with PyMuPDF, Pillow and Poppler's `pdftoppm` installed.
+
+```bash
+python3 tools/edition-scans/build.py ../foureditions \
+  --se-scans /path/to/siam-rath \
+  --ke-scans /path/to/bedok_downloads
+```
+
+To add Roman-script page text and the text-only Mahāsaṅgīti previews, run
+
+```bash
+python3 tools/edition-scans/build-text.py ../foureditions
+```
+
+The Mahāsaṅgīti previews use the Pāli text from SuttaCentral and link to
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+PTS media availability is recorded per volume in [the shared media policy](server/editionscans/pts-media.json).
+The reader, HTTP routes and export scripts apply this policy to each format.
+
+## Verification
+
+Run the XML importer regression tests with `node tests/collation-import.test.mjs`.
+There is no linter or automated browser suite. Use the manual checklist in
+`docs/essential-edition/SMOKE.md` after each change and before release.
+
+## Rights and licenses
+
+Tipitaka.app's original reader code and editorial contributions are available
+under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Give
+appropriate credit, link to the license and indicate any changes. The critical
+apparatus incorporates collation data from `foureditions` and readings from the
+editions it cites. Third-party materials retain their own terms.
+
+The [reader's rights notice](public/help-en.html#rights-and-licenses) gives the
+sources and terms for the corpus, facsimiles and dictionaries. The inherited
+[Path Nirvana converter](scripts/pali-script.js) carries a non-commercial use
+notice. The interface icons are [Lucide](https://lucide.dev)
+([ISC license](fonts/lucide/LICENSE)).
+
+VRI makes its [public XML files](https://github.com/VipassanaTech/tipitaka-xml#tipitakaorg-xml-files)
+available for non-commercial use and asks projects to credit the Vipassana
+Research Institute when incorporating them.
+
+### Permissions and licenses to verify
+
+| Material | Evidence to confirm |
+| --- | --- |
+| Original VRI corpus obtained in 2018 | Terms of the separate permission for files retained from the 2018 corpus. |
+| Margaret Cone's *A Dictionary of Pāli* | Whether the Pali Text Society permission cited by [Gandhari.org](https://gandhari.org/dop) covers relaying pages, hiding the menus and caching responses on another server. |
+| E-Piṭaka translations | The exact version of the [imported database release](https://github.com/dhammanana/epitaka_app/releases) and its license. Earlier project documentation recorded CC BY-NC 4.0. [E-Piṭaka's ebook downloads](https://epitaka.org/en/download) list CC BY 4.0. |
+| Sixth Council and Buddha Jayanti scans | Source and terms of each digital copy, including repository distribution for Sixth Council scans and relay and caching for Buddha Jayanti scans. |
+| Siam Rath and Cambodian scans | Whether the original notices cover hosting the converted images on this site. |
+| PTS facsimiles | The basis for serving each scanned printing, independently of the license for the corresponding GRETIL text. |
+| The inherited converter | Applicable permissions for the copy included in the repository and served with the reader. |
+
+### Cambodian Tipiṭaka scans (Kᵉ)
+
+The scan images are rendered from the Bedok PDF copies. The distribution
+notice appears on printed page 4 of a parallel copy of volume 20
+(*Majjhimanikāya, Mūlapaṇṇāsaka, Paṭhamabhāga*). It credits **The Corporate
+Body of the Buddha Educational Foundation**, Taipei, with printing and
+donating the book. [Foundation website](https://www.budaedu.org/)
+
+The notice reads “This book is strictly for free distribution, it is not for sale.”
+[Original distribution notice](public/images/ke-distribution-notice.png)
+
+### Thai Royal Tipiṭaka scans (Sᵉ)
+
+The Siam Rath scans come from the digital collection of Chulalongkorn
+University’s Office of Academic Resources. [Siam Rath catalogue record](https://digiverse.chula.ac.th/Info/item/dc:3225)
+
+The watermark reads “For educational and research purposes only”. The sample
+from volume 1 also shows an expiry date of 26 December 2026.
+[Original use notice](public/images/se-use-notice.jpg)
+
+### Pali Text Society (Eᵉ)
+
+The media policy controls facsimile and text availability separately. The
+digital text is based on GRETIL, © Pali Text Society and
+Dhammakaya Foundation, 2015, with corrections and formatting by `foureditions`.
+[GRETIL source](https://gretil.sub.uni-goettingen.de/gretil.html) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

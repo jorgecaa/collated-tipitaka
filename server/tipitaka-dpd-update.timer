@@ -1,0 +1,17 @@
+# Starts tipitaka-dpd-update.service once a week: DPD publishes a release about once a month, so
+# most weeks the service only asks GitHub and stops. A week the server was off is caught up at
+# the next start (Persistent).
+# Should be located in /etc/systemd/system/tipitaka-dpd-update.timer; then
+#   sudo systemctl daemon-reload && sudo systemctl enable --now tipitaka-dpd-update.timer
+# Its runs: journalctl -u tipitaka-dpd-update.service
+
+[Unit]
+Description=Tipitaka.app: look for a new release of the Digital Pali Dictionary once a week
+
+[Timer]
+OnCalendar=Mon *-*-* 04:00:00
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

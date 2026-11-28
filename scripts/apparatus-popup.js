@@ -1,0 +1,515 @@
+"use strict";
+
+// Popup with the critical apparatus of the four editions, shown while the mouse is over an
+// underlined (collated) word. The entries come from public/apparatus/<fileId>.json, attached
+// to the words by FileDisplay.addApparatus as [n, text, lemma, readings, pages, facs, details].
+
+import { lemmaPieces, paliIn, plainApostrophes, visibleClauses } from './reading-diff.js';
+import { t, SOURCE_LANGUAGE, uiLanguage } from './i18n.js';
+import { append, create, empty, hide as hideElement, insertBefore, isVisible, on, prepend, qs, qsa, remove, show as showElement } from './dom.js';
+import { editionScan, pageMedia, scannedEditions, MS_LICENSE_LABEL, SCAN_TRANSITION_DELAY } from './edition-scan.js';
+import { dpdCredit, popupFoot, reportDialog } from './report-dialog.js';
+import { frameBusy, frameKept, makePopupFrame, popupBar, resetFrame } from './popup-frame.js';
+import { escapeLayer, LAYER } from './layers.js';
+
+const SHOW_DELAY = 400;   // ms over a word before the popup opens (time to start a selection first)
+const HIDE_DELAY = 200;   // ms after leaving, so the pointer can move into the popup
+
+// a touch screen: a tap on a word opens its popup at once, and a tap elsewhere closes it
+let lastTouch = 0;
+document.addEventListener('touchstart', () => { lastTouch = Date.now(); }, true);
+export const byTouch = () => Date.now() - lastTouch < 1000;   // the mouse events that follow a tap
+
+// text being selected with the mouse, or selected: the popups do not open over it, since dragging
+// across words is selecting them, not asking for them (the button held, or several words left
+// selected). One word left selected, as a double click leaves it for the dictionary, does not stop them.
+let pressed = false;
+document.addEventListener('mousedown', e => { if (e.button == 0 && !byTouch()) pressed = true; }, true);
+document.addEventListener('mouseup', () => { pressed = false; }, true);
+window.addEventListener('blur', () => { pressed = false; });   // released outside the window
+export const selecting = () => !byTouch() && (pressed || /\S\s+\S/.test(String(window.getSelection() || '').trim()));
+
+// closes popup (its root element, with hideNow) on Escape, on a tap outside it and the words of the text
+// (the tapped word opens its own), and when the text (or the whole page) scrolls: the popup is fixed
+// and would be left away from its word
+export function dismissOn(popup) {
+    // these listeners run on every scroll and touch of the page: whether the popup is open is read
+    // from its inline style (dom.js show and hide set it), which needs no layout, unlike :visible
+    const open = () => popup.root.style.display != 'none';
+    const active = () => open() || !!popup.requestedWord;
+    // Keep the popup in the available reading area when the viewport or dictionary panel changes.
+    const place = () => {
+        if (open() && popup.word?.getClientRects().length) placePopup(popup.root, popup.word);
+    };
+    window.addEventListener('dpd:layout', place);
+    window.addEventListener('resize', place);
+    const within = (target, selector) => !!(target && target.closest && target.closest(selector));
+    // Escape, when it is the open layer on top (layers.js); not when pinned
+    escapeLayer(LAYER.POPUP, () => active() && !popup.pinned, () => popup.hideNow());
+    // a press of the mouse outside it may start a selection: it closes, unless pinned
+    document.addEventListener('mousedown', e => {
+        if (e.button == 0 && !byTouch() && active() && !popup.root.contains(e.target)
+            && !within(e.target, '#edition-scan, #reading-zoom')) popup.hideNow();
+    }, true);
+    document.addEventListener('touchstart', e => {
+        if (active() && !popup.root.contains(e.target)
+            && !within(e.target, 'w, .collated-gap, #edition-scan, #reading-zoom')) popup.hideNow();
+    }, true);
+    document.addEventListener('scroll', e => {
+        const anchor = popup.requestedWord || (open() && popup.word);
+        if (anchor && (e.target === document
+            || (within(e.target, '.tab-content') && e.target.contains(anchor)))) popup.hideNow();
+    }, { capture: true, passive: true });
+}
+
+const NATIONAL = ['Ee', 'Ce', 'Se', 'Ke'];   // the national editions: their sigla and readings in blue
+
+const WITNESSES = {       // sigla → [printed sigla, interface text key of the edition]
+    'Be': ['Bᵉ', 'apparatus.witness.be'], 'Se': ['Sᵉ', 'apparatus.witness.se'], 'Ee': ['Eᵉ', 'apparatus.witness.ee'],
+    'Ce': ['Cᵉ', 'apparatus.witness.ce'], 'Ke': ['Kᵉ', 'apparatus.witness.ke'],
+    'Ms': ['Mᵉ', 'apparatus.witness.ms'],   // Mahāsaṅgīti: a witness, not a national edition, and without scans
+};
+
+const noteTerms = {
+    omits: 'apparatus.omits', omit: 'apparatus.omit', abbreviates: 'apparatus.abbreviates',
+    inserts: 'apparatus.inserts', insert: 'apparatus.insert', throughout: 'apparatus.throughout',
+};
+
+export function apparatusNoteText(note) {
+    if (uiLanguage === SOURCE_LANGUAGE) return note;
+    return note.replace(/(^|[\s;])(?:om\.(?=\s|;|$)|(omits?|abbreviates|inserts?|throughout)(?=\s|[.;,)]|$))/g,
+        (_, prefix, term) => prefix + t(term ? noteTerms[term] : 'apparatus.omits'));
+}
+
+// text in pieces ([[text, differs], …]) as nodes: the pieces that differ underlined
+const diffNodes = pieces => pieces.map(([text, differs]) =>
+    differs ? create('span', { class: 'ap-diff' }, text) : document.createTextNode(text));
+
+function witnessLabel(wit) {
+    const [base, vl] = wit.split('-');             // "Ce-vl2" → Ce + vl2
+    const [sigla, editionKey] = WITNESSES[base] || [wit, ''];
+    const edition = editionKey ? t(editionKey) : '';
+    if (!vl) return [sigla, edition];
+    return [`${sigla} ᵛ·ˡ·${vl.slice(2)}`, t('apparatus.variant-reported-by', { edition })];
+}
+
+function frequencyLabel(count) {
+    if (count == null) return [];
+    const description = t('apparatus.frequency', { count });
+    return create('span', { class: 'ap-frequency', title: description, 'aria-label': description },
+        t('apparatus.frequency-count', { count }));
+}
+
+// the bottom of the window not covered by the dictionary panel at the bottom (phones)
+export function visibleBottom() {
+    let bottom = window.innerHeight;
+    if (!document.body.classList.contains('dpd-bottom')) return bottom;
+    for (const id of ['dpd-panel', 'dpd-rail']) {
+        const el = document.getElementById(id);
+        if (el && el.getClientRects().length) bottom = Math.min(bottom, el.getBoundingClientRect().top);
+    }
+    return bottom;
+}
+
+// the right edge of the free part of the window: the dictionary panel, or the strip it leaves
+// when hidden, stands over the right side
+export function visibleRight() {
+    let right = window.innerWidth;
+    // by id, not with a ':visible' selector, which made it test every element of the
+    // page (all the words of the text) on each popup
+    if (document.body.classList.contains('dpd-bottom')) return right;   // the panel is under the text, not beside it
+    for (const id of ['dpd-panel', 'dpd-rail']) {
+        const el = document.getElementById(id);
+        if (el && el.getClientRects().length) right = Math.min(right, el.getBoundingClientRect().left); // shown, as :visible
+    }
+    return right;
+}
+
+export function wordZoomButton() {
+    const label = t('scan.zoom-in');
+    return create('button', { type: 'button', class: 'icon word-zoom icon-zoom-in', 'aria-label': label, title: label });
+}
+
+let zoom, activeZoom;
+
+function hideWordZoom(root) {
+    if (!activeZoom || activeZoom.root !== root) return;
+    activeZoom = null;
+    hideElement(zoom);
+}
+
+// Enlarge a word or reading in its original font and colour, beside the popup.
+export function bindWordZoom(root, textFor) {
+    if (!zoom) {
+        zoom = create('div', { id: 'reading-zoom', 'aria-hidden': 'true' });
+        document.body.appendChild(zoom);
+        hideElement(zoom);
+    }
+    const hide = () => hideWordZoom(root);
+    const show = button => {
+        const text = textFor(button), style = getComputedStyle(text);
+        const margin = 8, right = visibleRight();
+        zoom.textContent = text.textContent;
+        Object.assign(zoom.style, {
+            fontFamily: style.fontFamily, color: style.color,
+            maxWidth: `${right - 2 * margin}px`, left: '0px', top: '0px',
+        });
+        showElement(zoom);
+        const pop = root.getBoundingClientRect(), w = zoom.offsetWidth, h = zoom.offsetHeight;
+        const left = Math.min(Math.max(margin, pop.left + (pop.width - w) / 2), right - w - margin);
+        let top = pop.top - h - 6;
+        if (top < margin) top = Math.max(margin, Math.min(pop.bottom + 6, visibleBottom() - h - margin));
+        zoom.style.left = `${left}px`;
+        zoom.style.top = `${top}px`;
+        activeZoom = { root, button };
+    };
+    on(root, 'mouseenter', '.word-zoom', (e, button) => {
+        if (!byTouch()) show(button);
+    });
+    const leave = (e, button) => {
+        if (activeZoom && activeZoom.button === button && (e.type === 'focusout' || !byTouch())) hide();
+    };
+    on(root, 'mouseleave', '.word-zoom', leave);
+    on(root, 'focusout', '.word-zoom', leave);
+    on(root, 'click', '.word-zoom', (e, button) => {
+        if (!activeZoom || activeZoom.button !== button) show(button);
+        else if (byTouch() || e.detail === 0) hide();
+    });
+    return hide;
+}
+
+// the padding and border of root across ([width, height]): max-width and max-height leave them out
+// unless it is border-box
+function frameExtra(style) {
+    if (style.boxSizing == 'border-box') return [0, 0];
+    const sum = names => names.reduce((total, name) => total + (parseFloat(style[name]) || 0), 0);
+    return [
+        sum(['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']),
+        sum(['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']),
+    ];
+}
+
+// below the word, or above it if there is no room; always inside the free part of the window,
+// narrower and shorter if it does not fit there (its content then scrolls inside)
+const WIDEST = 40;   // rem: the width limit for long variant rows or tall content
+const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
+export function placePopup(root, word) {
+    hideWordZoom(root);
+    const margin = 8, bottom = visibleBottom();
+    // moved or resized by the reader: it stays where and as large as they left it, unless the
+    // dictionary panel at the bottom (phones) covers it: then it goes up, and is shortened if it
+    // is taller than the room above the panel
+    if (frameKept(root)) {
+        showElement(root);
+        root.dispatchEvent(new CustomEvent('popup:layout', { bubbles: true }));
+        const kept = root.getBoundingClientRect();
+        if (bottom < window.innerHeight && kept.bottom > bottom - margin) {
+            const extra = frameExtra(getComputedStyle(root))[1];
+            if (kept.height > bottom - 2 * margin) root.style.maxHeight = `${bottom - 2 * margin - extra}px`;
+            root.style.top = `${Math.max(margin, bottom - margin - root.offsetHeight)}px`;
+        }
+        return;
+    }
+    const r = word.getBoundingClientRect();
+    let leftEdge = 0, right = visibleRight();
+    // Standalone grammar belongs to the text under the pointer in parallel reading.
+    const pane = root.id === 'grammar-card' && word.closest('.tab-contents.with-related .tab-content');
+    if (pane) {
+        const bounds = pane.getBoundingClientRect();
+        const left = Math.max(0, bounds.left), edge = Math.min(right, bounds.right);
+        if (edge - left >= 12 * remPx()) {
+            leftEdge = left;
+            right = edge;
+        }
+    }
+    root.style.maxWidth = '';
+    root.style.maxHeight = '';
+    const style = getComputedStyle(root), [extraX, extraY] = frameExtra(style);
+    const widest = parseFloat(style.maxWidth) || Infinity, tallest = parseFloat(style.maxHeight) || Infinity;
+    const roomX = right - leftEdge - 2 * margin - extraX;
+    const wideLimit = Math.min(roomX, WIDEST * remPx());
+    let widthLimit = Math.min(widest, roomX);
+    // the whole box, padding and border included, between the margins
+    root.style.maxWidth = `${widthLimit}px`;
+    const gap = 6;
+    const roomY = bottom - 2 * margin;
+    const besideWord = Math.max(r.top - margin - gap, bottom - margin - r.bottom - gap);
+    const height = pane && besideWord >= 6 * remPx() ? besideWord : roomY;
+    root.style.maxHeight = `${Math.min(tallest, height - extraY)}px`;
+    root.style.left = '0px';
+    root.style.top = '0px';
+    showElement(root);
+    // Let wide variant rows grow the card before their sigla and readings wrap.
+    const variants = qs('.ap-variants', root);
+    if (variants && wideLimit > widthLimit) {
+        variants.style.width = 'max-content';
+        widthLimit = Math.min(wideLimit, Math.max(widthLimit, variants.offsetWidth));
+        variants.style.width = '';
+        root.style.maxWidth = `${widthLimit}px`;
+    }
+    root.dispatchEvent(new CustomEvent('popup:layout', { bubbles: true }));
+    // taller than the window: wider, up to WIDEST, before it scrolls inside
+    if (wideLimit > widthLimit && root.scrollHeight > root.clientHeight + 1) {
+        root.style.maxWidth = `${wideLimit}px`;
+        root.dispatchEvent(new CustomEvent('popup:layout', { bubbles: true }));
+    }
+    const w = root.offsetWidth, h = root.offsetHeight;
+    const left = Math.min(Math.max(leftEdge + margin, r.left), right - w - margin);
+    let top = r.bottom + gap;
+    if (top + h > bottom - margin) top = Math.max(margin, Math.min(r.top - h - gap, bottom - margin - h));
+    root.style.left = `${left}px`;
+    root.style.top = `${top}px`;
+}
+
+class ApparatusPopup {
+    constructor() {
+        this.showTimer = this.hideTimer = null;
+        this.section = null;    // word → promise of a section shown after the readings, or null
+        this.showing = 0;       // the latest show: an earlier one still waiting is dropped
+        this.pinned = false;    // the red pin: it closes only with its close button
+    }
+
+    // The grammar card joins the popup when it is ready (grammar-card.js).
+    setSection(section) {
+        this.section = section;
+    }
+
+    init() {
+        this.root = create('div', { id: 'apparatus-popup' });
+        document.body.appendChild(this.root);
+        hideElement(this.root);
+        const keep = () => clearTimeout(this.hideTimer);
+        this.root.addEventListener('mouseenter', () => {
+            keep();
+            editionScan.keepPreview();
+        });
+        this.root.addEventListener('mouseleave', () => {
+            editionScan.leave();
+            this.scheduleHide();
+        });
+        editionScan.init({ onEnter: () => this.hideNow({ keepScan: true }) });
+        on(this.root, 'mouseenter', '.ap-scan', (e, sigla) => {
+            if (!byTouch()) editionScan.hover(sigla, this.root, this.word);
+        });
+        on(this.root, 'click', '.ap-scan', (e, sigla) => editionScan.open(sigla, this.root, this.word));
+        this.hideZoom = bindWordZoom(this.root, button => button.previousElementSibling);
+        // dragged by its bar, resized from its corner; the close button closes only the popup,
+        // a pinned scan stays open
+        makePopupFrame(this.root, {
+            handle: '.pf-bar', right: visibleRight,
+            onPin: pinned => { this.pinned = pinned; },
+            onClose: () => this.close(),
+            onEnd: () => { if (!this.root.matches(':hover')) this.scheduleHide(); },
+        });
+        on(this.root, 'click', '.rp-open', () => {
+            this.hideNow();
+            reportDialog.open(this.word, this.entries);
+        });
+        dismissOn(this);
+    }
+
+    // word: the hovered <w>; entries: its apparatus entries; script: the reading script; now: asked
+    // for from the keyboard (the word selected and Enter), opened at once like a tap
+    hover(word, entries, script, now = false) {
+        if (this.pinned) return;   // pinned: it keeps what it shows
+        clearTimeout(this.showTimer);
+        if (!entries || !entries.length || document.body.classList.contains('apparatus-hidden')) return;
+        if (!now && selecting()) return;
+        // an abbreviation (…pe…) opens it only for a note on the abbreviation itself, a one-word lemma;
+        // the notes of a longer lemma open from its other words
+        if (word.hasAttribute && word.hasAttribute('abbr') && !entries.some(e => !/\s/.test(e[2] || ''))) return;
+        const showing = ++this.showing;
+        // FileDisplay shares each entry across every word of its lemma.
+        const same = isVisible(this.root) && entries.length === this.entries?.length
+            && entries.every((entry, index) => entry === this.entries[index]);
+        // Keep the variants when moving within a lemma, but update the word's grammar.
+        if (same) {
+            clearTimeout(this.hideTimer);
+            if (word != this.word) {
+                this.word = word;
+                this.replaceSection(null);
+            } else if (this.childOf('.gc-card')) return;
+        }
+        let section = null;
+        if (this.section) {
+            Promise.resolve().then(() => this.section(word)).then(card => {
+                if (!card || showing != this.showing) return;
+                section = card;
+                if (this.word === word && isVisible(this.root)) this.replaceSection(card);
+            }).catch(error => console.warn('Unable to load grammar for the apparatus popup', error));
+        }
+        if (same) return;
+        const tapped = now || byTouch();
+        this.showTimer = setTimeout(() => {
+            if (tapped || (word.matches(':hover') && !selecting())) this.show(word, entries, script, section);
+        }, tapped ? 0 : SHOW_DELAY);
+    }
+
+    leave() {
+        clearTimeout(this.showTimer);
+        this.scheduleHide();
+    }
+
+    scheduleHide() {
+        clearTimeout(this.hideTimer);
+        // Leaving the previous word only closes its popup. The next word may already be waiting.
+        this.hideTimer = setTimeout(() => {
+            if (!this.root.matches(':hover') && !editionScan.hasPointer()) this.hide();
+        }, editionScan.isOpen() ? SCAN_TRANSITION_DELAY : HIDE_DELAY);
+    }
+
+    // hidden at once, and whatever was on its way to it dropped (the grammar card opening elsewhere)
+    hideNow({ keepScan = false } = {}) {
+        if (this.pinned || frameBusy()) return;
+        clearTimeout(this.showTimer);
+        clearTimeout(this.hideTimer);
+        this.showing++;
+        this.hide({ keepScan });
+    }
+
+    hide({ keepScan = false } = {}) {
+        if (this.pinned || frameBusy()) return;
+        hideElement(this.root);
+        this.hideZoom();
+        if (!keepScan) editionScan.hidePreview();
+    }
+
+    // its close button: the only way a pinned popup closes
+    close() {
+        this.pinned = false;
+        this.hideNow();
+    }
+
+    show(word, entries, script, section) {
+        if (this.pinned) return;
+        // the lemmas at the top, the grammar card in the middle, the readings by edition
+        // at the foot; with several entries each block of readings carries the number of its entry
+        const heads = create('div', { class: 'ap-heads' }), variants = create('div', { class: 'ap-variants' });
+        if (entries.some(([, , lemma, readings, , , details]) =>
+            lemma || readings.length || details?.unknown?.length || details?.unavailable?.length)) {
+            variants.appendChild(create('div', { class: 'ap-title' }, t('apparatus.variants')));
+        }
+        for (const [n, noteText, lemma, readings, , facs, details] of entries) {
+            const entry = create('div', { class: 'ap-entry' });
+            variants.appendChild(entry);
+            if (entries.length > 1 && n !== null) entry.appendChild(create('div', { class: 'ap-num' }, `#${n}`));
+            heads.appendChild(create('div', { class: 'ap-head' },
+                // the letters where the lemma differs from a reading of the same word are underlined
+                create('span', { class: 'ap-lemma', script }, diffNodes(lemmaPieces(lemma, readings.map(r => r[1]).filter(Boolean), script))),
+                wordZoomButton(),
+                n !== null ? create('span', { class: 'ap-num' }, `#${n}`) : [],
+            ));
+            const table = create('table', { class: 'ap-readings' });
+            const notes = [...(details?.notes || [])];
+            const unknown = details?.unknown?.map(([wit]) => wit) || details?.unavailable || [];
+            const clauses = visibleClauses((noteText || '').replace(/^\d+\s+/, ''));
+            const rows = new Map();
+            if (lemma) rows.set('base', {
+                reading: lemma,
+                wits: [['Be', details?.baseFreq], ...(details?.concord || []).map(wit => [wit, details.concordFreq?.[wit]])],
+            });
+            // Variant witnesses with the same reading or silence share one row.
+            for (const [wit, reading, silence, freq, note] of readings) {
+                const key = reading ? `r ${reading}` : `s ${silence}`;
+                if (!rows.has(key)) rows.set(key, { reading, silence, wits: [] });
+                rows.get(key).wits.push([wit, freq]);
+                if (note) notes.push([[wit], note]);
+            }
+            if (rows.size || unknown.length) entry.appendChild(table);
+            for (const [key, { reading, silence, wits }] of rows) {
+                const isBase = key === 'base';
+                const cell = create('td', { class: 'ap-sigla' });
+                wits.forEach(([wit, freq], i) => {
+                    const [sigla, edition] = witnessLabel(wit);   // the edition's name on hover
+                    const base = wit.split('-')[0];
+                    const isMs = wit === 'Ms';
+                    const title = isMs ? `${edition} · ${MS_LICENSE_LABEL}` : edition;
+                    const sig = create('span', { class: 'ap-wit', title }, sigla);
+                    sig.classList.toggle('ap-national', !isBase && NATIONAL.includes(base));
+                    const facsimile = facs?.[base] || '';
+                    const media = pageMedia(facsimile);
+                    const opensPage = isMs ? !isBase
+                        : scannedEditions.includes(base) && (!isBase || (facsimile && ['Se', 'Ke'].includes(base)));
+                    if ((media.scan || media.text) && opensPage) {
+                        sig.classList.add('ap-scan');
+                        sig.setAttribute('edition', base);
+                        sig.setAttribute('facs', facsimile);
+                        const inserted = !isBase && clauses[wit]?.match(/^inserts?\s+(.+)$/);
+                        const action = { omits: 'omit', abbreviates: 'abbreviate' }[silence]
+                            || silence || (inserted || !lemma ? 'insert' : 'read');
+                        sig.setAttribute('scan-action', action);
+                        sig.setAttribute('scan-reading', silence ? '' : plainApostrophes(inserted?.[1] || reading || ''));
+                        sig.setAttribute('script', script);
+                        if (!isMs) sig.appendChild(create('i', { class: media.scan ? 'icon icon-eye ap-eye' : 'icon icon-book-open ap-eye' }));
+                    }
+                    if (i) cell.appendChild(document.createTextNode(' '));
+                    cell.appendChild(create('span', { class: 'ap-witness' }, sig, frequencyLabel(freq)));
+                });
+                // the reading in the blue of its sigla, when they are those of the national editions
+                const national = !!qs('.ap-national', cell);
+                const readingCell = reading ? create('td', { class: 'ap-reading' },
+                    create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)),
+                    // VRI and the national editions have a magnifier beside the reading.
+                    national || isBase ? wordZoomButton() : [],
+                ) : create('td', { class: 'ap-silence' }, silence === 'omits' ? t('apparatus.omits')
+                    : silence === 'abbreviates' ? t('apparatus.abbreviates') : silence);
+                // A v.l. is a report of another reading, not the edition's own reading.
+                const count = new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
+                const description = t('apparatus.attestation', { count });
+                const countCell = create('td', { class: 'ap-attestation', title: description, 'aria-label': description },
+                    `+${count}`);
+                table.appendChild(create('tr', { class: national ? 'ap-edition' : null }, cell, readingCell, countCell));
+            }
+            const stated = new Set([...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0])));
+            const unavailable = [...new Set(unknown)].filter(wit => !stated.has(wit));
+            if (unavailable.length) {
+                const witnesses = unavailable.map((wit, i) => {
+                    const [siglum, title] = witnessLabel(wit);
+                    return [i ? ' ' : '', create('span', { class: 'ap-witness', title }, siglum)];
+                });
+                table.appendChild(create('tr', { class: 'ap-unavailable' },
+                    create('td', { class: 'ap-sigla' }, witnesses),
+                    create('td', { colspan: '2' }, create('em', {}, t('apparatus.unavailable')))));
+            }
+            if (notes.length) {
+                entry.appendChild(create('div', { class: 'ap-notes' },
+                    create('div', { class: 'ap-notes-label' }, t('apparatus.notes')),
+                    create('ul', {}, notes.map(([witnesses, note]) => create('li', {},
+                        create('strong', {}, witnesses.map(wit => witnessLabel(wit)[0]).join(' ')),
+                        ' ', create('span', { class: 'ap-dop-error' }, note)))),
+                ));
+            }
+        }
+        clearTimeout(this.hideTimer);   // the hide of the word left must not take the new popup away
+        editionScan.hidePreview();
+        this.word = word;
+        this.entries = entries;
+        resetFrame(this.root);
+        append(empty(this.root), popupBar(false), heads, section || [], variants, popupFoot(!!section));
+        this.place(word);
+    }
+
+    place(word) {
+        placePopup(this.root, word);
+    }
+
+    // the first child of the popup that matches selector, or undefined
+    childOf(selector) {
+        return Array.prototype.filter.call(this.root.children, c => c.matches(selector))[0];
+    }
+
+    replaceSection(section) {
+        Array.prototype.filter.call(this.root.children, c => c.matches('.gc-card')).forEach(remove);
+        qsa('.gc-credit', this.root).forEach(remove);
+        if (section) {
+            const variants = this.childOf('.ap-variants');
+            if (variants) insertBefore(section, variants);
+            const foot = qs('.gc-foot', this.root);
+            if (foot) prepend(foot, dpdCredit());
+        }
+        this.place(this.word);
+    }
+}
+
+export const apparatusPopup = new ApparatusPopup();

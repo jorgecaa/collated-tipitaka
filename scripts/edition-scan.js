@@ -1,0 +1,556 @@
+"use strict";
+
+// The page a reading of the apparatus comes from. The sigla of the national editions in the apparatus
+// popup (Eᵉ, Cᵉ, Sᵉ, Kᵉ) are blue, each with a small eye. Hover previews the scan, and clicking
+// the siglum pins the viewer so it stays open after the pointer leaves both popups.
+//   Eᵉ  Pali Text Society   pts:MN:I:1      → /edition-scans/pts/MN/I/1.jpg (local images)
+//   Cᵉ  Buddha Jayanti      bjt:mn-1:2      → /edition-scans/bjt/mn-1/2 (relayed from pitaka.lk)
+//   Sᵉ  Thai                se:25:324#21    → /edition-scans/se/25/324.jpg (local images)
+//   Kᵉ  Cambodian           ke:20:1         → /edition-scans/ke/20/1.png (local images; "ke:20:1?": a page
+//                                              whose number the edition does not print)
+//   Ms  Mahāsaṅgīti          ms:dn1          → /edition-scans/text/ms/dn1.txt
+// See server/editionscans and tools/edition-scans/build.py.
+
+import { t } from './i18n.js';
+import { rightsLink } from './util.js';
+import { append, create, getText, hide, isVisible, show, toggle } from './dom.js';
+import { visibleBottom, visibleRight } from './apparatus-popup.js';
+import { ScanViewer, scanButton } from './scan-viewer.js';
+import { frameKept, makePopupFrame, markDragHandle, popupButtons, resetFrame, setPinned } from './popup-frame.js';
+import { escapeLayer, LAYER } from './layers.js';
+import { editionReadingSpans, paliIn } from './reading-diff.js';
+import ptsMedia from '../server/editionscans/pts-media.json';
+
+const FRAME = { width: 470, height: 710 };   // px; smaller in proportion when the window is
+const MARGIN = 8;
+const MIN_SCALE = 0.5;    // the least the frame shrinks to stay beside the apparatus popup
+const SHOW_DELAY = 350;
+export const SCAN_TRANSITION_DELAY = 350;   // time to cross between the apparatus and the scan
+
+// the PTS volumes the apparatus cites (editors and years from the volumes, as foureditions has
+// them); a volume issued in parts has the year of each part, by the first page of the part
+const PTS_BOOKS = {
+    Vin: { title: 'The Vinaya Piṭakaṃ', volumes: {
+        I: { editor: 'Hermann Oldenberg', years: [[1, 1879]] },
+        II: { editor: 'Hermann Oldenberg', years: [[1, 1880]] },
+        III: { editor: 'Hermann Oldenberg', years: [[1, 1881]] },
+        IV: { editor: 'Hermann Oldenberg', years: [[1, 1882]] },
+        V: { editor: 'Hermann Oldenberg', years: [[1, 1883]] } } },
+    DN: { title: 'The Dīgha Nikāya', volumes: {
+        I: { editor: 'T. W. Rhys Davids & J. Estlin Carpenter', years: [[1, 1890]] },
+        II: { editor: 'T. W. Rhys Davids & J. Estlin Carpenter', years: [[1, 1903]] },
+        III: { editor: 'J. Estlin Carpenter', years: [[1, 1910]] } } },
+    MN: { title: 'The Majjhima-Nikāya', volumes: {
+        I: { editor: 'V. Trenckner', years: [[1, 1888]] },
+        II: { editor: 'Robert Chalmers', years: [[1, 1896], [145, 1898]] },
+        III: { editor: 'Robert Chalmers', years: [[1, 1899], [125, 1900], [221, 1902]] } } },
+    SN: { title: 'The Saṃyutta-Nikāya', volumes: {
+        I: { editor: 'M. Léon Feer', years: [[1, 1884]] },
+        II: { editor: 'M. Léon Feer', years: [[1, 1888]] },
+        III: { editor: 'M. Léon Feer', years: [[1, 1890]] },
+        IV: { editor: 'M. Léon Feer', years: [[1, 1894]] },
+        V: { editor: 'M. Léon Feer', years: [[1, 1898]] } } },
+    AN: { title: 'The Aṅguttara-Nikāya', volumes: {
+        I: { editor: 'Richard Morris', years: [[1, 1885]] },
+        II: { editor: 'Richard Morris', years: [[1, 1888]] },
+        III: { editor: 'E. Hardy', years: [[1, 1895]] },
+        IV: { editor: 'E. Hardy', years: [[1, 1899]] },
+        V: { editor: 'E. Hardy', years: [[1, 1900]] } } },
+    // the Abhidhamma: one volume each (volume 0); the year is the scanned printing's, a reprint for
+    // the Vibhaṅga (1904), the Dhātukathā (1892) and the Kathāvatthu (1894–97, two volumes in one)
+    Dhs: { title: 'The Dhammasaṅgaṇi', volumes: { 0: { editor: 'Edward Müller', years: [[1, 1885]] } } },
+    Vibh: { title: 'The Vibhaṅga', volumes: { 0: { editor: 'C. A. F. Rhys Davids', years: [[1, 1978]] } } },
+    Dhātuk: { title: 'The Dhātukathā', volumes: { 0: { editor: 'Edmund R. Gooneratne', years: [[1, 1987]] } } },
+    Pp: { title: 'The Puggala-paññatti', volumes: { 0: { editor: 'Richard Morris', years: [[1, 1883]] } } },
+    Kv: { title: 'Kathāvatthu', volumes: { 0: { editor: 'Arnold C. Taylor', years: [[1, 1979]] } } },
+};
+
+// the BJT volumes the apparatus cites, as their title pages on pitaka.lk give them (title, volume
+// of the series, translators, editor, patron and year, B.E. and C.E.). For DN III, SN IV-V and AN V
+// the scans start after the title page, and the MN I and AN I title pages give no year: those
+// fields are left out. Volumes are named as pitaka.lk names their pages (DN1_Page_, …; see
+// edition-scans/bjt.json); bjtVolume gives the volume of a BJT file.
+const BJT_SERIES = 'Buddha Jayanti Tripiṭaka Series';
+const BJT_BOARD = name => `the ${name} Editorial Board of the Tripiṭaka Translation Committee`;
+const BJT_VOLUMES = {
+    DN1: { title: 'Dīghanikāya, Part I', volume: 'VII', translator: 'Balangoda Ānanda Maitreya Thera',
+        patron: 'the Government of Ceylon', year: 1962, be: 2505 },
+    DN2: { title: 'Dīghanikāya, Part II', volume: 'VIII', translator: 'Balangoda Ānanda Maitreya Thera',
+        patron: 'the Republic of Sri Lanka', year: 1976, be: 2519 },
+    DN3: { title: 'Dīghanikāya, Part III' },
+    MN1: { title: 'Majjhimanikāya, Part I: Mūlapaṇṇāsaka', volume: 'X', translator: BJT_BOARD('Majjhimanikāya') },
+    MN2: { title: 'Majjhimanikāya, Part II: Majjhimapaṇṇāsaka', volume: 'XI', editor: 'Labugama Laṅkānanda Thera',
+        translator: 'Kodagoda Ñāṇāloka Thera & Karahampitigoda Sumanasāra Thera',
+        patron: 'the Government of Ceylon', year: 1973, be: 2516 },
+    MN3: { title: 'Majjhimanikāya, Part III: Uparipaṇṇāsaka', volume: 'XII', editor: 'Labugama Laṅkānanda Thera',
+        translator: 'Labugama Laṅkānanda Thera & Karahampitigoda Sumanasāra Thera',
+        patron: 'the Republic of Sri Lanka', year: 1974, be: 2517 },
+    SN1: { title: 'Saṃyuttanikāya, Part I', volume: 'XIII', translator: BJT_BOARD('Saṃyuttanikāya'),
+        patron: 'the Government of Ceylon', year: 1960, be: 2503 },
+    SN2: { title: 'Saṃyuttanikāya, Part II', volume: 'XIV', translator: BJT_BOARD('Saṃyuttanikāya'),
+        patron: 'the Government of Ceylon', year: 1962, be: 2505 },
+    SN3: { title: 'Saṃyuttanikāya, Part III: Khandhakavagga', volume: 'XV', editor: 'the Tripiṭaka Editorial Board',
+        translator: BJT_BOARD('Saṃyuttanikāya'),
+        patron: 'the Democratic Socialist Republic of Sri Lanka', year: 1983, be: 2526 },
+    SN4: { title: 'Saṃyuttanikāya, Part IV: Saḷāyatanavagga' },
+    SN5: { title: 'Saṃyuttanikāya, Part V: Mahāvagga (1)' },
+    SN6: { title: 'Saṃyuttanikāya, Part V: Mahāvagga (2)' },
+    AN1: { title: 'Aṅguttaranikāya, Part I', volume: 'XVIII', translator: BJT_BOARD('Aṅguttaranikāya') },
+    AN2: { title: 'Aṅguttaranikāya, Part II', volume: 'XIX', translator: BJT_BOARD('Aṅguttaranikāya'),
+        patron: 'the Government of Ceylon', year: 1962, be: 2505 },
+    AN3: { title: 'Aṅguttaranikāya, Part III', volume: 'XX', translator: BJT_BOARD('Aṅguttaranikāya'),
+        patron: 'the Government of Ceylon', year: 1968, be: 2512 },
+    AN4: { title: 'Aṅguttaranikāya, Part IV', volume: 'XXI', translator: BJT_BOARD('Aṅguttaranikāya'),
+        patron: 'the Government of Ceylon', year: 1970, be: 2513 },
+    AN5: { title: 'Aṅguttaranikāya, Part V' },
+    AN6: { title: 'Aṅguttaranikāya, Part VI', volume: 'XXIII', translator: BJT_BOARD('Aṅguttaranikāya'),
+        patron: 'the Republic of Sri Lanka', year: 1977, be: 2520 },
+};
+const BJT_SN5_SECOND_BOOK = ['sn-5-7', 'sn-5-11', 'sn-5-12'];
+const BJT_AN_PARTS = [0, 1, 1, 1, 2, 3, 4, 4, 5, 5, 6, 6];   // nipāta → part
+
+// "an-10-3" → "AN6": DN, MN and SN files are numbered by part, AN files by nipāta
+function bjtVolume(file) {
+    const m = /^(dn|mn|sn|an)-(\d+)/.exec(file);
+    if (!m) return '';
+    if (BJT_SN5_SECOND_BOOK.includes(file)) return 'SN6';
+    return m[1].toUpperCase() + (m[1] == 'an' ? BJT_AN_PARTS[+m[2]] : m[2]);
+}
+
+// the book of a scan at the foot: only title, year and author (the edition, volume and page are
+// in the title bar). A year is passed as text: as a number it would be written 1,980.
+function citation(title, year, author) {
+    year = year ? String(year) : '';
+    if (year && author) return t('edition-scan.citation', { title, year, author });
+    if (year) return t('edition-scan.citation-no-author', { title, year });
+    if (author) return t('edition-scan.citation-no-year', { title, author });
+    return t('edition-scan.citation-title', { title });
+}
+
+// the book a BJT file is in: its editor, or else its translator, as author; the series alone
+// when the volume is not known
+function bjtCitation(file) {
+    // the Vinaya and the Abhidhamma: their volumes not read, the series' first year
+    if (/^(vp|ap)-/.test(file)) return citation(BJT_SERIES, '1956-');
+    const v = BJT_VOLUMES[bjtVolume(file)];
+    if (!v) return BJT_SERIES;
+    return citation(v.title, v.year, v.editor || v.translator);
+}
+
+// the book a PTS page is in, its editor as author; "" when the volume is not known
+function ptsCitation(book, volume, page) {
+    const b = PTS_BOOKS[book], v = b && b.volumes[volume];
+    if (!v) return '';
+    return citation(b.title, v.years.filter(([first]) => first <= +page).pop()[1], v.editor);
+}
+
+const SCAN_NOTICES = {
+    Ce: { key: 'edition-scan.bjt-source', href: 'https://pitaka.lk/bjt/', label: 'Tipitaka.lk' },
+    Ke: { key: 'edition-scan.ke-distribution', params: { foundation: 'The Corporate Body of the Buddha Educational Foundation' },
+        href: './images/ke-distribution-notice.png' },
+    Se: { key: 'edition-scan.se-use-notice', href: './images/se-use-notice.jpg' },
+};
+export const MS_LICENSE_LABEL = 'CC0 1.0';
+const TEXT_NOTICES = {
+    Ee: { key: 'edition-scan.pts-text-rights', href: 'https://creativecommons.org/licenses/by-sa/4.0/', label: 'CC BY-SA 4.0' },
+    Ms: { href: 'https://creativecommons.org/publicdomain/zero/1.0/', label: MS_LICENSE_LABEL },
+};
+
+// the volumes of the Cambodian edition the collation reads (1-96 of its 110), by number, as named in
+// foureditions (data/raw/khmer/ke-volumes.json)
+const KE_SERIES = 'Cambodian Tipiṭaka';
+const KE_VOLUMES = [null,
+    'Mahāvibhaṅga Paṭhamabhāga', 'Mahāvibhaṅga Dutiyabhāga', 'Mahāvibhaṅga Tatiyabhāga',
+    'Mahāvibhaṅga Catutthabhāga Pācittiyakaṇḍa Pāṭidesanīyakaṇḍa Sekhiyakaṇḍa Adhikaraṇasamathakaṇḍa',
+    'Bhikkhunīvibhaṅga Paccekabhāga', 'Mahāvagga Paṭhamabhāga Mahākhandhaka Uposathakkhandhaka',
+    'Mahāvagga Dutiyabhāga', 'Mahāvagga Tatiyabhāga', 'Cullavagga Paṭhamabhāga', 'Cullavagga Dutiyabhāga',
+    'Cullavagga Tatiyabhāga', 'Parivāra Paṭhamabhāga', 'Parivāra Dutiyabhāga',
+    'Dīghanikāya Paṭhamabhāga Sīlakkhandhavagga', 'Dīghanikāya Dutiyabhāga Sīlakkhandhavagga',
+    'Dīghanikāya Tatiyabhāga Mahāvagga', 'Dīghanikāya Catutthabhāga Mahāvagga',
+    'Dīghanikāya Pañcamabhāga Pāṭikavagga', 'Dīghanikāya Pāṭikavagga Chaṭṭhabhāga',
+    'Majjhimanikāya Mūlapaṇṇāsaka Paṭhamabhāga', 'Majjhimanikāya Mūlapaṇṇāsaka Dutiyabhāga',
+    'Majjhimanikāya Mūlapaṇṇāsaka Tatiyabhāga', 'Majjhimanikāya Majjhimapaṇṇāsaka Catutthabhāga',
+    'Majjhimanikāya Majjhimapaṇṇāsaka Pañcamabhāga', 'Majjhimanikāya Majjhimapaṇṇāsaka Chaṭṭhabhāga',
+    'Majjhimanikāya Uparipaṇṇāsaka Sattamabhāga', 'Majjhimanikāya Uparipaṇṇāsaka Aṭṭhamabhāga',
+    'Majjhimanikāya Uparipaṇṇāsaka Navamabhāga', 'Sanyuttanikāya Sagāthavagga Paṭhamabhāga',
+    'Saṃyuttanikāya Sagāthavagga Dutiyabhāga', 'Saṃyuttanikāya Nidānavagga Tatiyabhāga',
+    'Saṃyuttanikāya Nidānavagga Catutthabhāga', 'Saṃyuttanikāya', 'Saṃyuttanikāya Khandhavāravagga Chaṭṭhabhāga',
+    'Saṃyuttanikāya Saḷāyatanavagga Sattamabhāga', 'Saṃyuttanikāya Saḷāyatanavagga Aṭṭhamabhāga',
+    'Saṃyuttanikāya Mahāvāravagga Navamabhāga', 'Saṃyuttanikāya Mahāvāravagga Dasamabhāga',
+    'Saṃyuttanikāya Mahāvāravagga Ekādasamabhāga', 'Aṅguttaranikāya Eka- dukanipāta Paṭhamabhāga',
+    'Aṅguttaranikāya Tikanipāta Dutiyabhāga', 'Aṅguttaranikāya Catukkanipāta Tatiyabhāga',
+    'Aṅguttaranikāya Catukkanipāta Catutthabhāga', 'Aṅguttaranikāya Pañcakanipāta Pañcamabhāga',
+    'Aṅguttaranikāya Pañcakanipāta Chaṭṭhabhāga', 'Aṅguttaranikāya Chakkanipāta Sattamabhāga',
+    'Aṅguttaranikāya Sattakanipāta Aṭṭhamabhāga', 'Aṅguttaranikāya Aṭṭhakanipāta Navamabhāga',
+    'Aṅguttaranikāya Navakanipāta Dasamabhāga', 'Aṅguttaranikāya Dasakanipāta Ekādasamabhāga',
+    'Aṅguttaranikāya Dasakanipāta Dvādasamabhāga', 'Khuddakanikāya Khuddakapāṭha, Dhammapadagāthā Udāna',
+    'Khuddakanikāya Itivuttaka Dutiyabhāga', 'Khuddakanikāya Suttanipāta Tatiyabhāga',
+    'Khuddakanikāya Vimānavatthu Catutthabhāga', 'Khuddakanikāya Petavatthu Theragāthā Pañcamabhāga',
+    'Khuddakanikāya Theragāthā Therīgāthā Chaṭṭhabhāga', 'Khuddakanikāya Jāṭaka Sattamabhāga',
+    'Khuddakanikāya Jāṭaka Aṭṭhamabhāga', 'Khuddakanikāya Jāṭaka Navamabhāga', 'Khuddakanikāya Jāṭaka Dasamabhāga',
+    'Khuddakanikāya Jāṭaka Ekādasamabhāga', 'Khuddakanikāya Jāṭaka Dvādasamabhāga',
+    'Khuddakanikāya Mahāniddesa Paṭhamabhāga', 'Khuddakanikāya Mahāniddesa Dutiyabhāga',
+    'Khuddakanikāya Mahāniddesa Tatiyabhāga', 'Khuddakanikāya Cūḷaniddesa Paṭhamabhāga',
+    'Khuddakanikāya Cūḷaniddesa Dutiyabhāga', 'Khuddakanikāya Paṭisambhidāmagga Paṭhamabhāga',
+    'Khuddakanikāya Paṭisambhidāmagga Dutiyabhāga', 'Khuddakanikāya Paṭisambhidāmagga Tatiyabhāga',
+    'Khuddakanikāya Apadāna Paṭhamabhāga', 'Khuddakanikāya Apadāna Dutiyabhāga', 'Khuddakanikāya Apadāna Tatiyabhāga',
+    'Khuddakanikāya Apadāna Catutthabhāga', 'Khuddakanikāya Apadāna Pañcamabhāga',
+    'Khuddakanikāya Buddhavaṃsa Cariyāpitaka', 'Dhammasaṅgaṇi Pathamabhāga', 'Dhammasaṅgaṇi Dutiyabhāga',
+    'Vibhaṅga Pathamabhāga', 'Vibhaṅga Dutiyabhāga', 'Vibhaṅga Tatiyabhāga', 'Dhātukathā Puggalappaññatti',
+    'Kathāvatthu Pathamabhāga', 'Kathāvatthu Dutiyabhāga', 'Kathāvatthu Tatiyabhāga', 'Yamaka Paṭhamabhāga',
+    'Yamaka Dutiyabhāga', 'Yamaka Tatiyabhāga', 'Yamaka Catutthabhāga', 'Yamaka Pañcamabhāga', 'Yamaka Chaṭṭhabhāga',
+    'Yamaka Sattamabhāga', 'Paṭṭhāna Paṭhamabhāga', 'Paṭṭhāna Dutiyabhāga', 'Paṭṭhāna Tatiyabhāga',
+];
+const keCitation = volume => citation(KE_VOLUMES[+volume] ? `${KE_SERIES}, ${+volume}: ${KE_VOLUMES[+volume]}` : KE_SERIES);
+
+export function pageMedia(key) {
+    const [edition, book, volume] = (key || '').split(':');
+    if (edition === 'ms') return { scan: false, text: true };
+    const ref = `${book}:${volume}`;
+    return {
+        scan: edition !== 'pts' || !ptsMedia.blockedScans.includes(ref),
+        text: edition !== 'pts' || !ptsMedia.blockedText.includes(ref),
+    };
+}
+
+// "pts:MN:I:1" → its address and a reference to show; null when the edition has no page there.
+// Thai keys can include word positions and a continuation. Open the scan of the first page.
+function scanOf(key) {
+    const ms = /^ms:([a-z][a-z0-9.-]*)$/.exec(key || '');
+    if (ms) {
+        const [, unit] = ms;
+        return { text: `/edition-scans/text/ms/${unit}.txt`, ref: unit };
+    }
+    const se = /^se:(\d+):(\d+)(?=#|\.\.|$)/.exec(key || '');
+    if (se) {
+        const [, volume, page] = se;
+        return { url: `/edition-scans/se/${volume}/${page}.jpg`, text: `/edition-scans/text/se/${volume}/${page}.txt`, ref: `${volume} · ${page}`,
+            citation: t('edition-scan.se-citation', { volume }) };
+    }
+    const ke = /^ke:(\d+):(\d+)(\?)?$/.exec(key || '');
+    if (ke) {
+        const [, volume, page, inferred] = ke;
+        return { url: `/edition-scans/ke/${volume}/${page}.png`, text: `/edition-scans/text/ke/${volume}/${page}.txt`, ref: `${volume} · ${page}`
+            + (inferred ? ` (${t('edition-scan.ke-page-inferred')})` : ''), citation: keCitation(volume) };
+    }
+    const [kind, ...parts] = (key || '').split(':');
+    if (kind == 'pts' && parts.length == 3) {
+        const [book, volume, page] = parts;
+        const media = pageMedia(key);
+        if (!media.scan && !media.text) return null;
+        return { url: media.scan ? `/edition-scans/pts/${book}/${volume}/${page}.jpg` : null,
+            text: media.text ? `/edition-scans/text/pts/${book}/${volume}/${page}.txt` : null,
+            ref: `${book} ${volume == '0' ? '' : volume + ' '}${page}`,
+            citation: ptsCitation(book, volume, page) };
+    }
+    if (kind == 'bjt' && parts.length == 2) {
+        const [file, page] = parts;
+        const path = `${encodeURIComponent(file)}/${page}`;
+        return { url: `/edition-scans/bjt/${path}`, text: `/edition-scans/text/bjt/${path}.txt`,
+            ref: `${file} · ${page}`, citation: bjtCitation(file) };
+    }
+    return null;
+}
+
+class EditionScan {
+    constructor() {
+        this.locked = false;
+    }
+
+    init({ onEnter }) {
+        this.root = create('div', { id: 'edition-scan' });
+        document.body.appendChild(this.root);
+        hide(this.root);
+        this.root.addEventListener('mouseenter', () => {
+            clearTimeout(this.showTimer);
+            this.keepPreview();
+            onEnter();
+        });
+        this.root.addEventListener('mouseleave', () => this.leave());
+        this.head = create('div', { class: 'es-head' });
+        this.root.appendChild(this.head);
+        this.reading = create('div', { class: 'es-reading-title' });
+        this.reference = create('div', { class: 'es-reference' });
+        append(this.head, this.reading, this.reference);
+        markDragHandle(this.head);
+        const controls = create('span', { class: 'es-controls' });
+        this.head.appendChild(controls);
+        this.expandButton = scanButton('icon-maximize', 'scan.expand');
+        this.expandButton.setAttribute('aria-pressed', 'false');
+        controls.appendChild(this.expandButton);
+        this.expandButton.addEventListener('click', () => {
+            resetFrame(this.root);
+            this.setExpanded(!this.expanded);
+            this.place();
+        });
+        append(controls, popupButtons(false));
+        makePopupFrame(this.root, {
+            handle: '.es-head', right: visibleRight,
+            onPin: locked => { this.locked = locked; },
+            onClose: () => this.close(true),
+            onResize: () => this.viewer.resize(),
+        });
+        this.textButton = create('button', { type: 'button', lang: 'en', 'aria-controls': 'edition-scan-text' }, 'Verify the text');
+        this.scanButton = create('button', { type: 'button', lang: 'en', 'aria-controls': 'edition-scan-image' }, 'See Scan');
+        this.textButton.addEventListener('click', () => this.setMode('text'));
+        this.scanButton.addEventListener('click', () => this.setMode('scan'));
+        this.modes = create('div', { class: 'es-modes' }, this.textButton, this.scanButton);
+        this.root.appendChild(this.modes);
+        this.view = create('div', { class: 'es-view' });
+        this.scanPane = create('div', { id: 'edition-scan-image', class: 'es-scan-pane' }, this.view);
+        this.textPane = create('div', { id: 'edition-scan-text', class: 'es-text-pane', tabindex: '0' });
+        append(this.root, this.scanPane, hide(this.textPane));
+        this.viewer = new ScanViewer(this.view, { fit: 'page' });
+        this.foot = create('div', { class: 'es-foot' });
+        this.citation = create('div');
+        this.credit = create('div', { class: 'es-distribution' });
+        append(this.foot, this.citation, this.credit);
+        this.root.appendChild(this.foot);
+        const layout = () => { if (isVisible(this.root)) this.place(); };
+        window.addEventListener('resize', layout);
+        window.addEventListener('dpd:layout', layout);
+        // Escape, when it is the open layer on top (layers.js); not when pinned
+        escapeLayer(LAYER.SCAN, () => isVisible(this.root) && !this.locked, () => this.close());
+    }
+
+    hover(sigla, popup, word) {
+        if (this.locked) return;
+        clearTimeout(this.showTimer);
+        clearTimeout(this.hideTimer);
+        this.showTimer = setTimeout(() => {
+            if (sigla.matches(':hover')) this.show(sigla, popup, word);
+        }, SHOW_DELAY);
+    }
+
+    leave() {
+        clearTimeout(this.showTimer);
+        if (this.locked) return;
+        this.keepPreview();
+        this.hideTimer = setTimeout(() => {
+            if (!this.hasPointer() && !this.popup?.matches(':hover')) this.hidePreview();
+        }, SCAN_TRANSITION_DELAY);
+    }
+
+    keepPreview() {
+        clearTimeout(this.hideTimer);
+    }
+
+    isOpen() {
+        return isVisible(this.root);
+    }
+
+    hasPointer() {
+        return this.root.matches(':hover');
+    }
+
+    hidePreview() {
+        if (this.locked) return;
+        clearTimeout(this.showTimer);
+        clearTimeout(this.hideTimer);
+        if (isVisible(this.root)) this.close();
+    }
+
+    setLocked(locked) {
+        this.locked = locked;
+        setPinned(this.root, locked);
+    }
+
+    open(sigla, popup, word) {
+        if (this.locked) return;
+        clearTimeout(this.showTimer);
+        clearTimeout(this.hideTimer);
+        this.setLocked(true);
+        this.show(sigla, popup, word);
+    }
+
+    show(sigla, popup, word) {
+        this.popup = popup;
+        this.anchor = popup.getBoundingClientRect();
+        const edition = sigla.getAttribute('edition'), key = sigla.getAttribute('facs');
+        const reading = sigla.getAttribute('scan-reading') || '';
+        const script = sigla.getAttribute('script');
+        const changed = this.textReading !== reading;
+        this.textReading = reading;
+        this.reading.textContent = '';
+        append(this.reading, create('em', { lang: 'en' }, sigla.getAttribute('scan-action')),
+            reading ? [' ', create('span', { class: 'PT', lang: 'pi', script }, paliIn(reading, script))] : []);
+        if (this.shownKey !== `${edition} ${key}`) this.loadPage(edition, key);
+        else if (changed && this.pageText !== null) this.renderText();
+        this.place();
+        // A gap between two words of a lemma opens the apparatus too. Mark its preceding word.
+        while (word && !word.matches('w')) word = word.previousElementSibling;
+        this.setSourceWord(word);
+        this.positionTextReading();
+    }
+
+    setSourceWord(word) {
+        if (this.sourceWord === word) return;
+        this.sourceWord?.classList.remove('scan-source-word');
+        this.sourceWord = word;
+        word?.classList.add('scan-source-word');
+    }
+
+    setExpanded(expanded) {
+        this.expanded = expanded;
+        this.expandButton.setAttribute('aria-pressed', String(expanded));
+    }
+
+    // byButton: its close button, the only way it closes when pinned
+    close(byButton) {
+        if (this.locked && !byButton) return;
+        clearTimeout(this.showTimer);
+        clearTimeout(this.hideTimer);
+        this.setLocked(false);
+        resetFrame(this.root);
+        this.setExpanded(false);
+        this.shownKey = null;
+        this.textRequest = null;
+        hide(this.root);
+        this.setSourceWord(null);
+        this.viewer.clear();
+    }
+
+    loadPage(edition, key) {
+        this.shownKey = `${edition} ${key}`;
+        const scan = scanOf(key);
+        this.textUrl = scan?.text;
+        this.scanUrl = scan?.url;
+        this.textRequest = null;
+        this.pageText = null;
+        this.readingMark = null;
+        this.textNeedsPosition = false;
+        this.textPane.textContent = '';
+        this.textPane.scrollTop = 0;
+        const textOnly = !!scan?.text && !scan.url;
+        const name = t(`apparatus.witness.${edition.toLowerCase()}`);
+        this.reference.textContent = scan ? `${name} · ${scan.ref}` : name;
+        this.citation.textContent = scan?.citation || '';
+        this.scanNotice = scan?.url ? SCAN_NOTICES[edition] : null;
+        this.textNotice = scan?.text ? TEXT_NOTICES[edition] || this.scanNotice : null;
+        toggle(this.modes, !scan || !!(scan.url && scan.text) || (textOnly && edition === 'Ms'));
+        toggle(this.scanButton, !textOnly);
+        this.setMode(textOnly ? 'text' : 'scan');
+        const missing = () => create('div', { class: 'es-message' }, t('edition-scan.missing'));
+        if (!scan) {
+            this.viewer.clear();
+            this.view.appendChild(missing());
+        } else if (scan.url) {
+            this.viewer.load(scan.url, `${name} ${scan.ref}`, {
+                loading: create('div', { class: 'es-message' }, t('dpd.loading')),
+                failure: missing()
+            });
+        } else {
+            this.viewer.clear();
+        }
+    }
+
+    setMode(mode) {
+        const text = mode === 'text';
+        this.textButton.setAttribute('aria-pressed', String(text));
+        this.scanButton.setAttribute('aria-pressed', String(!text));
+        toggle(this.textPane, text);
+        toggle(this.scanPane, !text);
+        const notice = text ? this.textNotice : this.scanNotice;
+        this.credit.textContent = notice?.key ? t(notice.key, notice.params) : '';
+        if (notice?.href) {
+            append(this.credit, notice.key ? ' ' : '', create('a', { href: notice.href, target: '_blank', rel: 'noopener' },
+                notice.label || t('edition-scan.distribution-notice')));
+        }
+        const available = text ? this.textUrl : this.scanUrl;
+        if (available) append(this.credit, notice ? ' · ' : '', rightsLink());
+        toggle(this.credit, !!(notice || available));
+        toggle(this.foot, !!(this.citation.textContent || notice || available));
+        if (text) {
+            this.loadText();
+            this.positionTextReading();
+        } else this.viewer.resize();
+    }
+
+    loadText() {
+        if (this.textRequest) return;
+        const message = key => { this.textPane.textContent = t(key); };
+        if (!this.textUrl) {
+            message('edition-scan.text-missing');
+            return;
+        }
+        message('dpd.loading');
+        const request = this.textRequest = getText(this.textUrl);
+        request.then(text => {
+            if (this.textRequest !== request) return;
+            this.pageText = text;
+            this.renderText();
+            this.positionTextReading();
+        }, () => {
+            if (this.textRequest !== request) return;
+            this.textRequest = null;
+            message('edition-scan.text-missing');
+        });
+    }
+
+    renderText() {
+        const text = this.pageText;
+        const content = create('div', { lang: 'pi-Latn' });
+        let end = 0;
+        this.readingMark = null;
+        for (const [start, stop] of editionReadingSpans(text, this.textReading)) {
+            const mark = create('mark', { class: 'es-reading-match' }, text.slice(start, stop));
+            append(content, text.slice(end, start), mark);
+            if (!this.readingMark) this.readingMark = mark;
+            end = stop;
+        }
+        append(content, text.slice(end));
+        this.textPane.textContent = '';
+        this.textPane.appendChild(content);
+        this.textNeedsPosition = true;
+    }
+
+    positionTextReading() {
+        if (!this.textNeedsPosition || !isVisible(this.textPane)) return;
+        this.textNeedsPosition = false;
+        this.textPane.scrollTop = 0;
+        if (this.readingMark) {
+            const pane = this.textPane.getBoundingClientRect();
+            const top = this.readingMark.getBoundingClientRect().top - pane.top;
+            this.textPane.scrollTop = top - this.textPane.clientHeight / 3;
+        }
+    }
+
+    // the frame, the same for every page and message: FRAME, smaller in proportion when the
+    // window is (expanded: the whole window); beside the apparatus popup, right or left where there
+    // is more room, level with its top as far as the window allows. The window is its free part,
+    // left of the dictionary panel. The frame shrinks to the room beside the popup, down to half
+    // its size, so as not to cover it; below that it covers part of it.
+    place() {
+        const width = visibleRight(), bottom = visibleBottom();
+        this.root.style.maxWidth = `${Math.max(0, width - 2 * MARGIN)}px`;
+        this.root.style.maxHeight = `${Math.max(0, bottom - 2 * MARGIN)}px`;
+        // moved or resized by the reader: it stays where and as large as they left it
+        if (frameKept(this.root)) {
+            show(this.root);
+            const rect = this.root.getBoundingClientRect();
+            if (rect.right > width - MARGIN) this.root.style.left = `${Math.max(MARGIN, width - rect.width - MARGIN)}px`;
+            if (rect.bottom > bottom - MARGIN) this.root.style.top = `${Math.max(MARGIN, bottom - rect.height - MARGIN)}px`;
+            this.viewer.resize();
+            return;
+        }
+        const maxW = width - 2 * MARGIN, maxH = bottom - 2 * MARGIN;
+        const p = this.anchor;
+        const right = width - p.right - MARGIN, left = p.left - MARGIN;
+        const beside = Math.max(MIN_SCALE, (Math.max(right, left) - MARGIN) / FRAME.width);
+        const scale = Math.min(1, maxW / FRAME.width, maxH / FRAME.height, beside);
+        const w = this.expanded ? maxW : Math.round(FRAME.width * scale);
+        this.root.style.width = `${w}px`;
+        this.root.style.height = `${this.expanded ? maxH : Math.round(FRAME.height * scale)}px`;
+        show(this.root);
+        const h = this.root.offsetHeight;
+        let x = right >= left ? p.right + MARGIN : p.left - MARGIN - w;
+        x = Math.min(Math.max(MARGIN, x), width - w - MARGIN);
+        const top = Math.max(MARGIN, Math.min(p.top, bottom - h - MARGIN));
+        this.root.style.left = `${x}px`;
+        this.root.style.top = `${top}px`;
+        this.viewer.resize();
+    }
+}
+
+export const editionScan = new EditionScan();
+export const scannedEditions = ['Ee', 'Ce', 'Se', 'Ke'];

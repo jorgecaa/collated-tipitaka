@@ -1,0 +1,776 @@
+"use strict";
+
+import { PT, PT_REFRESH, appSettings } from './settings.js';
+import { t, UT } from './i18n.js';
+import { FileDisplay } from './file-display.js';
+import { Util, vManager } from './util.js';
+import { qs, qsa, create, append, empty, remove, insertBefore, insertAfter, on, isVisible, hide, show, toggle, offset } from './dom.js';
+import { scanPanel } from './scan-panel.js';
+import { dpdPanel } from './dpd-panel.js';
+import { keepReading } from './reading-anchor.js';
+import { escapeLayer, LAYER } from './layers.js';
+import { fitPanels } from './reading-width.js';
+
+export class PitakaTabs {
+    constructor(elem, tree) {
+        this.root = elem;
+        this.appTree = tree;
+        this.tabs = new Map(); // arry of head and content, in the order of the row
+        this.files = new Map();
+        this.views = new Map(); // what each tab shows: {fileId, title, highlight}, to keep and reopen it
+        this.relatedPositions = new Map();
+        this.closed = []; // the views of the last closed tabs, the latest at the end
+        this.previewTabId = ''; // the tab that shows the search results, reused by the next one (openPreview)
+        this.special = new Map(); // tabs that show no text, by id: their kind ('search': the hits, showSpecial)
+        this.activeTabId = ''; // keep track of active tab
+        this.heads = qs('div.tab-heads', this.root);
+        this.contents = qs('div.tab-contents', this.root);
+        this.commentaryButton = qs('#commentary-toggle');
+        this.leftCommentary = hide(create('section', { class: 'related-panel related-primary' }));
+        this.leftCommentaryTitle = create('div', { class: 'related-title' });
+        const backToText = create('button', { type: 'button', class: 'button related-back-to-text' }, t('text.back-to-text'));
+        append(this.leftCommentary, create('div', { class: 'related-head' }, this.leftCommentaryTitle, backToText));
+        append(this.contents, this.leftCommentary);
+        backToText.addEventListener('click', e => {
+            this.backToText();
+            if (!e.detail) this.subcommentaryButton.focus();
+        });
+        this.relatedPanel = hide(create('section', { class: 'related-panel', id: 'related-panel' }));
+        append(this.contents, this.relatedPanel);
+        const relatedHead = create('div', { class: 'related-head' });
+        append(this.relatedPanel, relatedHead);
+        this.relatedTitle = create('div', { class: 'related-title' });
+        this.subcommentaryButton = hide(create('button', {
+            type: 'button', class: 'button related-subcommentary'
+        }, t('text.go-subcommentary')));
+        append(relatedHead, this.relatedTitle, this.subcommentaryButton);
+        this.subcommentaryButton.addEventListener('click', e => {
+            this.related?.display?.collection.openRelatedText('t', Util.wantsNewTab(e));
+            if (!e.detail && this.related?.leftCommentary) backToText.focus();
+        });
+        const relatedClose = create('button', {
+            type: 'button', class: 'button related-close', title: t('tab.close'), 'aria-label': t('tab.close')
+        }, create('i', { class: 'icon icon-x', 'aria-hidden': 'true' }));
+        append(relatedHead, relatedClose);
+        relatedClose.addEventListener('click', () => { this.closeRelated(); this.save(); });
+        // one row of tabs: they narrow down to a minimum width, then the row scrolls sideways
+        this.strip = create('div', { class: 'tab-strip', role: 'tablist', 'aria-label': t('tab.list-open') });
+        append(this.heads, this.strip);
+        const actions = create('div', { class: 'tab-actions' });
+        append(this.heads, actions);
+        // at the end of the row: the open tabs, and the recently closed ones to reopen
+        this.listButton = create('button', { type: 'button', class: 'tab-list-button', title: t('tab.list'), 'aria-label': t('tab.list'),
+            'aria-expanded': 'false', 'aria-controls': 'tab-list' },
+            create('span', { class: 'tab-count' }), create('i', { class: 'icon icon-chevron-down', 'aria-hidden': 'true' }));
+        append(actions, this.listButton);
+        this.tabList = hide(create('div', { class: 'tab-list', id: 'tab-list', role: 'menu', 'aria-label': t('tab.list') }));
+        append(actions, this.tabList);
+        this.tabMenu = hide(create('div', { class: 'tab-menu', role: 'menu' })); // right click on a tab
+        append(this.heads, this.tabMenu);
+        this.setTCView(appSettings.get('tabViewFormat')); // default view
+        this.registerEvents();
+    }
+    registerEvents() {
+        this.commentaryButton.addEventListener('click', e =>
+            this.files.get(this.activeTabId)?.collection.openRelatedText('a', Util.wantsNewTab(e)));
+        on(this.heads, 'click', '.tab-list-button', () => this.toggleTabList());
+        on(this.heads, 'click', '.tab-list-item', (e, item) => {
+            // chosen from the keyboard (Enter or Space: a click without a pointer, detail 0)
+            const keyboard = !e.detail && this.tabList.contains(document.activeElement);
+            this.hideTabList();
+            if (item.hasAttribute('tab-id')) this.showTab(item.getAttribute('tab-id'));
+            else this.reopenTab(Number(item.getAttribute('closed-ind')));
+            if (keyboard && this.tabs.has(this.activeTabId)) this.tabs.get(this.activeTabId)[0].focus();   // not lost on the page
+        });
+        on(this.heads, 'input', '.tab-list-filter', (e, input) => this.filterTabList(input.value));
+        on(this.heads, 'keydown', '.tab-list-filter', e => {
+            if (e.key == 'Enter') {
+                const item = childrenOf(this.tabList, '.tab-list-item').find(isVisible);
+                if (item) item.click();
+            }
+        });
+        document.body.addEventListener('mousedown', e => {
+            if (!e.target.closest('.tab-list, .tab-list-button')) this.hideTabList();
+            if (!e.target.closest('.tab-menu')) hide(this.tabMenu);
+        });
+        escapeLayer(LAYER.TAB_MENU, () => isVisible(this.tabList) || isVisible(this.tabMenu), () => this.closeMenus(true));
+        this.registerKeys();
+        // the mouse wheel scrolls the row of tabs sideways
+        this.strip.addEventListener('wheel', e => {
+            const strip = this.strip;
+            if (strip.scrollWidth <= strip.clientWidth || !e.deltaY) return;
+            strip.scrollLeft += e.deltaMode == 1 ? e.deltaY * 20 : e.deltaY; // lines or pixels
+            e.preventDefault();
+        });
+        window.addEventListener('resize', () => this.keepActiveInSight());
+
+        // the reading position of every tab is kept when the page is left (reload, language change)
+        window.addEventListener('pagehide', () => this.save());
+        document.addEventListener('visibilitychange', () => document.hidden && this.save());
+        on(this.heads, 'click', '.tab-head', (e, head) => {
+            if (e.target.closest('.close-icon, .keep-icon')) return; // handled below, as the inner element first
+            this.showTab(head.getAttribute('tab-id'));
+        });
+        // a double click keeps the preview tab: the next search result opens in another one
+        on(this.heads, 'dblclick', '.tab-head', (e, head) => this.keepPreview(head.getAttribute('tab-id')));
+        on(this.heads, 'click', '.keep-icon', (e, icon) => {
+            this.keepPreview(icon.parentElement.getAttribute('tab-id'));
+            e.stopPropagation();
+        });
+        on(this.heads, 'click', '.close-icon', (e, icon) => {
+            this.removeTab(icon.parentElement.getAttribute('tab-id'));
+            e.stopPropagation();
+        });
+        // the middle button closes a tab, as in the browsers (mousedown: no autoscroll)
+        on(this.heads, 'mousedown', '.tab-head', e => e.button == 1 && e.preventDefault());
+        on(this.heads, 'auxclick', '.tab-head', (e, head) => e.button == 1 && this.removeTab(head.getAttribute('tab-id')));
+        on(this.heads, 'contextmenu', '.tab-head', (e, head) => {
+            e.preventDefault();
+            this.openTabMenu(head.getAttribute('tab-id'), e.pageX, e.pageY);
+        });
+        on(this.heads, 'click', '.tab-menu-item:not(.disabled)', (e, item) => {
+            const tabId = this.tabMenu.getAttribute('tab-id'), keyboard = this.tabMenu.contains(document.activeElement);
+            hide(this.tabMenu);
+            this.closeTabs(tabId, item.getAttribute('action'));
+            if (keyboard && this.tabs.has(this.activeTabId)) this.tabs.get(this.activeTabId)[0].focus();   // not lost on the page
+        });
+        // a tab is dragged to another place in the row
+        on(this.heads, 'dragstart', '.tab-head', (e, head) => {
+            this.draggedId = head.getAttribute('tab-id');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text', ''); // without data, Firefox does not drag
+        });
+        on(this.heads, 'dragover', '.tab-head', (e, head) => {
+            if (!this.draggedId) return;
+            e.preventDefault();
+            const after = PitakaTabs.isAfterMiddle(head, e);
+            this.clearDropMarks();
+            if (head.getAttribute('tab-id') != this.draggedId) head.classList.add(after ? 'drop-after' : 'drop-before');
+        });
+        on(this.heads, 'drop', '.tab-head', (e, head) => {
+            e.preventDefault();
+            if (this.draggedId) this.moveTab(this.draggedId, head.getAttribute('tab-id'), PitakaTabs.isAfterMiddle(head, e));
+        });
+        on(this.heads, 'dragend', '.tab-head', () => {
+            this.draggedId = '';
+            this.clearDropMarks();
+        });
+    }
+    clearDropMarks() {
+        childrenOf(this.strip, '.tab-head').forEach(head => head.classList.remove('drop-before', 'drop-after'));
+    }
+    showTab(tabId) {
+        if (!this.tabs.has(tabId)) return false;
+        if (this.related && this.related.owner != tabId) this.closeRelated();
+        this.tabs.forEach(tab => tab.forEach(elem => elem.classList.remove('active')));
+        this.tabs.get(tabId).forEach(elem => elem.classList.add('active'));
+        this.tabs.forEach(([head], id) => {   // the active tab is the one Tab reaches (WAI-ARIA Tabs)
+            head.setAttribute('aria-selected', String(id == tabId));
+            head.setAttribute('tabindex', id == tabId ? '0' : '-1');
+        });
+        this.activeTabId = tabId;
+        this.updateCommentaryButton();
+        // the tree follows the active tab (when the last visit's tabs are reopened, only the one left active)
+        if (!this.restoring) this.markInTree(tabId);
+        this.keepActiveInSight();
+        if (this.files.has(tabId)) {
+            this.files.get(tabId).applyPendingLine(); // a restored tab is placed once it is visible
+            scanPanel.onTextScroll(this.related?.leftCommentary?.display || this.files.get(tabId));
+        }
+        this.save();
+        return true;
+        //document.title = title;
+    }
+    // the text of a tab marked in the tree: its file, and the section it shows if it shows one
+    markInTree(tabId) {
+        if (this.special.has(tabId)) return; // the tree keeps the text marked before
+        const view = this.views.get(tabId);
+        this.appTree.markCurrent(view?.fileId, view?.highlight?.section || 0);
+    }
+    updateCommentaryButton() {
+        const active = this.files.get(this.activeTabId);
+        const commentary = active?.loaded && active.collection.relatedText('a');
+        const pressed = !!commentary && this.related?.fileId === commentary[2];
+        this.commentaryButton.disabled = !commentary;
+        this.commentaryButton.classList.toggle('active', pressed);
+        this.commentaryButton.setAttribute('aria-pressed', String(pressed));
+    }
+    async openRelated(source, fileId, title, collection, findPart) {
+        const owner = source === this.related?.display ? this.related.owner : source.root.getAttribute('tab-id');
+        if (!this.tabs.has(owner)) return;
+        if (owner != this.activeTabId) this.showTab(owner);
+        const key = JSON.stringify([this.views.get(owner).fileId, fileId]);
+        if (this.related?.key === key) {
+            this.closeRelated();
+            this.save();
+            return;
+        }
+
+        if (this.related?.leftCommentary) {
+            const returning = this.related.leftCommentary.key === key;
+            this.backToText();
+            if (returning) return;
+        }
+        const previous = this.relatedPositions.get(key);
+        // Find the matching paragraph while the source is still visible at its current position.
+        const part = previous || findPart().catch(() => ({ title, highlight: {} }));
+
+        this.keepRelatedPosition();
+        const [kind] = collection.n.find(([, , id]) => id === fileId);
+        const isCommentary = kind.startsWith('a');
+        const current = this.related;
+        const leftCommentary = !isCommentary && current?.isCommentary && current.display === source ? current : null;
+        const related = this.related = { owner, key, fileId, isCommentary, leftCommentary };
+        const main = this.files.get(owner);
+        this.updateCommentaryButton();
+        hide(this.subcommentaryButton);
+        this.renderRelatedTitle(this.relatedTitle, related, title);
+        keepReading(() => {
+            if (!current) dpdPanel.foldForParallelReading(this.contents.clientHeight);
+            if (leftCommentary) {
+                // Remember the mūla even if the panes are resized while it is hidden.
+                const { line, offset } = main.readingPosition();
+                main.pendingLine = main.readLine = line;
+                main.pendingOffset = main.readOffset = offset;
+                this.renderRelatedTitle(this.leftCommentaryTitle, leftCommentary, leftCommentary.title);
+                this.moveCommentary(leftCommentary.display, this.leftCommentary);
+                show(this.leftCommentary);
+                this.contents.classList.add('with-subcommentary');
+            } else {
+                remove(current?.display?.root);
+            }
+            this.contents.classList.add('with-related');
+            show(this.relatedPanel);
+            fitPanels(true, true);
+        }, [main.root]);
+        leftCommentary?.display.applyPendingLine();
+
+        const { title: readingTitle, highlight, text, line, offset } = await part;
+        if (this.related !== related) return;
+        related.title = readingTitle;
+        this.renderRelatedTitle(this.relatedTitle, related, readingTitle);
+        const body = create('div', { class: 'tab-content active' });
+        append(this.relatedPanel, body);
+        const display = related.display = new FileDisplay(body, this, fileId, collection, highlight);
+        display.pendingLine = display.readLine = line || 0;
+        display.pendingOffset = display.readOffset = offset || 0;
+        await display.load({ text, settleBeforePositioning: true });
+        if (this.related === related) {
+            toggle(this.subcommentaryButton, !!(display.loaded && isCommentary && display.collection.relatedText('t')));
+            this.save();
+        }
+    }
+    renderRelatedTitle(element, related, title) {
+        const label = related.isCommentary ? 'tree.commentary' : 'tree.subcommentary';
+        append(empty(element), UT(label), ' - ', PT(tabTitle(title)));
+    }
+    keepRelatedPosition() {
+        for (const related of [this.related, this.related?.leftCommentary]) {
+            const display = related?.display;
+            if (display?.loaded) {
+                this.relatedPositions.set(related.key, {
+                    title: related.title, highlight: display.highlight, ...display.readingPosition()
+                });
+            }
+        }
+    }
+    moveCommentary(display, pane) {
+        const { line, offset } = display.readingPosition();
+        display.pendingLine = line;
+        display.pendingOffset = offset;
+        append(pane, display.root);
+    }
+    backToText() {
+        const split = this.related;
+        const commentary = split?.leftCommentary;
+        if (!commentary) return;
+        this.keepRelatedPosition();
+        remove(split.display?.root);
+        this.moveCommentary(commentary.display, this.relatedPanel);
+        this.related = commentary;
+        this.revealMainText();
+        this.renderRelatedTitle(this.relatedTitle, commentary, commentary.title);
+        show(this.subcommentaryButton);
+        fitPanels();
+        commentary.display.applyPendingLine();
+        this.files.get(commentary.owner)?.applyPendingLine();
+        this.updateCommentaryButton();
+        scanPanel.onTextScroll(commentary.display);
+        this.save();
+    }
+    revealMainText() {
+        hide(this.leftCommentary);
+        this.contents.classList.remove('with-subcommentary');
+    }
+    closeRelated() {
+        this.keepRelatedPosition();
+        remove(this.related?.display?.root);
+        remove(this.related?.leftCommentary?.display.root);
+        this.related = null;
+        this.updateCommentaryButton();
+        keepReading(() => {
+            this.revealMainText();
+            hide(this.relatedPanel);
+            this.contents.classList.remove('with-related');
+            dpdPanel.restoreAfterParallelReading();
+            fitPanels();
+        });
+        const active = this.files.get(this.activeTabId);
+        if (active) {
+            active.applyPendingLine();
+            scanPanel.onTextScroll(active);
+        }
+    }
+    removeTab(tabId) {
+        // the last text stays; a tab of the search results can always be closed (it is not reopened)
+        const special = this.special.has(tabId);
+        if (!this.tabs.has(tabId) || (this.tabs.size <= 1 && !special)) return false;
+        if (!special) {
+            this.closed.push(this.viewToKeep(tabId));
+            if (this.closed.length > maxClosed) this.closed.shift();
+        }
+        // closing the active tab activates its right neighbour, or the left one when it was the last
+        const ids = [...this.tabs.keys()], i = ids.indexOf(tabId);
+        const neighbour = ids[i + 1] || ids[i - 1];
+        this.discardTab(tabId);
+        if (this.activeTabId == tabId) { // if deleting the active tab
+            if (neighbour) this.showTab(neighbour);
+            else this.activeTabId = '';
+        }
+        this.updateTabCount();
+        this.save();
+    }
+    // takes a tab out of the row, without keeping it among the closed ones
+    discardTab(tabId) {
+        this.tabs.get(tabId).forEach(elem => remove(elem));
+        this.tabs.delete(tabId);
+        this.files.delete(tabId);
+        this.views.delete(tabId);
+        this.special.delete(tabId);
+    }
+    // from the menu of a tab: 'close' it, close the 'others' or those to its 'right'
+    closeTabs(tabId, action) {
+        const ids = [...this.tabs.keys()], i = ids.indexOf(tabId);
+        if (action == 'close') return this.removeTab(tabId);
+        if (action == 'keep') return this.keepPreview(tabId);
+        const toClose = action == 'others' ? ids.filter(id => id != tabId) : ids.slice(i + 1);
+        if (toClose.includes(this.activeTabId)) this.showTab(tabId);
+        toClose.forEach(id => this.removeTab(id));
+    }
+    hideTabList() {
+        hide(this.tabList);
+        this.listButton.setAttribute('aria-expanded', 'false');
+    }
+    // the list and the tab menu closed; focus: the focus, if it was in them, back to what opened them
+    closeMenus(focus = false) {
+        const inList = this.tabList.contains(document.activeElement), inMenu = this.tabMenu.contains(document.activeElement);
+        const tabId = this.tabMenu.getAttribute('tab-id');
+        this.hideTabList();
+        hide(this.tabMenu);
+        if (focus && inList) this.listButton.focus();
+        if (focus && inMenu && this.tabs.has(tabId)) this.tabs.get(tabId)[0].focus();
+    }
+    // The keyboard (WAI-ARIA Authoring Practices, Tabs and Menu): in the row of tabs, Left and Right
+    // go to the previous and next tab and show it, Home and End to the first and last, Delete closes
+    // the tab, Shift+F10 or the context menu key opens its menu; in the list of tabs and the tab menu,
+    // Up and Down move, Enter and Space choose, Escape closes (layers.js) and Tab leaves
+    registerKeys() {
+        this.strip.addEventListener('keydown', e => {
+            const head = e.target.closest && e.target.closest('.tab-head');
+            if (!head || e.altKey || e.ctrlKey || e.metaKey) return;
+            const heads = childrenOf(this.strip, '.tab-head'), i = heads.indexOf(head);
+            const go = to => { const next = heads[(to + heads.length) % heads.length]; this.showTab(next.getAttribute('tab-id')); next.focus(); };
+            if (e.key == 'ArrowRight') go(i + 1);
+            else if (e.key == 'ArrowLeft') go(i - 1);
+            else if (e.key == 'Home') go(0);
+            else if (e.key == 'End') go(heads.length - 1);
+            else if (e.key == 'Delete') {
+                this.removeTab(head.getAttribute('tab-id'));
+                const active = this.tabs.get(this.activeTabId);
+                if (active) active[0].focus();
+            } else if (e.key == 'ContextMenu' || (e.key == 'F10' && e.shiftKey)) {
+                const box = head.getBoundingClientRect();
+                this.openTabMenu(head.getAttribute('tab-id'), box.left + window.pageXOffset, box.bottom + window.pageYOffset);
+            } else return;
+            e.preventDefault();
+        });
+        [this.tabList, this.tabMenu].forEach(menu => menu.addEventListener('keydown', e => {
+            const items = childrenOf(menu, '.tab-list-item, .tab-menu-item').filter(el => isVisible(el) && !el.classList.contains('disabled'));
+            const i = items.indexOf(document.activeElement);
+            const go = to => items.length && items[(to + items.length) % items.length].focus();
+            if (e.key == 'ArrowDown') go(i + 1);
+            else if (e.key == 'ArrowUp') go(i < 0 ? items.length - 1 : i - 1);
+            else if (e.key == 'Home') go(0);
+            else if (e.key == 'End') go(items.length - 1);
+            else if ((e.key == 'Enter' || e.key == ' ') && i >= 0) items[i].click();
+            else if (e.key == 'Tab') { this.closeMenus(); return; }
+            else return;
+            e.preventDefault();
+        }));
+    }
+    openTabMenu(tabId, pageX, pageY) {
+        const ids = [...this.tabs.keys()], last = ids.indexOf(tabId) == ids.length - 1;
+        const item = (action, key, disabled) => {
+            const el = UT(key);
+            el.classList.add('tab-menu-item');
+            el.classList.toggle('disabled', !!disabled);
+            el.setAttribute('action', action);
+            el.setAttribute('role', 'menuitem');
+            el.setAttribute('tabindex', '-1');
+            if (disabled) el.setAttribute('aria-disabled', 'true');
+            return el;
+        };
+        empty(this.tabMenu).setAttribute('tab-id', tabId);
+        if (tabId == this.previewTabId) append(this.tabMenu, item('keep', 'tab.keep'));
+        append(this.tabMenu,
+            item('close', 'tab.close', ids.length <= 1),
+            item('others', 'tab.close-others', ids.length <= 1),
+            item('right', 'tab.close-right', last));
+        // at the mouse, inside the window
+        const headsOffset = offset(this.heads);
+        this.hideTabList();
+        this.tabMenu.style.left = '0px';
+        this.tabMenu.style.top = '0px';
+        show(this.tabMenu);
+        const left = Math.min(pageX, document.documentElement.clientWidth - this.tabMenu.getBoundingClientRect().width - 4) - headsOffset.left;
+        this.tabMenu.style.left = `${Math.max(0, left)}px`;
+        this.tabMenu.style.top = `${pageY - headsOffset.top}px`;
+        const first = childrenOf(this.tabMenu, '.tab-menu-item:not(.disabled)')[0];
+        if (first) first.focus();
+    }
+    static isAfterMiddle(head, e) {
+        const box = head.getBoundingClientRect();
+        return e.clientX > box.left + box.width / 2;
+    }
+    // a dragged tab is put before or after another one; its text moves with it (in columns, its column)
+    moveTab(tabId, targetId, after) {
+        if (tabId == targetId || !this.tabs.has(tabId) || !this.tabs.has(targetId)) return;
+        const [head, content] = this.tabs.get(tabId), [targetHead, targetContent] = this.tabs.get(targetId);
+        if (after) { insertAfter(head, targetHead); insertAfter(content, targetContent); }
+        else { insertBefore(head, targetHead); insertBefore(content, targetContent); }
+        this.followRowOrder();
+        this.save();
+    }
+    // the maps follow the order of the tabs in the row, which is the order kept and used to choose a neighbour
+    followRowOrder() {
+        const ids = childrenOf(this.strip, '.tab-head').map(head => head.getAttribute('tab-id'));
+        [this.tabs, this.files, this.views].forEach(map => {
+            const entries = ids.filter(id => map.has(id)).map(id => [id, map.get(id)]);
+            map.clear();
+            entries.forEach(([id, value]) => map.set(id, value));
+        });
+    }
+    // the active tab is always in sight in the row
+    keepActiveInSight() {
+        if (this.tabs.has(this.activeTabId)) this.scrollToHead(this.tabs.get(this.activeTabId)[0]);
+    }
+    scrollToHead(head) {
+        const strip = this.strip;
+        if (head.offsetLeft < strip.scrollLeft) strip.scrollLeft = head.offsetLeft;
+        else if (head.offsetLeft + head.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+            strip.scrollLeft = head.offsetLeft + head.offsetWidth - strip.clientWidth;
+        }
+    }
+    // every open tab with its whole title, the active one marked; then the closed ones, the latest first
+    toggleTabList() {
+        if (isVisible(this.tabList)) return this.hideTabList();
+        hide(this.tabMenu);
+        empty(this.tabList);
+        // with many tabs, a box to find one by its title
+        const filter = this.tabs.size > filterFrom ?
+            create('input', { class: 'tab-list-filter', type: 'text', placeholder: t('tab.filter') }) : null;
+        if (filter) append(this.tabList, filter);
+        const heading = key => {
+            const el = UT(key);
+            el.classList.add('tab-list-heading');
+            return el;
+        };
+        append(this.tabList, heading('tab.list-open'));
+        this.tabs.forEach(([head], tabId) => {
+            append(this.tabList, create('div', { class: tabId == this.activeTabId ? 'tab-list-item active' : 'tab-list-item', 'tab-id': tabId,
+                role: 'menuitem', tabindex: '-1' },
+                childrenOf(head, '.coll-icon, .tab-icon').map(icon => icon.cloneNode(true)),
+                qsa('.head-label > .PT, .head-label > .tab-label', head).map(label => label.cloneNode(true))));
+        });
+        if (this.closed.length) append(this.tabList, heading('tab.list-closed'));
+        for (let i = this.closed.length - 1; i >= 0; i--) {
+            const view = this.closed[i];
+            append(this.tabList, create('div', { class: 'tab-list-item', 'closed-ind': i, role: 'menuitem', tabindex: '-1' },
+                PitakaTabs.getCollIcon(view.fileId, this.appTree.getCollection(view.fileId)), PT(tabTitle(view.title))));
+        }
+        show(this.tabList);
+        this.listButton.setAttribute('aria-expanded', 'true');
+        if (filter) filter.focus();
+        else (childrenOf(this.tabList, '.tab-list-item.active')[0] || childrenOf(this.tabList, '.tab-list-item')[0]).focus();
+    }
+    // the titles are compared without diacritics or case, in the script they are shown in
+    filterTabList(text) {
+        const query = foldText(text);
+        childrenOf(this.tabList, '.tab-list-item').forEach(item => {
+            const label = childrenOf(item, '.PT, .tab-label').map(el => el.textContent).join('');
+            toggle(item, foldText(label).includes(query));
+        });
+    }
+    reopenTab(ind) {
+        const view = this.closed.splice(ind, 1)[0];
+        if (view) this.openView(view);
+    }
+    // opens a kept view in a tab of its own: a closed tab, or a tab of the last visit;
+    // restore keeps the active tab in Single
+    openView(view, restore = false) {
+        const coll = this.appTree.getCollection(view.fileId);
+        if (coll) this.newTab(view.fileId, view.title, coll, view.highlight,
+            { line: view.line, restore, inNewTab: true });
+    }
+    // options: line - the line to be read at, once the tab is shown; restore - do not replace in Single;
+    // inNewTab - in tabs, open it in a tab of its own (Ctrl or middle click) instead of the tab being read
+    newTab(fileId, title, collection, highlight = {}, options = {}) {
+        vManager.showPane('text');
+        // the same text opened from the same place: go to its tab instead of opening it twice
+        const key = viewKey(fileId, highlight);
+        const same = [...this.views].find(([_1, view]) => viewKey(view.fileId, view.highlight) == key);
+        if (same) return this.showTab(same[0]);
+        // tabs: a plain click opens the text in the tab that already shows that file, else in the tab
+        // being read; not in the tab of the search results, beside which it opens a tab of its own
+        if (this.curTCView == 'tabbed' && !options.inNewTab && this.tabs.size) {
+            const sameFile = [...this.views].find(([_1, view]) => view.fileId == fileId);
+            const target = sameFile ? sameFile[0] : this.activeTabId;
+            if (!this.special.has(target)) return this.navigateTab(target, { fileId, title, highlight });
+        }
+        // Single: the new text takes the place of the one being read, which can be reopened
+        const replaced = this.curTCView == 'disabled' && !options.restore && !this.special.has(this.activeTabId) ? this.activeTabId : '';
+        this.createTab(fileId, title, collection, highlight, options.line);
+        if (replaced) this.removeTab(replaced);
+        this.updateTabCount();
+        return true;
+    }
+    // A search result (search-client.js) is shown in the preview tab, which the next result reuses, so
+    // that the text being read stays in its own tab; Single view becomes tabbed for it. The preview
+    // tab is made the first time after the active one. own (Ctrl or middle click): in a tab of its own;
+    // line: the line of the hit, shown once the text is loaded
+    openPreview(fileId, title, collection, highlight, own = false, line = 0) {
+        vManager.showPane('text');
+        if (this.curTCView == 'disabled') this.useTabs();
+        const key = viewKey(fileId, highlight);
+        const same = [...this.views].find(([_1, view]) => viewKey(view.fileId, view.highlight) == key);
+        if (same) { // the hit is open already: its tab, back at the hit
+            this.showTab(same[0]);
+            const display = this.files.get(same[0]);
+            if (line && display) {
+                display.pendingLine = line;
+                display.applyPendingLine();
+            }
+            return true;
+        }
+        let tabId;
+        if (own) {
+            tabId = this.createTab(fileId, title, collection, highlight, line);
+        } else if (this.tabs.has(this.previewTabId)) {
+            this.navigateTab(this.previewTabId, { fileId, title, highlight, line });
+            tabId = this.activeTabId;
+        } else {
+            const next = this.tabs.has(this.activeTabId) ? this.tabs.get(this.activeTabId)[0].nextElementSibling : null;
+            tabId = this.createTab(fileId, title, collection, highlight, line, next ? next.getAttribute('tab-id') : undefined);
+        }
+        if (!own) this.markPreview(tabId);
+        this.updateTabCount();
+        this.save();
+        return true;
+    }
+    // A tab that shows no text, one of each kind: 'search', the hits of the search (search-client.js),
+    // which keeps its content. The first time it is made after the active tab; Single view becomes
+    // tabbed for it. icon and label: elements for its head; title: its tooltip; activate: shown (when
+    // false, only a tab that is open already is updated). Returns whether the tab is open.
+    showSpecial(kind, icon, label, title, content, activate = true) {
+        let tabId = [...this.special].find(([_1, k]) => k == kind)?.[0];
+        if (!tabId) {
+            if (!activate) return false;
+            if (this.curTCView == 'disabled') this.useTabs();
+            tabId = getNewTabId();
+            const closeIcon = create('span', { class: 'icon close-icon icon-x icon-fw', title: t('tab.close'), 'aria-hidden': 'true' });
+            const head = create('div', { class: 'tab-head special-tab', draggable: 'true', role: 'tab', id: `tab-head-${tabId}`,
+                'aria-controls': `tab-panel-${tabId}`, 'aria-selected': 'false', tabindex: '-1' },
+                icon, create('span', { class: 'head-label' }), closeIcon);
+            const body = create('div', { class: `tab-content special-tab-content ${kind}-tab-content`, role: 'tabpanel',
+                id: `tab-panel-${tabId}`, 'aria-labelledby': `tab-head-${tabId}` });
+            const next = this.tabs.has(this.activeTabId) ? this.tabs.get(this.activeTabId)[0].nextElementSibling : null;
+            if (next) { insertBefore(head, next); insertBefore(body, this.tabs.get(next.getAttribute('tab-id'))[1]); }
+            else { append(this.strip, head); append(this.contents, body); }
+            [head, body].forEach(el => {
+                el.setAttribute('view', this.curTCView);
+                el.setAttribute('tab-id', tabId);
+            });
+            this.tabs.set(tabId, [head, body]);
+            this.special.set(tabId, kind);
+            this.followRowOrder();
+            this.updateTabCount();
+        }
+        const [head, body] = this.tabs.get(tabId);
+        const headLabel = qs('.head-label', head);
+        append(empty(headLabel), label);
+        headLabel.setAttribute('title', title);
+        if (content.parentElement !== body) append(body, content);
+        if (activate) {
+            vManager.showPane('text');
+            this.showTab(tabId);
+        }
+        return true;
+    }
+    // the view becomes tabbed, as if chosen in the menu
+    useTabs() {
+        appSettings.set('tabViewFormat', 'tabbed');
+        this.setTCView('tabbed');
+        qsa('#tab-view-select .option').forEach(option => option.classList.toggle('active', option.getAttribute('value') == 'tabbed'));
+    }
+    markPreview(tabId) {
+        const head = this.tabs.get(tabId)[0];
+        head.classList.add('preview');
+        const keep = create('span', { class: 'icon keep-icon icon-pin icon-fw', role: 'button', title: t('tab.keep-title'), 'aria-label': t('tab.keep') });
+        insertBefore(keep, qs('.close-icon', head));
+        this.previewTabId = tabId;
+    }
+    // the preview tab becomes an ordinary one: the next search result opens in another tab
+    keepPreview(tabId) {
+        if (!tabId || tabId != this.previewTabId || !this.tabs.has(tabId)) return;
+        const head = this.tabs.get(tabId)[0];
+        head.classList.remove('preview');
+        remove(qs('.keep-icon', head));
+        this.previewTabId = '';
+    }
+    // a tab at the end of the row, or in the place of another one (before), made the active one
+    createTab(fileId, title, collection, highlight, line, before) {
+        const tabId = getNewTabId();
+        const ptTitle = PT(tabTitle(title));
+        const headLabel = create('span', { class: 'head-label', title: ptTitle.textContent }, ptTitle); // the whole title
+        const closeIcon = create('span', { class: 'icon close-icon icon-x icon-fw', title: t('tab.close'), 'aria-hidden': 'true' });
+        const collIcon = PitakaTabs.getCollIcon(fileId, collection);
+        const headDiv = create('div', { class: 'tab-head', draggable: 'true', role: 'tab', id: `tab-head-${tabId}`,
+            'aria-controls': `tab-panel-${tabId}`, 'aria-selected': 'false', tabindex: '-1' }, collIcon, headLabel, closeIcon);
+        const contentDiv = create('div', { class: 'tab-content', role: 'tabpanel', id: `tab-panel-${tabId}`, 'aria-labelledby': `tab-head-${tabId}` });
+        if (before) { insertBefore(headDiv, this.tabs.get(before)[0]); insertBefore(contentDiv, this.tabs.get(before)[1]); }
+        else { append(this.strip, headDiv); append(this.contents, contentDiv); }
+        [headDiv, contentDiv].forEach(el => { // set view attr for both head and contents
+            el.setAttribute('view', this.curTCView);
+            el.setAttribute('file-id', fileId);
+            el.setAttribute('tab-id', tabId);
+        });
+        const fileDisplay = new FileDisplay(contentDiv, this, fileId, collection, highlight);
+        fileDisplay.pendingLine = fileDisplay.readLine = line || 0;
+        fileDisplay.load().then(() => {
+            if (this.activeTabId === tabId) this.updateCommentaryButton();
+        });
+        this.tabs.set(tabId, [headDiv, contentDiv]);
+        this.files.set(tabId, fileDisplay);
+        this.views.set(tabId, { fileId, title, highlight });
+        if (before) this.followRowOrder();
+        this.showTab(tabId); // make this the active tab
+        return tabId;
+    }
+    // tabs: a tab shows another view in its place
+    navigateTab(tabId, view) {
+        const coll = this.appTree.getCollection(view.fileId);
+        if (!coll || !this.tabs.has(tabId)) return false;
+        this.createTab(view.fileId, view.title, coll, view.highlight, view.line, tabId);
+        this.discardTab(tabId);
+        this.save();
+        return true;
+    }
+    updateTabCount() {
+        qs('.tab-count', this.listButton).textContent = this.tabs.size > 1 ? String(this.tabs.size) : '';
+    }
+    // what a tab shows and where it is being read
+    viewToKeep(tabId) {
+        return Object.assign({ line: this.files.get(tabId).lineBeingRead() }, this.views.get(tabId));
+    }
+    // the open tabs, the active one and the closed ones are kept for the next visit
+    save() {
+        this.keepRelatedPosition();
+        const ids = [...this.tabs.keys()].filter(id => this.files.has(id)); // the texts: the search keeps its own in the address
+        const state = {
+            open: ids.map(id => this.viewToKeep(id)), active: ids.indexOf(this.activeTabId), closed: this.closed,
+            related: [...this.relatedPositions]
+        };
+        try { localStorage.setItem('tabs', JSON.stringify(state)); } catch (e) { /* kept for this visit only */ }
+    }
+    // reopens the tabs of the last visit (the tree must be loaded, to find the collection of each text)
+    restore() {
+        let state = null;
+        try { state = JSON.parse(localStorage.getItem('tabs')); } catch (e) { /* nothing kept */ }
+        if (!state) return;
+        this.relatedPositions = new Map(state.related || []);
+        this.closed = (state.closed || []).filter(view => this.appTree.getCollection(view.fileId));
+        let active = '';
+        this.restoring = true;
+        try {
+            (state.open || []).forEach((view, i) => {
+                this.openView(view, true);
+                if (i == state.active) active = this.activeTabId;
+            });
+        } finally {
+            this.restoring = false;
+        }
+        if (active) this.showTab(active);
+        else if (this.activeTabId) this.markInTree(this.activeTabId);
+    }
+    changeScript() {
+        if (this.tabs.size == 0) return;
+        const activeTabHead = this.tabs.get(this.activeTabId)[0];
+        PT_REFRESH(activeTabHead);
+        this.files.get(this.activeTabId)?.changeScript();
+    }
+    changeTextFormat() { // abbre and pageTags - cause text rerender
+        this.files.forEach(fd => fd.refresh());
+        for (const display of [this.related?.display, this.related?.leftCommentary?.display]) {
+            if (!display?.loaded) continue;
+            const { line, offset } = display.readingPosition();
+            display.pendingLine = line;
+            display.pendingOffset = offset;
+            display.refresh();
+            display.applyPendingLine();
+        }
+    }
+    reloadApparatus(files) {
+        const displays = [...this.files.values(), this.related?.display, this.related?.leftCommentary?.display];
+        displays.forEach(fd => { if (fd && files.includes(fd.fileId)) fd.reloadApparatus(); });
+    }
+    getNumTabs() {
+        return this.tabs.size;
+    }
+    static getCollIcon(fileId, collection) {
+        const cls = collection.n.find(val => val[2] == fileId)[0].charAt(0).toUpperCase();
+        return create('span', { class: `${cls} coll-icon`, title: t(collectionNames.get(cls)) }, cls);
+    }
+    setTCView(newView) {
+        this.curTCView = newView;
+        // Single shows only the active tab; the others are kept, and come back in tabs or columns
+        childrenOf(this.strip, '.tab-head').concat(childrenOf(this.contents, '.tab-content'), [this.heads, this.contents])
+            .forEach(el => el.setAttribute('view', this.curTCView));
+        fitPanels();   // columns share the room with the panels
+        this.keepActiveInSight();
+    }
+    /*getNewTabId() { // if multi view is disabled replace the active tab
+        return this.curTCView == 'disabled' ? this.activeTabId : `id-${Math.floor(Math.random() * 1000000)}`;
+    }*/
+}
+// the letter before each tab title: the collection of the text (the anuṭīkā files, 'ta', show T too);
+// the root texts (M) do not show it
+const collectionNames = new Map([
+    ['M', 'tab.collection-m'], ['A', 'tab.collection-a'], ['T', 'tab.collection-t'], ['E', 'tab.collection-e'],
+]);
+const tabTitle = title => title.replace(/^[\(\)\d+\s\-\.]+/, ''); // without the leading number
+// the children of el that match selector, as an array
+const childrenOf = (el, selector) => Array.prototype.filter.call(el.children, child => child.matches(selector));
+const maxClosed = 10; // closed tabs that can be reopened
+const filterFrom = 8; // more open tabs than this: the list has a box to find them
+const foldText = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// the same view: the same file opened at the same place (section, line, search hit)
+const viewKey = (fileId, highlight) => fileId + JSON.stringify(Object.keys(highlight).sort()
+    .filter(k => highlight[k]).map(k => [k, highlight[k]]));
+const getNewTabId = () => `id-${Math.floor(Math.random() * 1000000)}`;
+
+function printDebug(str, len) {
+    for (let i = 0; i < len; i++) {
+        const val = str.charCodeAt(i);
+        console.log(val + "   " + ("0000" + (+val).toString(16)).substr(-4));
+    }
+}

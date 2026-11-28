@@ -1,0 +1,374 @@
+"use strict";
+
+import { t, locale, uiLanguage, translateStatic, SOURCE_LANGUAGE } from './i18n.js';
+import { append, create, empty, fade, fragment, getText, hide, isVisible, on, qs, qsa, remove, setHtml, show, slide, stop } from './dom.js';
+import { escapeLayer, LAYER } from './layers.js';
+
+// The menu and the language menu open and close as disclosures (WAI-ARIA Authoring Practices,
+// Disclosure): their buttons say whether they are open (aria-expanded). shown: true, false or
+// undefined (the other state)
+export function slideMenu(menu, shown, options = {}) {
+    if (shown === undefined) shown = !isVisible(menu);
+    qsa(`[aria-controls="${menu.id}"]`).forEach(toggle => toggle.setAttribute('aria-expanded', String(shown)));
+    // closed with the focus inside: back to the button that opened it, not lost on the page
+    if (!shown && menu.contains(document.activeElement)) {
+        const toggle = qsa(`[aria-controls="${menu.id}"]`).filter(isVisible)[0];
+        if (toggle) toggle.focus();
+    }
+    slide(menu, shown, options);
+}
+
+// a menu of options grouped under group heads (the language menu); root: its element
+export class GroupedOptions {
+    constructor(root, changeCallback, flagFolder) {
+        this.root = root;
+        this.changeCallback = changeCallback;
+        this.flagFolder = flagFolder;
+    }
+    render(infoList, initialVal) {
+        this.renderOptions(infoList);
+        this.updateOptionActive(this.getOptionForValue(initialVal)); //initial set
+        this.registerEvents();
+    }
+    optionsOfGroup(group) {
+        return qsa(`.option[group="${group.getAttribute('group')}"]`, this.root);
+    }
+    registerEvents() {
+        on(this.root, 'click', '.option', (e, option) => {
+            this.updateOptionActive(option);
+            this.changeCallback(option.getAttribute('value'));
+        });
+        on(this.root, 'click', '.group', (e, group) => {
+            group.classList.toggle('open');
+            this.optionsOfGroup(group).forEach(o => o.classList.toggle('open'));
+        });
+        on(this.root, 'mouseenter', '.group', (e, group) => this.optionsOfGroup(group).forEach(o => o.classList.add('hover')));
+        on(this.root, 'mouseleave', '.group', (e, group) => this.optionsOfGroup(group).forEach(o => o.classList.remove('hover')));
+    }
+    getOptionForValue(val) {
+        return qs(`[value="${val}"]`, this.root);
+    }
+    updateOptionActive(option) {
+        qsa('.option,.group', this.root).forEach(o => o.classList.remove('active', 'open'));
+        if (!option) return;
+        option.classList.add('active');
+        const gName = option.getAttribute('group');
+        if (gName) qsa(`.group[group="${gName}"]`, this.root).forEach(g => g.classList.add('active'));
+    }
+    createGroupIfNotExist(group) {
+        const exists = Array.prototype.some.call(this.root.children,
+            c => c.classList.contains('group') && c.getAttribute('group') == group);
+        if (exists) return;
+        const groupElem = Util.createLanguageSelectOption(group, ['', group, [], {}]);
+        groupElem.classList.add('group');
+        groupElem.classList.remove('option');
+        groupElem.setAttribute('group', group);
+        this.root.appendChild(groupElem);
+    }
+    renderOptions(infoList) {
+        infoList.forEach((info, lang) => {
+            if (info[3].g) {
+                this.createGroupIfNotExist(info[3].g);
+            }
+            this.root.appendChild(Util.createLanguageSelectOption(lang, info, this.flagFolder));
+        });
+    }
+}
+// text files being downloaded, so that the reader and the tree share one request for the same file
+const textRequests = new Map();
+
+export class Util {
+    // a click that asks for a tab of its own: with Ctrl (Cmd on a Mac) or the middle button
+    static wantsNewTab(e) {
+        return !!e && (e.ctrlKey || e.metaKey || e.button == 1);
+    }
+    // the promise of the raw text of a file (Sinhala script); a request already in progress for the
+    // same file is reused
+    static fetchText(fileId) {
+        if (!textRequests.has(fileId)) {
+            const request = getText(`./text/${fileId}.txt`);
+            textRequests.set(fileId, request);
+            const done = () => textRequests.delete(fileId);
+            request.then(done, done);
+        }
+        return textRequests.get(fileId);
+    }
+    static copyText(copyText) {
+        const el = document.createElement('textarea');
+        el.value = copyText;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+    }
+    static showToast(toastMsg) {
+        const toast = setHtml(qs('#toast'), toastMsg);
+        fade(toast, true, { duration: 300 });
+        setTimeout(() => fade(toast, false), 2000);
+    }
+
+    static getParameterByName(name, defVal) {
+        name = name.replace(/[\[]/, "\\[").replace(/[\]]/, "\\]");
+        var regex = new RegExp("[\\?&]" + name + "=([^&#]*)"),
+            results = regex.exec(location.search);
+        return results === null ? defVal : decodeURIComponent(results[1].replace(/\+/g, " "));
+    }
+    static capitalizeFirstLetter(str) {
+        return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    // the element of an option of the language menu
+    static createLanguageSelectOption(lang, info, flagFolder = './images/') {
+        const span = create('span', { class: 'UT name', lang }, info[1]);
+        const flags = [].concat(info[3].f || []); // one flag, or several for a script used in several countries
+        // the menus start hidden: their flags are downloaded when shown, not at startup (Chrome 77+)
+        const img = flags.map(f => create('img', { loading: 'lazy', src: `${flagFolder}${f}` }));
+        const option = create('div', { class: 'option', value: lang }, span, img);
+        if (info[3].c) option.classList.add(info[3].c);
+        if (info[3].g) option.setAttribute('group', info[3].g);
+        return option;
+    }
+
+    // dialogId: the id of a <dialog>; elemToAppend: its new content (element, text or array of them);
+    // elemToHighlight: an element marked while the dialog is open. Returns the dialog element.
+    static showDialog(dialogId, elemToAppend = '', elemToHighlight = null) {
+        const dialog = document.getElementById(dialogId);
+        dialogPolyfill.registerDialog(dialog);
+        if (elemToAppend) append(empty(dialog), elemToAppend);
+        if (elemToHighlight) {
+            elemToHighlight.classList.add('highlighted');
+            dialog.addEventListener('close', () => elemToHighlight.classList.remove('highlighted'));
+        }
+        // Now dialog acts like a native <dialog>.
+        dialog.showModal();
+        return dialog;
+    }
+
+    static toggleFullScreen(enter) {
+        var doc = window.document;
+        var docEl = doc.documentElement;
+
+        var requestFullScreen = docEl.requestFullscreen || docEl.mozRequestFullScreen || docEl.webkitRequestFullScreen || docEl.msRequestFullscreen;
+        var cancelFullScreen = doc.exitFullscreen || doc.mozCancelFullScreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+
+        if (enter && !doc.fullscreenElement && !doc.mozFullScreenElement && !doc.webkitFullscreenElement && !doc.msFullscreenElement) {
+            requestFullScreen.call(docEl);
+        } else if (!enter) {
+            cancelFullScreen.call(doc);
+        }
+    }
+}
+
+const vmTopPaneInfo = new Map([
+    ['text', '#text-view-area'],
+    ['help', '#help-area'],
+    ['editorial', '#editorial-area'],
+]);
+const treeContainer = () => qs('.pitaka-tree-container');
+const stopPropagation = e => e.stopPropagation();
+const RIGHTS_SECTION = 'rights-and-licenses';
+const EDITORIAL_SECTION = 'editorial-policy';
+const editorialFiles = import.meta.glob('../data/editorial/*.html', { query: '?raw', import: 'default' });
+
+export function rightsLink() {
+    return create('a', { href: `./?lang=${encodeURIComponent(uiLanguage)}#${RIGHTS_SECTION}`, target: '_blank', rel: 'noopener' },
+        t('menu.rights'));
+}
+
+class ViewManager {
+    constructor() {
+        this.curPane = this.prevPane = '';
+        this.documentRequests = new Map();
+        this.registerEvents();
+        this.showPane('text'); // the settings are in the menu: the start is the text view, empty until a text is opened
+    }
+    showPane(pane) {
+        if (pane == 'back') pane = this.prevPane;
+        qsa('div.top-pane').forEach(hide);
+        show(qs(this.getPaneRoot(pane)));
+        this.prevPane = this.curPane;
+        this.curPane = pane;
+        document.documentElement.classList.toggle('editorial-open', pane === 'editorial');
+        this.hideOverlappingContainers();
+    }
+    // gets the root element for the given pane
+    getPaneRoot(pane) {
+        return vmTopPaneInfo.get(pane);
+    }
+    registerEvents() {
+        // Return from Help to the text with × or Escape; Escape closes first what is over it
+        // (layers.js): the menus, then the tree over the text, then the pane
+        qsa('.pane-close').forEach(b => b.addEventListener('click', () => this.showPane('text')));
+        escapeLayer(LAYER.PANE, () => this.curPane != 'text', () => this.showPane('text'));
+        escapeLayer(LAYER.MENU, () => qsa('#menu-list, #lang-menu').some(isVisible),
+            () => qsa('#menu-list, #lang-menu').filter(isVisible).forEach(menu => slideMenu(menu, false, { duration: 250 })));
+        escapeLayer(LAYER.TREE, () => isVisible(treeContainer()) && getComputedStyle(treeContainer()).position == 'absolute',
+            () => slide(treeContainer(), false, { dimension: 'width', duration: 250, done: () => this.updateTreeToggle() }));
+
+        // on click, so that Enter and Space open them too; a press on the button does not count as a
+        // press outside the menus (which closes them)
+        const menuToggle = qs('#menu-toggle');
+        menuToggle.addEventListener('mousedown', stopPropagation);
+        menuToggle.addEventListener('click', () => {
+            slideMenu(qs('#lang-menu'), false);
+            slideMenu(qs('#menu-list'), undefined);
+        });
+        const treeToggle = qs('#tree-toggle');
+        treeToggle.addEventListener('mousedown', stopPropagation);
+        treeToggle.addEventListener('click', () => {
+            const tree = treeContainer();
+            slide(tree, undefined, { dimension: 'width', duration: 250, done: () => this.updateTreeToggle() });
+            tree.classList.toggle('user-opened');
+        });
+        qsa('.lang-toggle').forEach(toggle => {
+            toggle.addEventListener('mousedown', stopPropagation);
+            toggle.addEventListener('click', () => {
+                slideMenu(qs('#menu-list'), false);
+                slideMenu(qs('#lang-menu'), undefined);
+            });
+        });
+        qsa('#menu-list, #lang-menu').forEach(menu => slideMenu(menu, isVisible(menu), { duration: 0 }));
+        qsa('#menu-list, #lang-menu, .pitaka-tree-container').forEach(el => el.addEventListener('mousedown', stopPropagation));
+        document.body.addEventListener('mousedown', () => this.hideOverlappingContainers());
+        window.addEventListener('resize', () => this.updateTreeToggle());
+        this.updateTreeToggle();
+        // the tree changes with the window (it is hidden or overlays), and the bar with the dictionary panel
+        if (window.ResizeObserver) {
+            const observer = new ResizeObserver(() => this.alignToolbar());
+            qsa('.pitaka-tree-container, #search-bar-div').forEach(el => observer.observe(el));
+        }
+        // clicking on the dialog (or backdrop) closes the dialog; not the report, which would lose its text
+        qsa('dialog').filter(d => d.id != 'report-dialog').forEach(dialog => dialog.addEventListener('click', e => {
+            if (e.target.tagName == 'DIALOG') {
+                e.target.close('cancelled');
+            }
+        }));
+        const options = qs('#options-dialog');
+        qs('#options-menu-item').addEventListener('click', () => {
+            this.hideOverlappingContainers();
+            options.returnValue = '';
+            Util.showDialog('options-dialog');
+        });
+        qs('.options-close', options).addEventListener('click', () => options.close());
+        options.addEventListener('close', () => {
+            if (options.returnValue !== 'help') menuToggle.focus();
+        });
+        qsa('.help-button', options).forEach(button => button.addEventListener('click', () => {
+            options.close('help');
+            this.loadHelp(button.getAttribute('sec'));
+            qs('#help-area .pane-close').focus();
+        }));
+        qsa('#help-menu-item,#about-menu-item,#rights-menu-item').forEach(item => item.addEventListener('click', () => {
+            this.loadHelp(item.getAttribute('sec'));
+            this.hideOverlappingContainers();
+        }));
+        qs('#editorial-menu-item').addEventListener('click', () => this.loadEditorial());
+        on(qs('#editorial-area'), 'click', 'a[href="#rights-and-licenses"]', e => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            this.loadHelp(RIGHTS_SECTION);
+        });
+    }
+    // hide tree, menulist and the language menu; called on every click on the page, so only what
+    // is open is animated
+    hideOverlappingContainers() {
+        qsa('#menu-list, #lang-menu').filter(isVisible).forEach(menu => slideMenu(menu, false, { duration: 250 }));
+        const tree = treeContainer();
+        if (isVisible(tree) && getComputedStyle(tree).position == 'absolute') { // hide the tree if it is overlapping
+            slide(tree, false, { dimension: 'width', duration: 250, done: () => this.updateTreeToggle() });
+        }
+    }
+    hideTree() {
+        const tree = treeContainer();
+        const wasVisible = isVisible(tree);
+        stop(tree);
+        hide(tree);
+        tree.classList.remove('user-opened');
+        this.updateTreeToggle();
+        return wasVisible;
+    }
+    showTree() {
+        const tree = treeContainer();
+        stop(tree);
+        show(tree);
+        this.updateTreeToggle();
+    }
+    // the tree button shows whether the tree is visible (it also changes with the window width)
+    updateTreeToggle() {
+        const open = isVisible(treeContainer());
+        const label = open ? t('nav.hide-tree') : t('nav.tree-view');
+        const button = qs('#tree-toggle');
+        button.classList.toggle('tree-open', open);
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute('aria-label', label);
+        button.setAttribute('title', label);
+        this.alignToolbar();
+    }
+    // The buttons of the bar keep their labels: when they do not fit on one row, the middle of the
+    // bar wraps to a second one. The controls are aligned with the reading pane when the tree is
+    // beside it and the toolbar fits on one row that way; otherwise they stay centred.
+    alignToolbar() {
+        const center = qs('#search-bar-div .search-center'), tree = treeContainer();
+        center.classList.remove('anchored');
+        center.style.paddingLeft = '';
+        const wraps = () => {
+            const onBar = qsa('#search-bar-div > .button, #search-bar-div .search-center .button').filter(isVisible);
+            const tops = onBar.map(b => b.getBoundingClientRect().top), heights = onBar.map(b => b.offsetHeight);
+            return onBar.length > 0 && Math.max(...tops) - Math.min(...tops) > Math.min(...heights) / 2;
+        };
+        if (!isVisible(tree) || getComputedStyle(tree).position == 'absolute' || wraps()) return;
+        center.classList.add('anchored');
+        const shift = tree.getBoundingClientRect().right - qs('#search-button').getBoundingClientRect().left;
+        center.style.paddingLeft = `${Math.max(0, shift)}px`;
+        // anchored only while its buttons still fit on one row (they wrap instead of overflowing)
+        const buttons = qsa('.button', center).filter(isVisible);
+        const wrapped = buttons.length && buttons[buttons.length - 1].offsetTop != buttons[0].offsetTop;
+        if (center.scrollWidth > center.clientWidth || wrapped) {
+            center.classList.remove('anchored');
+            center.style.paddingLeft = '';
+        }
+    }
+    loadHelp(section) {
+        return this.loadDocument('help', language => getText(`./help-${language}.html`), section);
+    }
+    loadEditorial() {
+        return this.loadDocument('editorial', language => editorialFiles[`../data/editorial/editorial-policy-${language}.html`]());
+    }
+    async loadDocument(pane, load, section) {
+        const areaDiv = qs(this.getPaneRoot(pane));
+        this.showPane(pane);
+        if (!this.documentRequests.has(pane)) {
+            const language = ['es', 'km'].includes(locale()) ? locale() : SOURCE_LANGUAGE;
+            const request = load(language).then(html => {
+                qsa('.help-error', areaDiv).forEach(remove);
+                const content = create('div', { class: 'UT', lang: language }, fragment(html));
+                qsa('i.icon', content).forEach(icon => icon.classList.add('icon-fw'));
+                qsa('a.site-link', content).forEach(a => { a.textContent = a.href; });
+                translateStatic(content);
+                areaDiv.appendChild(content);
+            }, () => {
+                this.documentRequests.delete(pane);
+                const retry = create('button', { type: 'button', class: 'button' }, t('translation.retry'));
+                const error = create('p', { class: 'help-error', role: 'alert' }, t('help.load-failed'), ' ', retry);
+                retry.addEventListener('click', () => this.loadDocument(pane, load, section));
+                qsa('.help-error', areaDiv).forEach(remove);
+                areaDiv.appendChild(error);
+            });
+            this.documentRequests.set(pane, request);
+        }
+        await this.documentRequests.get(pane);
+        if (section) {
+            const sectionDiv = qs(`[sec="${section}"]`, areaDiv);
+            if (sectionDiv && isVisible(areaDiv)) {
+                areaDiv.scrollTop += sectionDiv.getBoundingClientRect().top - areaDiv.getBoundingClientRect().top;
+            }
+        }
+    }
+}
+
+export const vManager = new ViewManager();
+
+export function openLinkedDocument() {
+    if (location.hash === `#${RIGHTS_SECTION}`) vManager.loadHelp(RIGHTS_SECTION);
+    if (location.hash === `#${EDITORIAL_SECTION}`) vManager.loadEditorial();
+}
