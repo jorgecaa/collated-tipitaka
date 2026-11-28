@@ -26,6 +26,14 @@
     line-height: 1.65;
 }
 
+/* the FAQ is also in the other interface languages, each in the font of its script */
+#faq-area [lang="si"] .editorial-preface { font-family: 'Gentium Plus', sinhala, serif; line-height: 1.65; }
+#faq-area [lang="hi"] .editorial-preface { font-family: 'Gentium Plus', devanagari, serif; line-height: 1.65; }
+#faq-area [lang="th"] .editorial-preface { font-family: 'Gentium Plus', thai, serif; line-height: 1.4; font-size: 1.5rem; } /* a small face */
+#faq-area [lang="my"] .editorial-preface { font-family: 'Gentium Plus', myanmar, serif; line-height: 1.65; }
+#faq-area [lang="lo"] .editorial-preface { font-family: 'Gentium Plus', lao, serif; line-height: 1.65; }
+#faq-area [lang="bn"] .editorial-preface { font-family: 'Gentium Plus', bengali, serif; line-height: 1.65; }
+
 .editorial-preface header {
     margin-bottom: 1.85em;
     text-align: center;

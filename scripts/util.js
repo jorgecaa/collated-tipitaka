@@ -344,7 +344,8 @@ class ViewManager {
         return this.loadDocument('editorial', language => editorialFiles[`../data/editorial/editorial-policy-${language}.html`]());
     }
     loadFaq() {
-        return this.loadDocument('faq', language => faqFiles[`../data/faq/faq-${language}.html`](), undefined, ['es']);
+        const languages = Object.keys(faqFiles).map(path => path.match(/faq-([a-z-]+)\.html$/)[1]);
+        return this.loadDocument('faq', language => faqFiles[`../data/faq/faq-${language}.html`](), undefined, languages);
     }
     // languages: those the document has besides English, its source and fallback
     async loadDocument(pane, load, section, languages = ['es', 'km']) {
