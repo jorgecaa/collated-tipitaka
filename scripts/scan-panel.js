@@ -76,6 +76,22 @@ class ScanPanel {
         if (!pinned && this.visible && this.lastText) this.onTextScroll(this.lastText);
     }
 
+    // blocked while a commentary or subcommentary is open beside the text: the Myanmar scans follow
+    // the text being read, and two texts are; the panel closes, and opens again when it is closed
+    setBlocked(blocked) {
+        if (blocked === !!this.blocked) return;
+        this.blocked = blocked;
+        const button = qs('#scan-toggle');
+        button.disabled = blocked;
+        if (blocked) {
+            this.reopen = this.visible;
+            if (this.visible) this.setVisible(false);
+        } else if (this.reopen) {
+            this.reopen = false;
+            this.setVisible(true);
+        }
+    }
+
     setVisible(v) {
         this.visible = v;
         appSettings.set('scanPanel', v);
@@ -188,6 +204,7 @@ class ScanPanel {
 
     // Clicking the ¶ of an M mark: opens the panel at that page.
     openAtMark(fd, pb) {
+        if (this.blocked) return;
         if (!this.visible) this.setVisible(true);
         this.lastText = fd;
         // Opening the panel narrows the text and fires a scroll; keep the clicked page until

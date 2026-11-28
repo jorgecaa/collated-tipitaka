@@ -230,7 +230,7 @@ a.button:hover, #search-bar-div .button:hover, .title-bar .button:hover, .pane-c
     color: var(--accent-text);
 }
 
-#search-bar-div #commentary-toggle:disabled { opacity: 0.5; cursor: default; background-color: var(--paper); color: var(--ink); }
+#search-bar-div #commentary-toggle:disabled, #search-bar-div #scan-toggle:disabled { opacity: 0.5; cursor: default; background-color: var(--paper); color: var(--ink); }
 
 #options-dialog {
     position: fixed;
