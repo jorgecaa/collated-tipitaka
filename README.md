@@ -1,21 +1,25 @@
 # A Collated Tipiṭaka
 
 A collated-edition reader for the Chaṭṭha Saṅgāyana Tipiṭaka: the complete mūla,
-aṭṭhakathā, ṭīkā and añña texts, with notes, page tags, the critical apparatus of
-the four editions, the Myanmar Sixth Council scans, six Pali scripts and
-full-text search.
+aṭṭhakathā, ṭīkā, anuṭīkā and añña texts, with notes, page tags, a critical
+apparatus of the national editions (Buddha Jayanti, Pali Text Society, Thai Royal,
+Cambodian) and the Mahāsaṅgīti, the Myanmar Sixth Council scans, eight Pali
+display scripts, full-text search, a grammar card and a dictionary panel. The
+interface is translated into several languages.
 
-There are no dictionaries, bookmarks, UI translations, script converter or
-desktop/Android packaging in this edition.
+There are no bookmarks, script converter or desktop/Android packaging in this
+edition.
 
 ## Repository layout
 
 - `index.html` and `scripts/` - frontend application bundled by Vite.
+- `locales/` - the interface texts, one catalog per language.
 - `public/text/` - 2,662 CST text files in Sinhala script.
-- `public/apparatus/` - critical apparatus for the four nikāyas and the Khuddaka Nikāya.
-- `public/json/` - Tipiṭaka tree and title-search index.
+- `public/apparatus/` - critical apparatus for the mūla texts of the Vinaya, the
+  four nikāyas, the Khuddaka Nikāya and the Abhidhamma.
+- `public/json/` - Tipiṭaka tree; `data/` - title index, editorial policy and FAQ.
 - `scans/` - Sixth Council page scans (Git LFS).
-- `server/` - Go server for full-text search and scan references.
+- `server/` - Go server for full-text search, scans, dictionaries and reports.
 - `server-data/` - production data; the FTS index lives here.
 
 ## Installation

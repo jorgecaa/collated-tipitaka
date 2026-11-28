@@ -113,6 +113,8 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] Help loads in English.
 - [ ] Help covers apparatus, scans, notes, page tags, M/A/T, tabbed and columns views, FTS options, direct links and scripts.
 - [ ] Context help buttons open the correct section.
+- [ ] Menu > FAQ opens the FAQ in Spanish with `?lang=es`, in English otherwise; its links to the editorial policy and to Rights and licences open them; `#faq` in the address opens it.
+- [ ] Every icon shows its Lucide glyph (none blank or a square), in the bar, the tree, the menu, the options, the popups and the scan viewer.
 - [ ] About shows CC BY-SA and VRI attribution.
 
 ## Interface language

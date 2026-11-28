@@ -1,8 +1,10 @@
-#editorial-area {
+#editorial-area,
+#faq-area {
     padding: 1rem;
 }
 
-#editorial-area > .pane-close {
+#editorial-area > .pane-close,
+#faq-area > .pane-close {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -18,7 +20,8 @@
     text-align: left;
 }
 
-#editorial-area [lang="km"] .editorial-preface {
+#editorial-area [lang="km"] .editorial-preface,
+#faq-area [lang="km"] .editorial-preface {
     font-family: 'Gentium Plus', khmer, serif;
     line-height: 1.65;
 }
@@ -52,6 +55,37 @@
     margin: 0;
 }
 
+/* the FAQ: a question over its answer, and its two tables */
+.editorial-preface.faq h2 {
+    margin-top: 1.6em;
+    text-align: center;
+}
+
+.editorial-preface h3 {
+    margin: 1.1em 0 0.25em;
+    font-size: 1em;
+    font-weight: bold;
+}
+
+.editorial-preface table {
+    width: 100%;
+    margin: 0.6em 0;
+    border-collapse: collapse;
+    font-size: 0.9em;
+}
+
+.editorial-preface th,
+.editorial-preface td {
+    padding: 0.25em 0.5em;
+    border-bottom: 1px solid currentColor;
+    text-align: left;
+    vertical-align: top;
+}
+
+.editorial-preface th {
+    font-weight: bold;
+}
+
 .editorial-preface > p + p {
     text-indent: 1.15em;
 }
@@ -64,7 +98,7 @@
     text-align: right;
 }
 
-/* Give the policy the full reading height where the dictionary is docked below it. */
+/* Give the policy and the FAQ the full reading height where the dictionary is docked below it. */
 @media screen and (max-width: 44em) {
     .editorial-open body { padding-right: 0 !important; }
 
@@ -91,7 +125,8 @@
     .editorial-open body,
     .editorial-open #app,
     .editorial-open #contents-area,
-    .editorial-open #editorial-area {
+    .editorial-open #editorial-area,
+    .editorial-open #faq-area {
         display: block;
         height: auto;
         overflow: visible;
@@ -100,12 +135,14 @@
     .editorial-open #nav-bar,
     .editorial-open #dpd-panel,
     .editorial-open #dpd-rail,
-    .editorial-open #contents-area > :not(#editorial-area),
-    .editorial-open #editorial-area > .pane-close {
+    .editorial-open #contents-area > :not(#editorial-area):not(#faq-area),
+    .editorial-open #editorial-area > .pane-close,
+    .editorial-open #faq-area > .pane-close {
         display: none !important;
     }
 
-    .editorial-open #editorial-area {
+    .editorial-open #editorial-area,
+    .editorial-open #faq-area {
         padding: 0;
     }
 
@@ -119,7 +156,8 @@
         font-size: 11.5pt;
     }
 
-    .editorial-preface h2 {
+    .editorial-preface h2,
+    .editorial-preface h3 {
         page-break-after: avoid;
     }
 

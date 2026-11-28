@@ -163,12 +163,17 @@ const vmTopPaneInfo = new Map([
     ['text', '#text-view-area'],
     ['help', '#help-area'],
     ['editorial', '#editorial-area'],
+    ['faq', '#faq-area'],
 ]);
+// the panes that show a document laid out as the editorial policy (styles/editorial.css)
+const DOCUMENT_PANES = ['editorial', 'faq'];
 const treeContainer = () => qs('.pitaka-tree-container');
 const stopPropagation = e => e.stopPropagation();
 const RIGHTS_SECTION = 'rights-and-licenses';
 const EDITORIAL_SECTION = 'editorial-policy';
 const editorialFiles = import.meta.glob('../data/editorial/*.html', { query: '?raw', import: 'default' });
+const FAQ_SECTION = 'faq';
+const faqFiles = import.meta.glob('../data/faq/*.html', { query: '?raw', import: 'default' });
 
 export function rightsLink() {
     return create('a', { href: `./?lang=${encodeURIComponent(uiLanguage)}#${RIGHTS_SECTION}`, target: '_blank', rel: 'noopener' },
@@ -188,7 +193,7 @@ class ViewManager {
         show(qs(this.getPaneRoot(pane)));
         this.prevPane = this.curPane;
         this.curPane = pane;
-        document.documentElement.classList.toggle('editorial-open', pane === 'editorial');
+        document.documentElement.classList.toggle('editorial-open', DOCUMENT_PANES.includes(pane));
         this.hideOverlappingContainers();
     }
     // gets the root element for the given pane
@@ -263,11 +268,15 @@ class ViewManager {
             this.hideOverlappingContainers();
         }));
         qs('#editorial-menu-item').addEventListener('click', () => this.loadEditorial());
-        on(qs('#editorial-area'), 'click', 'a[href="#rights-and-licenses"]', e => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        qs('#faq-menu-item').addEventListener('click', () => this.loadFaq());
+        // the links between the documents open them in the reader (with a modifier key, in a new tab)
+        const documentLinks = { [`#${RIGHTS_SECTION}`]: () => this.loadHelp(RIGHTS_SECTION), [`#${EDITORIAL_SECTION}`]: () => this.loadEditorial() };
+        ['#editorial-area', '#faq-area'].forEach(area => on(qs(area), 'click', 'a[href^="#"]', (e, link) => {
+            const open = documentLinks[link.getAttribute('href')];
+            if (!open || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            this.loadHelp(RIGHTS_SECTION);
-        });
+            open();
+        }));
     }
     // hide tree, menulist and the language menu; called on every click on the page, so only what
     // is open is animated
@@ -334,11 +343,15 @@ class ViewManager {
     loadEditorial() {
         return this.loadDocument('editorial', language => editorialFiles[`../data/editorial/editorial-policy-${language}.html`]());
     }
-    async loadDocument(pane, load, section) {
+    loadFaq() {
+        return this.loadDocument('faq', language => faqFiles[`../data/faq/faq-${language}.html`](), undefined, ['es']);
+    }
+    // languages: those the document has besides English, its source and fallback
+    async loadDocument(pane, load, section, languages = ['es', 'km']) {
         const areaDiv = qs(this.getPaneRoot(pane));
         this.showPane(pane);
         if (!this.documentRequests.has(pane)) {
-            const language = ['es', 'km'].includes(locale()) ? locale() : SOURCE_LANGUAGE;
+            const language = languages.includes(locale()) ? locale() : SOURCE_LANGUAGE;
             const request = load(language).then(html => {
                 qsa('.help-error', areaDiv).forEach(remove);
                 const content = create('div', { class: 'UT', lang: language }, fragment(html));
@@ -371,4 +384,5 @@ export const vManager = new ViewManager();
 export function openLinkedDocument() {
     if (location.hash === `#${RIGHTS_SECTION}`) vManager.loadHelp(RIGHTS_SECTION);
     if (location.hash === `#${EDITORIAL_SECTION}`) vManager.loadEditorial();
+    if (location.hash === `#${FAQ_SECTION}`) vManager.loadFaq();
 }

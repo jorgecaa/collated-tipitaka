@@ -47,6 +47,7 @@
 .icon-link::before { content: "\e102"; }
 .icon-maximize::before { content: "\e112"; }
 .icon-menu::before { content: "\e115"; }
+.icon-message-circle-question-mark::before { content: "\e568"; }
 .icon-message-square::before { content: "\e117"; }
 .icon-minimize::before { content: "\e11a"; }
 .icon-minus::before { content: "\e11c"; }
