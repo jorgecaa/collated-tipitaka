@@ -240,7 +240,7 @@
     "dpd.info-internet-title": "ການເຊື່ອມຕໍ່ອິນເຕີເນັດ",
     "dpd.info-internet": "ລາຍການມາຈາກ dpdict.net ສະນັ້ນວັດຈະນານຸກົມຈຶ່ງຕ້ອງການການເຊື່ອມຕໍ່ອິນເຕີເນັດ.",
     "dpd.info-local": "ລາຍການມາຈາກສຳເນົາຂອງ Digital Pāḷi Dictionary ທີ່ຢູ່ໃນເວັບໄຊນີ້ ເຊິ່ງປັບປຸງໃໝ່ຕາມການປ່ອຍລຸ້ນລາຍເດືອນຂອງ DPD.",
-    "dpd.credit": "{dictionary} · ລຸ້ນ {version} · {license}",
+    "dpd.credit": "{author}. {dictionary}. ລຸ້ນ {version}. {url} · {license}",
     "dpd.lit": "ຕາມຕົວ.",
     "dpd.button-grammar": "ໄວຍາກອນ",
     "dpd.button-examples": "ຕົວຢ່າງ",

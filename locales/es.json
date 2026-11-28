@@ -244,7 +244,7 @@
     "dpd.info-internet-title": "Conexión a internet",
     "dpd.info-internet": "Las entradas vienen de dpdict.net, así que el diccionario necesita conexión a internet.",
     "dpd.info-local": "Las entradas vienen de la copia propia de este sitio del Digital Pāḷi Dictionary, que se renueva con cada versión mensual del DPD.",
-    "dpd.credit": "{dictionary} · versión {version} · {license}",
+    "dpd.credit": "{author}. {dictionary}. Versión {version}. {url} · {license}",
     "dpd.lit": "lit.",
     "dpd.button-grammar": "gramática",
     "dpd.button-examples": "ejemplos",

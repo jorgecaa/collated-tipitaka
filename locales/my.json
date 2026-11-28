@@ -240,7 +240,7 @@
     "dpd.info-internet-title": "အင်တာနက် ချိတ်ဆက်မှု",
     "dpd.info-internet": "ဖော်ပြချက်များကို dpdict.net မှ ရယူထားသဖြင့် အဘိဓာန်အတွက် အင်တာနက် ချိတ်ဆက်မှု လိုအပ်သည်။",
     "dpd.info-local": "ဖော်ပြချက်များကို ဤဆိုက်ရှိ Digital Pāḷi Dictionary မိတ္တူမှ ရယူထားပြီး DPD ၏ လစဉ်ထုတ်ဝေမှုတိုင်းနှင့်အညီ အသစ်ပြုပြင်ထားသည်။",
-    "dpd.credit": "{dictionary} · ထုတ်ဝေမှု {version} · {license}",
+    "dpd.credit": "{author}. {dictionary}. ထုတ်ဝေမှု {version}. {url} · {license}",
     "dpd.lit": "စကားလုံးအတိုင်း",
     "dpd.button-grammar": "သဒ္ဒါ",
     "dpd.button-examples": "ဥပမာများ",

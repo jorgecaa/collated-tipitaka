@@ -240,7 +240,7 @@
     "dpd.info-internet-title": "ការតភ្ជាប់អ៊ីនធឺណិត",
     "dpd.info-internet": "មេពាក្យមកពី dpdict.net ដូច្នេះវចនានុក្រមនេះត្រូវការការតភ្ជាប់អ៊ីនធឺណិត។",
     "dpd.info-local": "មេពាក្យមកពីច្បាប់ចម្លងវចនានុក្រមបាលីឌីជីថលរបស់គេហទំព័រនេះ ដែលធ្វើបច្ចុប្បន្នភាពតាមកំណែប្រចាំខែរបស់ DPD។",
-    "dpd.credit": "{dictionary} · កំណែ {version} · {license}",
+    "dpd.credit": "{author}. {dictionary}. កំណែ {version}. {url} · {license}",
     "dpd.lit": "តាមពាក្យ",
     "dpd.button-grammar": "វេយ្យាករណ៍",
     "dpd.button-examples": "ឧទាហរណ៍",

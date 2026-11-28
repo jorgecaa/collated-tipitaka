@@ -244,7 +244,7 @@
     "dpd.info-internet-title": "इंटरनेट कनेक्शन",
     "dpd.info-internet": "प्रविष्टियाँ dpdict.net से आती हैं, इसलिए शब्दकोश को इंटरनेट कनेक्शन की आवश्यकता है।",
     "dpd.info-local": "प्रविष्टियाँ इस साइट की Digital Pāḷi Dictionary की अपनी प्रति से आती हैं, जिसे DPD के प्रत्येक मासिक संस्करण के साथ नवीनीकृत किया जाता है।",
-    "dpd.credit": "{dictionary} · संस्करण {version} · {license}",
+    "dpd.credit": "{author}. {dictionary}. संस्करण {version}. {url} · {license}",
     "dpd.lit": "शाब्द.",
     "dpd.button-grammar": "व्याकरण",
     "dpd.button-examples": "उदाहरण",

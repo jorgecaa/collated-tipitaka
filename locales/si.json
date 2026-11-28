@@ -244,7 +244,7 @@
     "dpd.info-internet-title": "අන්තර්ජාල සම්බන්ධතාව",
     "dpd.info-internet": "සටහන් dpdict.net වෙතින් ලැබෙන බැවින් ශබ්දකෝෂයට අන්තර්ජාල සම්බන්ධතාවක් අවශ්‍ය වේ.",
     "dpd.info-local": "සටහන් මෙම වෙබ් අඩවියේ ඇති Digital Pāḷi Dictionary පිටපතෙන් ලැබෙන අතර, DPD හි සෑම මාසික නිකුතුවකදීම යාවත්කාලීන කෙරේ.",
-    "dpd.credit": "{dictionary} · නිකුතුව {version} · {license}",
+    "dpd.credit": "{author}. {dictionary}. නිකුතුව {version}. {url} · {license}",
     "dpd.lit": "වාච්‍යාර්ථයෙන්",
     "dpd.button-grammar": "ව්‍යාකරණ",
     "dpd.button-examples": "උදාහරණ",

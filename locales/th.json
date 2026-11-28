@@ -240,7 +240,7 @@
     "dpd.info-internet-title": "การเชื่อมต่ออินเทอร์เน็ต",
     "dpd.info-internet": "รายการคำมาจาก dpdict.net จึงต้องเชื่อมต่ออินเทอร์เน็ต",
     "dpd.info-local": "รายการคำมาจากสำเนา Digital Pāḷi Dictionary ของเว็บไซต์นี้ ซึ่งอัปเดตตามการเผยแพร่รายเดือนของ DPD",
-    "dpd.credit": "{dictionary} · รุ่น {version} · {license}",
+    "dpd.credit": "{author}. {dictionary}. รุ่น {version}. {url} · {license}",
     "dpd.lit": "แปลตรงตัว:",
     "dpd.button-grammar": "ไวยากรณ์",
     "dpd.button-examples": "ตัวอย่าง",

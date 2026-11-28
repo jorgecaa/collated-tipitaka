@@ -61,7 +61,8 @@ const DICTIONARIES = {
 const MW_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/3.0/';
 // the credit at the foot of the DPD tab when its entries come from the server's own extraction:
 // the dictionary's name and author and its licence, as DPD gives them, in the line dpd.credit
-const DPD_NAME = 'Digital Pāḷi Dictionary (DPD), Bodhirasa Bhikkhu';
+// the foot of the tab cites DPD as its author asks (dpdict.net, How to Cite): author, title, version, address
+const DPD_CITATION = { author: 'Bodhirasa Bhikkhu', dictionary: 'Digital Pāḷi Dictionary', url: 'https://www.dpdict.net/' };
 const DPD_LICENSE_NAME = 'CC BY-NC-SA 4.0';
 const DPD_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
 const bareLemma = lemma => lemma.replace(/\s+[\d.]+$/, '');   // "nandī 1.01" → "nandī"
@@ -752,7 +753,7 @@ class DpdPanel {
     renderLocal(answer) {
         const found = renderAnswer(answer);
         const credit = create('div', { class: 'license-line' },
-            t('dpd.credit', { dictionary: DPD_NAME, version: answer.version || '', license: DPD_LICENSE_NAME }) + ' ',
+            t('dpd.credit', { ...DPD_CITATION, version: answer.version || '', license: DPD_LICENSE_NAME }) + ' ',
             create('a', { href: DPD_LICENSE, target: '_blank', rel: 'license noopener' }, DPD_LICENSE));
         if (!found) {
             this.setStatus(t('dpd.no-results', { word: answer.query }));

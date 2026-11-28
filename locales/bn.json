@@ -244,7 +244,7 @@
     "dpd.info-internet-title": "ইন্টারনেট সংযোগ",
     "dpd.info-internet": "ভুক্তিগুলো dpdict.net থেকে আসে, তাই অভিধানের জন্য ইন্টারনেট সংযোগ প্রয়োজন।",
     "dpd.info-local": "ভুক্তিগুলো এই সাইটের নিজস্ব Digital Pāḷi Dictionary প্রতিলিপি থেকে আসে, যা DPD-এর প্রতিটি মাসিক প্রকাশের সাথে হালনাগাদ করা হয়।",
-    "dpd.credit": "{dictionary} · সংস্করণ {version} · {license}",
+    "dpd.credit": "{author}. {dictionary}. সংস্করণ {version}. {url} · {license}",
     "dpd.lit": "আক্ষ.",
     "dpd.button-grammar": "ব্যাকরণ",
     "dpd.button-examples": "উদাহরণ",
