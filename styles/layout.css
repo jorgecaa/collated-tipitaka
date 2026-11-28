@@ -137,6 +137,11 @@ body.single-language .lang-toggle { display: none !important; }
 
 /* ---------- text view ---------- */
 #text-view-area { display: flex; flex-direction: column; position: relative; overflow: hidden; }
+/* the start page: the logo, in the middle of the text area, while no tab is open */
+.home-view { display: none; }
+#text-view-area.no-tabs .home-view { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; }
+#text-view-area.no-tabs .tab-contents { display: none; }
+.home-view img { width: auto; height: 240px; max-height: 40vh; opacity: 0.85; }
 .tab-heads { flex: 0 0 auto; }
 .tab-contents { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-flow: row nowrap; position: relative; }
 .tab-content { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; position: relative; }

@@ -678,6 +678,9 @@ export class PitakaTabs {
     }
     updateTabCount() {
         qs('.tab-count', this.listButton).textContent = this.tabs.size > 1 ? String(this.tabs.size) : '';
+        // with no tab open the area shows the start page, the logo (.home-view); not before restore(),
+        // so that the logo does not flash before the kept tabs
+        if (this.restored) this.root.classList.toggle('no-tabs', this.tabs.size == 0);
     }
     // what a tab shows and where it is being read
     viewToKeep(tabId) {
@@ -697,7 +700,8 @@ export class PitakaTabs {
     restore() {
         let state = null;
         try { state = JSON.parse(localStorage.getItem('tabs')); } catch (e) { /* nothing kept */ }
-        if (!state) return;
+        this.restored = true;
+        if (!state) return this.updateTabCount();
         this.relatedPositions = new Map(state.related || []);
         this.closed = (state.closed || []).filter(view => this.appTree.getCollection(view.fileId));
         let active = '';
@@ -712,6 +716,7 @@ export class PitakaTabs {
         }
         if (active) this.showTab(active);
         else if (this.activeTabId) this.markInTree(this.activeTabId);
+        this.updateTabCount();
     }
     changeScript() {
         if (this.tabs.size == 0) return;
