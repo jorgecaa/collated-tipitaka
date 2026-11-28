@@ -165,15 +165,21 @@ sources and terms for the corpus, facsimiles and dictionaries. The inherited
 notice. The interface icons are [Lucide](https://lucide.dev)
 ([ISC license](fonts/lucide/LICENSE)).
 
-VRI makes its [public XML files](https://github.com/VipassanaTech/tipitaka-xml#tipitakaorg-xml-files)
-available for non-commercial use and asks projects to credit the Vipassana
-Research Institute when incorporating them.
+The mūla, aṭṭhakathā, ṭīkā and anuṭīkā texts are a development version of
+VRI's text, not a published release: they were generated in October 2026 by
+`tools/vri-import/` from the Devanagari master of VRI's
+[public XML files](https://github.com/VipassanaTech/tipitaka-xml#tipitakaorg-xml-files),
+whose last corrections then dated from August 2024. The apparatus is collated
+against that same version. Only the añña texts
+still come from the corpus VRI gave the project in 2018. VRI makes its XML
+files available for non-commercial use and asks projects to credit the
+Vipassana Research Institute when incorporating them.
 
 ### Permissions and licenses to verify
 
 | Material | Evidence to confirm |
 | --- | --- |
-| Original VRI corpus obtained in 2018 | Terms of the separate permission for files retained from the 2018 corpus. |
+| Añña texts from the VRI corpus of 2018 | Terms of the separate permission for these files, the only ones not regenerated from VRI's current XML. |
 | Margaret Cone's *A Dictionary of Pāli* | Whether the Pali Text Society permission cited by [Gandhari.org](https://gandhari.org/dop) covers relaying pages, hiding the menus and caching responses on another server. |
 | E-Piṭaka translations | The exact version of the [imported database release](https://github.com/dhammanana/epitaka_app/releases) and its license. Earlier project documentation recorded CC BY-NC 4.0. [E-Piṭaka's ebook downloads](https://epitaka.org/en/download) list CC BY 4.0. |
 | Sixth Council and Buddha Jayanti scans | Source and terms of each digital copy, including repository distribution for Sixth Council scans and relay and caching for Buddha Jayanti scans. |
