@@ -6,8 +6,8 @@
 // word, and compares the count with the total the running server answers (POST /search). The scan
 // splits the words with its own rule, written here again from the tokenizer's description, and not
 // with the index's code; only the Sinhala → Roman conversion is the reader's (TextProcessor).
-// The readings of the other editions are counted from the apparatus as the reader publishes it
-// (public-apparatus.mjs): the words of each distinct reading of each note, once per note.
+// The readings of the other editions are counted from the apparatus without Kᵉ
+// (public-apparatus.mjs), as the index has them: the words of each distinct reading of each note, once per note.
 
 import fs from 'node:fs';
 import path from 'node:path';

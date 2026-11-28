@@ -5,7 +5,6 @@ import legacy from '@vitejs/plugin-legacy'
 import fs from 'fs';
 import { BOOKS, booksOf, firstBooks, buildBook, corpusFrequency, readReadings } from './tools/collation-import/build.mjs';
 import { writeApparatusIndex } from './tools/collation-import/apparatus-index.mjs';
-import { publicApparatus } from './tools/collation-import/public-apparatus.mjs';
 
 import { titleIndexSummary } from './tools/title-index/summary.mjs';
 import { precompress } from './tools/precompress/precompress.mjs';
@@ -44,26 +43,6 @@ function apparatusFilesModule() {
         load(source) {
             if (source != resolved) return null;
             return `export default ${serving ? 'null' : fs.readFileSync(file, 'utf8').trim()};`;
-        },
-    };
-}
-
-// Vite copies the full apparatus from public/ before writing the bundles.
-function publicApparatusFiles() {
-    const filtered = new Set();
-    return {
-        name: 'public-apparatus-files',
-        apply: 'build',
-        buildStart: () => filtered.clear(),
-        writeBundle({ dir }) {
-            const directory = resolve(dir, 'apparatus');
-            if (filtered.has(directory)) return;
-            filtered.add(directory);
-            for (const file of fs.readdirSync(directory).filter(file => file.endsWith('.json'))) {
-                const path = resolve(directory, file);
-                const apparatus = JSON.parse(fs.readFileSync(path, 'utf8'));
-                fs.writeFileSync(path, JSON.stringify(publicApparatus(apparatus)));
-            }
         },
     };
 }
@@ -221,7 +200,6 @@ export default defineConfig({
     plugins: [
         titleIndexSummaryModule(),
         apparatusFilesModule(),
-        publicApparatusFiles(),
         startupHead(),
         precompressBuild(),
         collatedXmlWatch(),

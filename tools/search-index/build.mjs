@@ -24,8 +24,8 @@
 //   postings(form, data)                   where each form is: (file delta, count, offset deltas)…,
 //                                          all varints
 //   readings(id, file, first, last, line, wit, text)
-//                                          the readings of the other editions (the apparatus as the
-//                                          reader publishes it, public-apparatus.mjs): one row per
+//                                          the readings of the other editions (the apparatus
+//                                          without Kᵉ, public-apparatus.mjs): one row per
 //                                          note and distinct reading, in book order; first..last: the
 //                                          offsets of the base words it replaces; wit: the editions
 //                                          that print it (bits of WITNESSES); text: its words (Sinhala)
