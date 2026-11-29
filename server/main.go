@@ -90,7 +90,9 @@ func main() {
 		color.Yellow("DoP relay (%s): %s", dopURL, err)
 	}
 	app.Use(dop.Relay)
-	app.Use(helmet.New()) // Security headers
+	// Security headers. The reader is not cross-origin isolated (it needs no SharedArrayBuffer), and
+	// require-corp would block the DoP tab's frame, which comes from another origin (-dop-url)
+	app.Use(helmet.New(helmet.Config{CrossOriginEmbedderPolicy: "unsafe-none"}))
 	app.Use(logger.New()) // Logging
 	// The answers made on each request (the DPD panel, the translations, the dictionaries) at the
 	// default level: brotli 4 and gzip 6. The fastest level (brotli 0) sent a DPD answer of 1.9 MB

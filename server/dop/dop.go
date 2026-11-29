@@ -45,7 +45,7 @@ var embedJS []byte
 
 var (
 	publicURL = "" // the relay as the browser reaches it, e.g. https://dop.example.org
-	relayHost = "" // its host name, without the port
+	relayHost = "" // its host name, with the port when the address names one (a port of the reader's own host)
 	client    = &http.Client{
 		Timeout: 30 * time.Second,
 		// a redirect goes back to the browser, rewritten to the relay
@@ -67,7 +67,12 @@ func Init(address, cacheDir string, cacheBytes int64) error {
 	if err != nil {
 		return err
 	}
+	// with a port of its own (https://example.org:8443, where no subdomain can be had) the relay is told
+	// from the reader by the port too; without one, by the host name alone
 	relayHost = strings.ToLower(u.Hostname())
+	if u.Port() != "" {
+		relayHost = strings.ToLower(u.Host)
+	}
 	return nil
 }
 
@@ -87,7 +92,7 @@ func HandleConfig(c *fiber.Ctx) error {
 // Relay answers every request whose host is the relay's, and passes the others on. It goes before
 // the security headers of the reader, which would forbid the frame.
 func Relay(c *fiber.Ctx) error {
-	if relayHost == "" || hostOnly(c.Hostname()) != relayHost {
+	if relayHost == "" || requestHost(c.Hostname()) != relayHost {
 		return c.Next()
 	}
 	switch c.Path() {
@@ -182,6 +187,14 @@ func send(c *fiber.Ctx, a *answer, cookies []string, hit bool) error {
 		c.Set("X-Relay-Cache", "miss")
 	}
 	return c.Status(a.Status).Send(a.Body)
+}
+
+// the host of a request as relayHost is written: with its port when relayHost has one
+func requestHost(host string) string {
+	if strings.Contains(relayHost, ":") {
+		return strings.ToLower(host)
+	}
+	return hostOnly(host)
 }
 
 func hostOnly(host string) string {
