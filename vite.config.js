@@ -94,6 +94,25 @@ function precompressBuild() {
 // Dev server only: when a collated XML (tipitaka-collated/*.mul.xml) or its readings file
 // (research/informes/notas-del-xml.json in foureditions) is saved, rebuild the apparatus of
 // the books concerned and tell the open pages, which redraw the lines that changed.
+// The dev server answers a request for an .html file with index.html (its fallback for pages), also
+// for the help pages kept in public/, which the reader fetches as fragments: serve them as they are.
+function publicHtmlPages() {
+    return {
+        name: 'public-html-pages',
+        apply: 'serve',
+        configureServer(server) {
+            server.middlewares.use((req, res, next) => {
+                const path = (req.url || '').split('?')[0];
+                if (!/^\/help-[a-z-]+\.html$/.test(path)) return next();
+                const file = resolve(__dirname, 'public', path.slice(1));
+                if (!fs.existsSync(file)) return next();
+                res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                res.end(fs.readFileSync(file));
+            });
+        },
+    };
+}
+
 function collatedXmlWatch() {
     const collated = resolve(__dirname, 'tipitaka-collated');
     return {
@@ -204,6 +223,7 @@ export default defineConfig({
         startupHead(),
         precompressBuild(),
         collatedXmlWatch(),
+        publicHtmlPages(),
         legacy({
             // Android 7.0 ships with Chrome 51
             targets: ['chrome >= 51', 'android >= 7'],
