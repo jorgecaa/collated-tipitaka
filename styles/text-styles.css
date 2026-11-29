@@ -364,6 +364,16 @@ pb.click.highlighted { color: var(--paper); border-color: var(--ink); background
     padding-left: max(var(--coll-room), calc((100% - 48em / var(--heading-scale)) / 2));
     padding-right: max(2rem, calc((100% - 48em / var(--heading-scale)) / 2));
 }
+/* Thai is drawn 1.5 times larger (font-styles.css), so 48em would leave almost no margin: its page
+   keeps the width the text size gives the other scripts */
+@media screen and (min-width: 44.01em) {
+.tab-content[script=th] > div[line-ind], .tab-content[script=th] > div[line-ind].nik,
+.tab-content[script=th] > div[line-ind].boo, .tab-content[script=th] > div[line-ind].cha,
+.tab-content[script=th] > div[line-ind].tit, .tab-content[script=th] > div[line-ind].sub {
+    padding-left: max(var(--coll-room), calc((100% - var(--text-size, 16px) * 48) / 2));
+    padding-right: max(2rem, calc((100% - var(--text-size, 16px) * 48) / 2));
+}
+}
 @media screen and (max-width: 44em) {
     .tab-content > div[line-ind].nik, .tab-content > div[line-ind].boo, .tab-content > div[line-ind].cha,
     .tab-content > div[line-ind].tit, .tab-content > div[line-ind].sub { padding-left: var(--coll-room); padding-right: 1rem; }
