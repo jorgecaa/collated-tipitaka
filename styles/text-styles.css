@@ -194,6 +194,8 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 .scan-image-tools .button:hover, #edition-scan .es-controls .button:hover, #scan-panel .scan-tools .button:hover {
     background: var(--accent-bg); color: var(--accent-text);
 }
+/* the page buttons of the scan panel stand out in blue, as the sigla that open a scan */
+#scan-panel .scan-tools .scan-prev, #scan-panel .scan-tools .scan-next { color: var(--scan-link-color); }
 .scan-image-tools .button[aria-pressed="true"], #edition-scan .es-controls .button[aria-pressed="true"] {
     background: var(--accent-bg); color: var(--accent-text);
 }

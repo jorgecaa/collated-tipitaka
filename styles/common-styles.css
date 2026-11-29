@@ -13,7 +13,8 @@ body {
  * The exceptions are the boxed page tag (pb.click in text-styles.css), the flags of the script
  * options (.custom-radio img), which keep their colours: without them they are not flags, and the
  * blue sigla of the national editions in the apparatus popup (--scan-link-color), which open the
- * scanned page of their reading, and their readings in the same blue, the blue underline of the letters where the lemma of the popup
+ * scanned page of their reading, and their readings and the previous/next page buttons of the scan
+ * panel in the same blue, the blue underline of the letters where the lemma of the popup
  * differs from its readings (--diff-color), the orange meaning of the grammar card
  * (--meaning-color), shared by DPD and NCPED definitions, and the brown with white text
  * (--accent-bg, --accent-text) that replaces inversion in the bands and buttons of the tree on the
@@ -36,7 +37,7 @@ body {
     --heading-color: currentColor;
     --icon-color: currentColor;
     --link-color: currentColor;
-    --scan-link-color: #0b57d0; /* blue: sigla that open a scan, and their readings (6.6:1 on white) */
+    --scan-link-color: #0b57d0; /* blue: sigla that open a scan, their readings, and the previous/next page buttons of the scan panel (6.6:1 on white) */
     --diff-color: #0b57d0;      /* blue: underline where the lemma differs from its readings */
     --meaning-color: #b75d0b;   /* orange: the meaning in the grammar card (4.6:1 on white) */
     --accent-bg: #5c2e1f;       /* mahogany brown, with white text (11.3:1): the tree bands, the tabs, the dictionary tabs */
