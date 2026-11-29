@@ -166,7 +166,7 @@ const vmTopPaneInfo = new Map([
     ['faq', '#faq-area'],
 ]);
 // the panes that show a document laid out as the editorial policy (styles/editorial.css)
-const DOCUMENT_PANES = ['editorial', 'faq'];
+const DOCUMENT_PANES = ['editorial', 'faq', 'help'];
 const treeContainer = () => qs('.pitaka-tree-container');
 const stopPropagation = e => e.stopPropagation();
 const RIGHTS_SECTION = 'rights-and-licenses';
@@ -357,7 +357,8 @@ class ViewManager {
             const language = languages.includes(locale()) ? locale() : SOURCE_LANGUAGE;
             const request = load(language).then(html => {
                 qsa('.help-error', areaDiv).forEach(remove);
-                const content = create('div', { class: 'UT', lang: language }, fragment(html));
+                // the help (with About and Rights) is laid out as the editorial policy and the FAQ
+                const content = create('div', { class: pane == 'help' ? 'UT editorial-preface help' : 'UT', lang: language }, fragment(html));
                 qsa('i.icon', content).forEach(icon => icon.classList.add('icon-fw'));
                 qsa('a.site-link', content).forEach(a => { a.textContent = a.href; });
                 translateStatic(content);

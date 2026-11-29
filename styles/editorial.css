@@ -1,10 +1,12 @@
 #editorial-area,
-#faq-area {
+#faq-area,
+#help-area {
     padding: 1rem;
 }
 
 #editorial-area > .pane-close,
-#faq-area > .pane-close {
+#faq-area > .pane-close,
+#help-area > .pane-close {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -21,7 +23,8 @@
 }
 
 #editorial-area [lang="km"] .editorial-preface,
-#faq-area [lang="km"] .editorial-preface {
+#faq-area [lang="km"] .editorial-preface,
+.editorial-preface.help[lang="km"] {
     font-family: 'Gentium Plus', khmer, serif;
     line-height: 1.65;
 }
@@ -62,6 +65,18 @@
 .editorial-preface p {
     margin: 0;
 }
+
+/* the help (with About and Rights and licences): sections headed as the FAQ's, its lists and icons */
+#help-area .editorial-preface.help { font-family: 'Gentium Plus', Georgia, serif; } /* over .UT[lang=en] */
+#help-area .editorial-preface.help[lang="km"] { font-family: 'Gentium Plus', khmer, serif; }
+.editorial-preface.help > p + p { text-indent: 0; margin-top: 0.5em; } /* many paragraphs begin with an icon */
+.editorial-preface.help > h2:first-child { margin-top: 0; }
+.editorial-preface.help h2 { margin-top: 1.6em; text-align: center; }
+.editorial-preface.help h4 { margin: 0.9em 0 0.2em; font-size: 1em; font-style: italic; font-weight: normal; }
+.editorial-preface.help ol,
+.editorial-preface.help ul { margin: 0.3em 0; padding-inline-start: 1.6em; }
+.editorial-preface.help li + li { margin-top: 0.2em; }
+.editorial-preface.help h2 i.icon { font-size: 0.9em; }
 
 /* the FAQ: a question over its answer, and its two tables */
 .editorial-preface.faq h2 {
@@ -134,7 +149,8 @@
     .editorial-open #app,
     .editorial-open #contents-area,
     .editorial-open #editorial-area,
-    .editorial-open #faq-area {
+    .editorial-open #faq-area,
+    .editorial-open #help-area {
         display: block;
         height: auto;
         overflow: visible;
@@ -143,14 +159,16 @@
     .editorial-open #nav-bar,
     .editorial-open #dpd-panel,
     .editorial-open #dpd-rail,
-    .editorial-open #contents-area > :not(#editorial-area):not(#faq-area),
+    .editorial-open #contents-area > :not(#editorial-area):not(#faq-area):not(#help-area),
     .editorial-open #editorial-area > .pane-close,
-    .editorial-open #faq-area > .pane-close {
+    .editorial-open #faq-area > .pane-close,
+    .editorial-open #help-area > .pane-close {
         display: none !important;
     }
 
     .editorial-open #editorial-area,
-    .editorial-open #faq-area {
+    .editorial-open #faq-area,
+    .editorial-open #help-area {
         padding: 0;
     }
 

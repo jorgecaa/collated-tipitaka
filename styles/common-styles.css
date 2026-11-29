@@ -399,11 +399,6 @@ a.button:hover, #search-bar-div .button:hover, .title-bar .button:hover, .pane-c
     color: var(--icon-color);
 }
 
-#help-area h2 {
-    text-align: center;
-    color: var(--heading-color);
-}
-
 div.menu-item-dialog {
     text-align: center;
     font-size: 1.1rem;
