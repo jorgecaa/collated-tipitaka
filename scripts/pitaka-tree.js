@@ -68,7 +68,9 @@ class PitakaTree {
 
     // the band above each of the four groups of the tree; clicking it folds or unfolds the group
     static divider(label, open = false) {
-        return create('div', { class: open ? 'tree-divider open' : 'tree-divider', role: 'treeitem', tabindex: '-1' }, UT(label));
+        const name = UT(label);
+        name.setAttribute('data-i18n', label); // re-translated when the interface language changes
+        return create('div', { class: open ? 'tree-divider open' : 'tree-divider', role: 'treeitem', tabindex: '-1' }, name);
     }
     toggleGroup(divider) {
         divider.classList.toggle('open');
@@ -168,7 +170,8 @@ class PitakaTree {
             if (this.appTabs.curTCView == 'tabbed' && this.opensText(a.parentElement)) append(a, this.newTabButton);
             else remove(this.newTabButton);
         });
-        this.newTabButton = create('i', { class: 'icon tree-new-tab icon-plus', title: t('tree.open-new-tab') });
+        this.newTabButton = create('i', { class: 'icon tree-new-tab icon-plus', title: t('tree.open-new-tab'),
+            'data-i18n-title': 'tree.open-new-tab' });
     }
     // The tree for the keyboard (WAI-ARIA Authoring Practices, Tree View): one item is reached with
     // Tab (the current text's, else the first); Up and Down move through the items shown, Right
@@ -179,6 +182,7 @@ class PitakaTree {
     registerKeys() {
         this.root.setAttribute('role', 'tree');
         this.root.setAttribute('aria-label', t('nav.tree-view'));
+        this.root.setAttribute('data-i18n-label', 'nav.tree-view'); // re-named when the language changes
         const items = () => qsa('.tree-divider, li > a', this.root).filter(el => el.getClientRects().length);
         const isOpen = item => item.matches('.tree-divider') ? item.classList.contains('open') : item.parentElement.classList.contains('active');
         const folds = item => item.matches('.tree-divider') || item.parentElement.matches('.parent, .branch')

@@ -160,6 +160,16 @@ export class FileDisplay {
         Note.registerEvents(this);
         PageTag.registerEvents(this);
         const root = this.root;
+        // the reader's own scrolling (a placement may move the pane programmatically; that is not
+        // the reader): wheel, touch and the keys that scroll. It stops a pending placement
+        // (scrollToDiv) so that the reader keeps what they scrolled to
+        this.userScrolled = false;
+        const scrolled = () => { this.userScrolled = true; };
+        root.addEventListener('wheel', scrolled, { passive: true });
+        root.addEventListener('touchmove', scrolled, { passive: true });
+        root.addEventListener('keydown', e => {
+            if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) scrolled();
+        });
         on(root, 'click', '[tt] .line-text', (e, el) => {
             const div = el.parentNode;
             this.openTitleDiv(div, true);
@@ -266,6 +276,7 @@ export class FileDisplay {
         cancelAnimationFrame(this.placing);
         this.finishPlacement?.();
         const target = div, root = this.root;
+        this.userScrolled = false; // the placement owns the scroll until the reader scrolls it again
         if (offset !== undefined) {
             // While restoring an exact position, let the target lay out and keep the browser
             // from moving the scroll position as nearby lines finish their own layout.
@@ -282,18 +293,28 @@ export class FileDisplay {
             root.scrollTop = root.scrollTop + position(div).top + withinLine;
             return [root.scrollTop, position(div).top];
         };
-        let [scrolled, top] = place(), frames = 10;
+        let [scrolled, top] = place(), frames = 600, settled = 0;
         // the lines that come near the view are laid out only in the next frames (content-visibility),
         // with heights other than the estimated ones, which moves the line: placed again whenever it
-        // has moved during those frames, unless the reader has scrolled meanwhile
+        // has moved, unless the reader scrolled it (wheel, touch, the keys); the same while the text is
+        // still being built little by little (buildProgressively): placed until it has been still for a
+        // few frames and the build is done, so that a rebuilt text (changeScript) or a restored tab is
+        // left at its line whatever else moved the pane meanwhile
         const again = () => {
-            if (root.scrollTop != scrolled || !frames--) {
+            if (this.userScrolled || !frames--) { // the reader scrolled, or it never settles
                 this.finishPlacement?.();
                 return;
             }
-            if (Math.abs(position(div).top - top) >= 1) [scrolled, top] = place();
+            if (Math.abs(position(div).top - top) >= 1) {
+                [scrolled, top] = place();
+                settled = 0;
+            } else if (++settled >= 10 && !this.buildQueue.length) {
+                this.finishPlacement?.();
+                return;
+            }
             this.placing = requestAnimationFrame(again);
         };
+        this.placing = requestAnimationFrame(again);
         this.placing = requestAnimationFrame(again);
     }
     changeScript() {

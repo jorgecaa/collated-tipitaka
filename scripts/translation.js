@@ -11,12 +11,16 @@ import { appSettings } from './settings.js';
 import { qs, qsa, create, prepend, remove, setHtml } from './dom.js';
 import { keepReading } from './reading-anchor.js';
 
-const language = uiLanguage == PSEUDO_LANGUAGE ? SOURCE_LANGUAGE : uiLanguage;
+// the language of the interface now (qps shows the English translations, accented)
+const translationLanguage = () => uiLanguage == PSEUDO_LANGUAGE ? SOURCE_LANGUAGE : uiLanguage;
 const files = new Map();   // fileId → promise of its translations, null when it has none
+
+// the interface language changed without a reload: the translations of the new language are asked for
+document.addEventListener('ui-language-change', () => files.clear());
 
 function translationsOf(fileId) {
     if (!files.has(fileId)) {
-        files.set(fileId, fetch(`/translations/${language}/${fileId}.json`).then(answer => {
+        files.set(fileId, fetch(`/translations/${translationLanguage()}/${fileId}.json`).then(answer => {
             if (answer.status == 404) return null;   // no translation of this text in this language
             if (!answer.ok) throw new Error(`translations of ${fileId}: ${answer.status}`);
             return answer.json();
@@ -56,7 +60,7 @@ export function addTranslations(root, divs) {
         divs.forEach(div => {
             const text = lines[div.getAttribute('line-ind')];
             if (!text || childrenOf(div, '.line-translation').length) return;
-            div.appendChild(setHtml(create('div', { class: 'line-translation', lang: language }), marked(text)));
+            div.appendChild(setHtml(create('div', { class: 'line-translation', lang: translationLanguage() }), marked(text)));
             div.appendChild(aiNote());
         });
     }, [root]), e => {

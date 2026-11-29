@@ -10,8 +10,10 @@
  * accessible name (data-i18n-label) or metadata content (data-i18n-content).
  * Dynamic texts use t(key, params) for a string or UT(key, params) for an element.
  *
- * The language is, in this order: ?lang= in the address, the one chosen in the menu, English.
+ * The language at load is, in this order: ?lang= in the address, the one chosen in the menu, English.
  * ?lang=qps shows accented, lengthened text to reveal missing translations and layout issues.
+ * The language chosen in the menu is applied in place: the static texts are re-translated and the
+ * modules listen for the ui-language-change event to re-render what they had built.
  */
 const catalogFiles = import.meta.glob('../locales/*.json', { eager: true });
 const catalogs = new Map(Object.entries(catalogFiles).map(([path, mod]) =>
@@ -33,8 +35,9 @@ function chooseLanguage() {
     return SOURCE_LANGUAGE;
 }
 
-export const uiLanguage = chooseLanguage();
-const messages = catalogs.get(uiLanguage) || {};
+// mutable: the modules that imported it see the new language (ES module live bindings)
+export let uiLanguage = chooseLanguage();
+let messages = catalogs.get(uiLanguage) || {};
 const sourceMessages = catalogs.get(SOURCE_LANGUAGE);
 
 // languages offered in the menu: [code, name of the language in that language]
@@ -44,16 +47,23 @@ export function uiLanguageList() {
     return list;
 }
 
-// chosen in the menu: kept for the next visits; the page reloads in that language
+// chosen in the menu: kept for the next visits; the interface is re-translated in place, no reload,
+// so that what the reader has open (tabs, dictionary, scan, the reading position) stays as it is
 export function setUiLanguage(lang) {
+    if (lang != PSEUDO_LANGUAGE && !catalogs.has(lang)) return;
+    uiLanguage = lang;
+    messages = catalogs.get(lang) || {};
+    pluralRules = null; // those of the new locale
     const url = new URL(location.href);
     try {
         localStorage.setItem(STORAGE_KEY, lang);
-        url.searchParams.delete('lang');
+        url.searchParams.delete('lang'); // the address no longer chooses the language over the stored one
     } catch (e) {
-        url.searchParams.set('lang', lang);
+        url.searchParams.set('lang', lang); // no storage: the language kept for this visit in the address
     }
-    location.href = url.href;
+    if (history.replaceState) history.replaceState(history.state, '', url.href);
+    translateStatic(); // the static texts, in the new language
+    document.dispatchEvent(new CustomEvent('ui-language-change', { detail: lang }));
 }
 
 let pluralRules = null;

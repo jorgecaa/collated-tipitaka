@@ -28,7 +28,7 @@ export class PitakaTabs {
         this.commentaryButton = qs('#commentary-toggle');
         this.leftCommentary = hide(create('section', { class: 'related-panel related-primary' }));
         this.leftCommentaryTitle = create('div', { class: 'related-title' });
-        const backToText = create('button', { type: 'button', class: 'button related-back-to-text' }, t('text.back-to-text'));
+        const backToText = create('button', { type: 'button', class: 'button related-back-to-text', 'data-i18n': 'text.back-to-text' }, t('text.back-to-text'));
         append(this.leftCommentary, create('div', { class: 'related-head' }, this.leftCommentaryTitle, backToText));
         append(this.contents, this.leftCommentary);
         backToText.addEventListener('click', e => {
@@ -41,7 +41,7 @@ export class PitakaTabs {
         append(this.relatedPanel, relatedHead);
         this.relatedTitle = create('div', { class: 'related-title' });
         this.subcommentaryButton = hide(create('button', {
-            type: 'button', class: 'button related-subcommentary'
+            type: 'button', class: 'button related-subcommentary', 'data-i18n': 'text.go-subcommentary'
         }, t('text.go-subcommentary')));
         append(relatedHead, this.relatedTitle, this.subcommentaryButton);
         this.subcommentaryButton.addEventListener('click', e => {
@@ -49,21 +49,25 @@ export class PitakaTabs {
             if (!e.detail && this.related?.leftCommentary) backToText.focus();
         });
         const relatedClose = create('button', {
-            type: 'button', class: 'button related-close', title: t('tab.close'), 'aria-label': t('tab.close')
+            type: 'button', class: 'button related-close', title: t('tab.close'),
+            'data-i18n-title': 'tab.close', 'data-i18n-label': 'tab.close', 'aria-label': t('tab.close')
         }, create('i', { class: 'icon icon-x', 'aria-hidden': 'true' }));
         append(relatedHead, relatedClose);
         relatedClose.addEventListener('click', () => { this.closeRelated(); this.save(); });
         // one row of tabs: they narrow down to a minimum width, then the row scrolls sideways
-        this.strip = create('div', { class: 'tab-strip', role: 'tablist', 'aria-label': t('tab.list-open') });
+        this.strip = create('div', { class: 'tab-strip', role: 'tablist', 'aria-label': t('tab.list-open'),
+            'data-i18n-label': 'tab.list-open' });
         append(this.heads, this.strip);
         const actions = create('div', { class: 'tab-actions' });
         append(this.heads, actions);
         // at the end of the row: the open tabs, and the recently closed ones to reopen
-        this.listButton = create('button', { type: 'button', class: 'tab-list-button', title: t('tab.list'), 'aria-label': t('tab.list'),
+        this.listButton = create('button', { type: 'button', class: 'tab-list-button', title: t('tab.list'),
+            'data-i18n-title': 'tab.list', 'data-i18n-label': 'tab.list',
             'aria-expanded': 'false', 'aria-controls': 'tab-list' },
             create('span', { class: 'tab-count' }), create('i', { class: 'icon icon-chevron-down', 'aria-hidden': 'true' }));
         append(actions, this.listButton);
-        this.tabList = hide(create('div', { class: 'tab-list', id: 'tab-list', role: 'menu', 'aria-label': t('tab.list') }));
+        this.tabList = hide(create('div', { class: 'tab-list', id: 'tab-list', role: 'menu', 'aria-label': t('tab.list'),
+            'data-i18n-label': 'tab.list' }));
         append(actions, this.tabList);
         this.tabMenu = hide(create('div', { class: 'tab-menu', role: 'menu' })); // right click on a tab
         append(this.heads, this.tabMenu);
@@ -588,7 +592,8 @@ export class PitakaTabs {
             if (!activate) return false;
             if (this.curTCView == 'disabled') this.useTabs();
             tabId = getNewTabId();
-            const closeIcon = create('span', { class: 'icon close-icon icon-x icon-fw', title: t('tab.close'), 'aria-hidden': 'true' });
+            const closeIcon = create('span', { class: 'icon close-icon icon-x icon-fw', title: t('tab.close'),
+            'data-i18n-title': 'tab.close', 'aria-hidden': 'true' });
             const head = create('div', { class: 'tab-head special-tab', draggable: 'true', role: 'tab', id: `tab-head-${tabId}`,
                 'aria-controls': `tab-panel-${tabId}`, 'aria-selected': 'false', tabindex: '-1' },
                 icon, create('span', { class: 'head-label' }), closeIcon);
@@ -643,7 +648,8 @@ export class PitakaTabs {
         const tabId = getNewTabId();
         const ptTitle = PT(tabTitle(title));
         const headLabel = create('span', { class: 'head-label', title: ptTitle.textContent }, ptTitle); // the whole title
-        const closeIcon = create('span', { class: 'icon close-icon icon-x icon-fw', title: t('tab.close'), 'aria-hidden': 'true' });
+        const closeIcon = create('span', { class: 'icon close-icon icon-x icon-fw', title: t('tab.close'),
+            'data-i18n-title': 'tab.close', 'aria-hidden': 'true' });
         const collIcon = PitakaTabs.getCollIcon(fileId, collection);
         const headDiv = create('div', { class: 'tab-head', draggable: 'true', role: 'tab', id: `tab-head-${tabId}`,
             'aria-controls': `tab-panel-${tabId}`, 'aria-selected': 'false', tabindex: '-1' }, collIcon, headLabel, closeIcon);
@@ -718,11 +724,12 @@ export class PitakaTabs {
         else if (this.activeTabId) this.markInTree(this.activeTabId);
         this.updateTabCount();
     }
-    changeScript() {
-        if (this.tabs.size == 0) return;
-        const activeTabHead = this.tabs.get(this.activeTabId)[0];
-        PT_REFRESH(activeTabHead);
-        this.files.get(this.activeTabId)?.changeScript();
+    changeScript() { // the interface language (and the script with it) changed without a reload
+        this.tabs.forEach(([head]) => PT_REFRESH(head)); // the titles of the tabs
+        this.files.forEach(fd => fd.changeScript()); // each text, back at the line it was read at
+        for (const display of [this.related?.display, this.related?.leftCommentary?.display]) {
+            if (display) display.changeScript();
+        }
     }
     changeTextFormat() { // abbre and pageTags - cause text rerender
         this.files.forEach(fd => fd.refresh());
@@ -744,7 +751,8 @@ export class PitakaTabs {
     }
     static getCollIcon(fileId, collection) {
         const cls = collection.n.find(val => val[2] == fileId)[0].charAt(0).toUpperCase();
-        return create('span', { class: `${cls} coll-icon`, title: t(collectionNames.get(cls)) }, cls);
+        const key = collectionNames.get(cls);
+        return create('span', { class: `${cls} coll-icon`, title: t(key), 'data-i18n-title': key }, cls);
     }
     setTCView(newView) {
         this.curTCView = newView;

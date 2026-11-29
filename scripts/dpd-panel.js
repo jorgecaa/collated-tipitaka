@@ -210,28 +210,18 @@ class DpdPanel {
         document.body.appendChild(this.root);
         // hidden, the panel leaves a strip on the right edge of the window that shows it again
         this.rail = fromHtml(`<button type="button" id="dpd-rail"><i class="icon icon-book" aria-hidden="true"></i></button>`);
-        this.rail.setAttribute('title', t('dpd.show'));
-        this.rail.setAttribute('aria-label', t('dpd.show'));
         document.body.appendChild(this.rail);
         this.content = qs('.dpd-content', this.root);
         this.license = qs('.dpd-license', this.root);
         this.input = qs('.dpd-search input', this.root);
         this.status = qs('.dpd-status', this.root);
 
-        // interface texts
-        qs('.dpd-info-button .dpd-tip-text', this.root).textContent = t('dpd.how-to-use');
-        qs('.dpd-theme-button .dpd-tip-text', this.root).textContent = t('dpd.change-theme');
-        qs('.dpd-settings-button .dpd-tip-text', this.root).textContent = t('dpd.settings');
-        qs('.dpd-hide-button .dpd-tip-text', this.root).textContent = t('dpd.hide');
-        qs('.dpd-search-go .dpd-tip-text', this.root).textContent = t('dpd.search');
-        this.input.setAttribute('placeholder', t('dpd.placeholder'));
-        this.input.setAttribute('aria-label', t('dpd.search'));
-        append(qs('.dpd-hint', this.root), this.hintLine('dpd.hint-double-click', 'dpd.double-click'), create('br'),
-            this.hintLine('dpd.hint-drag', 'dpd.drag'));
+        // interface texts; again when the interface language changes without a reload
+        this.applyTexts();
+        document.addEventListener('ui-language-change', () => this.applyTexts());
 
         // the tabs of the dictionaries
         const tabs = qs('.dpd-tabs', this.root);
-        tabs.setAttribute('aria-label', t('dpd.dictionaries'));
         Object.keys(DICTIONARIES).forEach(key => {
             const tab = create('button', { type: 'button', role: 'tab', class: 'dpd-tab', dict: key }, DICTIONARIES[key].tab);
             tab.addEventListener('click', () => this.setDictionary(key));
@@ -265,8 +255,35 @@ class DpdPanel {
         this.setVisible(appSettings.get('dpdPanel') !== false); // shown until it is hidden
     }
 
-    setVisible(v, remember = true) {
-        this.visible = v;
+    // The texts of the panel: at init and again when the interface language has changed in place.
+    // An entry being read keeps its language (it is data, not interface); the how-to-use pane,
+    // when it is the one shown, is built again.
+    applyTexts() {
+        this.rail.setAttribute('title', t('dpd.show'));
+        this.rail.setAttribute('aria-label', t('dpd.show'));
+        qs('.dpd-info-button .dpd-tip-text', this.root).textContent = t('dpd.how-to-use');
+        qs('.dpd-theme-button .dpd-tip-text', this.root).textContent = t('dpd.change-theme');
+        qs('.dpd-settings-button .dpd-tip-text', this.root).textContent = t('dpd.settings');
+        qs('.dpd-hide-button .dpd-tip-text', this.root).textContent = t('dpd.hide');
+        qs('.dpd-search-go .dpd-tip-text', this.root).textContent = t('dpd.search');
+        this.input.setAttribute('placeholder', t('dpd.placeholder'));
+        this.input.setAttribute('aria-label', t('dpd.search'));
+        qs('.dpd-tabs', this.root).setAttribute('aria-label', t('dpd.dictionaries'));
+        const hint = qs('.dpd-hint', this.root);
+        empty(hint);
+        append(hint, this.hintLine('dpd.hint-double-click', 'dpd.double-click'), create('br'),
+            this.hintLine('dpd.hint-drag', 'dpd.drag'));
+        this.setPowerTexts(this.enabled);
+        if (qs(':scope > .dpd-info', this.content)) this.showInfo();
+    }
+
+    setPowerTexts(on) {
+        const button = qs('.dpd-power-button', this.root);
+        qs('.dpd-power-label', button).textContent = t(on ? 'dpd.disable' : 'dpd.enable');
+        qs('.dpd-tip-text', button).textContent = t(on ? 'dpd.disable-tip' : 'dpd.enable-tip');
+    }
+
+    setVisible(v, remember = true) {        this.visible = v;
         if (remember) {
             this.foldedForParallelReading = false;
             appSettings.set('dpdPanel', v);
@@ -304,10 +321,8 @@ class DpdPanel {
         this.enabled = on;
         appSettings.set('dpdEnabled', on);
         this.root.classList.toggle('dpd-disabled', !on);
-        const button = qs('.dpd-power-button', this.root);
-        qs('.dpd-power-label', button).textContent = t(on ? 'dpd.disable' : 'dpd.enable');
-        qs('.dpd-tip-text', button).textContent = t(on ? 'dpd.disable-tip' : 'dpd.enable-tip');
-        button.setAttribute('aria-pressed', String(!on));
+        this.setPowerTexts(on);
+        qs('.dpd-power-button', this.root).setAttribute('aria-pressed', String(!on));
         this.input.disabled = !on;
         qs('.dpd-search-go', this.root).disabled = !on;
         qsa('.dpd-tab', this.root).forEach(tab => { tab.disabled = !on; });

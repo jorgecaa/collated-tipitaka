@@ -8,7 +8,7 @@
 // address (?q=…), so that a reload or a shared link gives the same results.
 
 import { PT, appSettings } from './settings.js';
-import { t, UT, serverMessage } from './i18n.js';
+import { t, UT, serverMessage, translateStatic } from './i18n.js';
 import { TextProcessor } from './pali-script.js';
 import { PitakaTree } from './pitaka-tree.js';
 import { titleStorage, SearchFilter, TSE, fileNameFilter } from './search-common.js';
@@ -85,15 +85,18 @@ class SearchClient {
         this.formsCard = create('div', { class: 'sf-card search-forms-card' }, this.formsList);
         this.sortSelect = create('select', { id: 'search-sort', class: 'sf-control sf-select' },
             option('book', 'search.sort-book'), option('left', 'search.sort-left'), option('right', 'search.sort-right'));
+        const sortLabel = UT('search.sort');
+        sortLabel.setAttribute('data-i18n', 'search.sort'); // re-translated when the interface language changes
         this.results = create('ol', { id: 'search-results', class: 'search-hits' });
         this.pager = create('div', { id: 'search-pager', class: 'search-pager', role: 'status' }); // how many are shown
         this.resultsRoot = create('div', { class: 'search-results-pane' },
             create('div', { class: 'search-progress', 'aria-hidden': 'true' }, create('div', { class: 'search-progress-bar' })),
             this.status, this.formsCard,
-            create('label', { class: 'search-sort' }, UT('search.sort'), document.createTextNode(' '), this.sortSelect),
+            create('label', { class: 'search-sort' }, sortLabel, document.createTextNode(' '), this.sortSelect),
             create('div', { class: 'sf-card search-hits-card' }, this.results),
             this.pager);
         this.formsCard.style.display = 'none';
+        document.addEventListener('ui-language-change', () => this.onLanguageChange());
     }
     registerEvents() {
         const button = qs('#search-button');
@@ -218,6 +221,17 @@ class SearchClient {
         const all = titleStorage.topParentsInfo;
         if (this.filterParents.length >= all.length) return [];
         return all.map((info, i) => this.filterParents.indexOf(info[TSE.id]) >= 0 ? fileNameFilter[i] : '').filter(Boolean);
+    }
+    // the interface language (and the script with it) changed without a reload: the pane's fixed
+    // texts and the hits shown, again in the new language
+    onLanguageChange() {
+        this.showOptions(); // the placeholder and the sort chosen, as they are
+        translateStatic(this.resultsRoot); // the sort label and options, kept while the tab is closed
+        if (this.answer && this.req && this.sent) { // results shown: rendered again, in the new language
+            const box = this.resultsRoot.parentElement, top = box ? box.scrollTop : 0;
+            this.render(this.req);
+            if (box) box.scrollTop = top;
+        }
     }
     schedule(delay) {
         clearTimeout(this.timer);

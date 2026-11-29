@@ -10,8 +10,8 @@
 const optionsOf = group => Array.prototype.filter.call(group.children, el => el.classList.contains('option'));
 
 // group: the .custom-radio element, named by the heading just before it, if any; chooseOnMove:
-// false where a choice should not follow the arrows (the language, which reloads the page), so
-// that they only move the focus and Space or Enter chooses
+// false where the arrows should not choose (the language: a wrong arrow key press would change it),
+// so that they only move the focus and Space or Enter chooses
 export function radioGroup(group, { chooseOnMove = true } = {}) {
     group.setAttribute('role', 'radiogroup');
     const heading = group.previousElementSibling;

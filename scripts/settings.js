@@ -149,3 +149,10 @@ export function PT_REFRESH(root = document) {
 }
 
 export const appSettings = new AppSettings();
+
+// the script follows the interface language also when it changes without a reload (i18n.js):
+// the modules that re-render on the event read it with appSettings.get('paliScript')
+document.addEventListener('ui-language-change', () => {
+    const script = languageScripts.get(uiLanguage) || Script.RO;
+    if (appSettings.get('paliScript') != script) appSettings.set('paliScript', script);
+});

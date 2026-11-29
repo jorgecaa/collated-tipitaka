@@ -40,7 +40,10 @@ class ScanPanel {
             <div class="scan-view"></div>
             <div class="scan-msg"></div>
         </div>`);
-        qs('.scan-alignment-warning', this.root).appendChild(UT('scan.alignment-warning'));
+        // marked, so that translateStatic re-translates it when the interface language changes
+        const warning = UT('scan.alignment-warning');
+        warning.setAttribute('data-i18n', 'scan.alignment-warning');
+        qs('.scan-alignment-warning', this.root).appendChild(warning);
         const credit = create('div', { class: 'scan-rights' }, rightsLink());
         this.root.appendChild(credit);
         qs('#text-view-area .tab-contents').appendChild(this.root);
@@ -59,6 +62,12 @@ class ScanPanel {
         tool('icon-x', 'scan.close', 'scan-close', () => this.setVisible(false));
         this.view = qs('.scan-view', this.root);
         this.viewer = new ScanViewer(this.view, { fit: 'width' });
+        // the interface language changed without a reload: the message and the label, in the new one
+        // (the warning and the fixed texts are re-translated by translateStatic, the panel is in the document)
+        document.addEventListener('ui-language-change', () => {
+            if (this.msg) this.message(this.msg.key, this.msg.params, this.msg.keep);
+            if (this.volume && this.page) this.showLabel(this.page, this.labelNote);
+        });
 
         qs('#scan-toggle').addEventListener('click', () => {
             if (!this.visible) vManager.showPane('text'); // the panel lives in the text view
@@ -294,6 +303,7 @@ class ScanPanel {
 
     showLabel(p, note) {
         if (!this.volume) return;
+        this.labelNote = note || ''; // kept, to show it again when the interface language changes
         const volume = this.volume.folder.replace(/^\d+-/, '');
         const ref = qs('.scan-ref', this.root);
         ref.textContent = t('scan.page-label', { volume, page: p });
@@ -302,6 +312,7 @@ class ScanPanel {
 
     // Shows a message instead of the page; '' hides it. keep: the page shown stays, the message above it.
     message(key, params = {}, keep = false) {
+        this.msg = key ? { key, params, keep } : null; // kept, to show it again in the new language
         const msg = qs('.scan-msg', this.root);
         msg.textContent = '';
         if (key) msg.appendChild(UT(key, params));

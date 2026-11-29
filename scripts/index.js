@@ -1,5 +1,5 @@
 import './vendor.js'; // first: the globals the other modules use ($, dialogPolyfill)
-import { qs, qsa, create, append, fromHtml, on } from './dom.js';
+import { qs, qsa, create, append, empty, fromHtml, on } from './dom.js';
 import { initTranslationToggle } from './translation.js';
 import { paliScriptInfo } from './pali-script.js';
 import { appSettings, languageScripts, languageFlags } from './settings.js';
@@ -9,8 +9,8 @@ import { searchClient } from './search-client.js';
 import { sideTabs } from './side-tabs.js';
 import { PitakaTree } from './pitaka-tree.js';
 import { LinkHandler } from './note-tag.js';
-import { Util, slideMenu, openLinkedDocument } from './util.js';
-import { radioGroup } from './radio-group.js';
+import { Util, slideMenu, openLinkedDocument, vManager } from './util.js';
+import { radioGroup, syncRadios } from './radio-group.js';
 import { scanPanel } from './scan-panel.js';
 import { apparatusPopup } from './apparatus-popup.js';
 import { dpdPanel } from './dpd-panel.js';
@@ -51,27 +51,43 @@ searchClient.init(appTree, appTabs);
 // populating the language menu and reader options
 // Language menu (top bar): the language sets both the interface and the script of the Pali text,
 // with the flag of that script, or of the language itself (languageFlags); offered when there is
-// more than one language
-const languages = uiLanguageList();
-document.body.classList.toggle('single-language', languages.length < 2);
-languages.forEach(([code, name]) => {
-    const script = languageScripts.get(code) || languageScripts.get('en');
-    const flag = languageFlags.has(code) ? { f: languageFlags.get(code) } : paliScriptInfo.get(script)[3];
-    const option = Util.createLanguageSelectOption(code, ['', name, [], flag]);
-    option.classList.toggle('active', code == uiLanguage);
-    append(qs('#lang-menu .lang-menu-list'), option);
-});
-// the arrows only move among the languages; Space or Enter chooses one (it reloads the page)
+// more than one language. Rebuilt on every change: the options and their active state, and the
+// current language shown by the button
 const languageList = qs('#lang-menu .lang-menu-list');
-languageList.setAttribute('aria-label', t('nav.language-menu-title'));
+function populateLanguageMenu() {
+    const languages = uiLanguageList();
+    document.body.classList.toggle('single-language', languages.length < 2);
+    empty(languageList);
+    languages.forEach(([code, name]) => {
+        const script = languageScripts.get(code) || languageScripts.get('en');
+        const flag = languageFlags.has(code) ? { f: languageFlags.get(code) } : paliScriptInfo.get(script)[3];
+        const option = Util.createLanguageSelectOption(code, ['', name, [], flag]);
+        option.classList.toggle('active', code == uiLanguage);
+        append(languageList, option);
+    });
+    syncRadios(languageList); // the roles and the one option reached with Tab, after the rebuild
+    qsa('.lang-toggle .lang-current').forEach(el => {
+        el.textContent = (languages.find(([code]) => code == uiLanguage) || ['', ''])[1];
+    });
+}
+populateLanguageMenu();
+// the arrows only move among the languages; Space or Enter chooses one (the interface is re-translated in place)
 radioGroup(languageList, { chooseOnMove: false });
-qsa('.lang-toggle .lang-current').forEach(el => {
-    el.textContent = (languages.find(([code]) => code == uiLanguage) || ['', ''])[1];
-});
-on(qs('#lang-menu .lang-menu-list'), 'click', '.option', (e, option) => {
+on(languageList, 'click', '.option', (e, option) => {
     const code = option.getAttribute('value');
     if (code == uiLanguage) slideMenu(qs('#lang-menu'), false, { duration: 200 });
-    else setUiLanguage(code); // reloads the page in that language and script
+    else { // re-translates the interface in place (i18n.js); no reload, nothing is lost
+        setUiLanguage(code);
+        slideMenu(qs('#lang-menu'), false, { duration: 200 });
+    }
+});
+// the interface language changed without a reload: the menu and the bar button name the new one,
+// the tree and the texts follow the new script of the Pali (settings.js has already set it)
+document.addEventListener('ui-language-change', () => {
+    populateLanguageMenu();
+    appTree.changeScript();
+    appTabs.changeScript();
+    vManager.updateTreeToggle();
 });
 
 function changeTextSize(size) { // only the text being read: the rest of the interface keeps its size

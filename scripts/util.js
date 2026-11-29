@@ -184,6 +184,7 @@ class ViewManager {
     constructor() {
         this.curPane = this.prevPane = '';
         this.documentRequests = new Map();
+        this.documentMeta = new Map(); // how each document pane was loaded, to load it again in the new language
         this.registerEvents();
         this.showPane('text'); // the settings are in the menu: the start is the text view, empty until a text is opened
     }
@@ -349,6 +350,7 @@ class ViewManager {
     }
     // languages: those the document has besides English, its source and fallback
     async loadDocument(pane, load, section, languages = ['es', 'km']) {
+        this.documentMeta.set(pane, { load, section, languages });
         const areaDiv = qs(this.getPaneRoot(pane));
         this.showPane(pane);
         if (!this.documentRequests.has(pane)) {
@@ -378,9 +380,26 @@ class ViewManager {
             }
         }
     }
+    // the interface language changed without a reload: the document panes are emptied and the one
+    // shown is loaded again in the new language; the others, when they are opened
+    reloadDocuments() {
+        const panes = [...this.documentRequests.keys()];
+        this.documentRequests.clear();
+        panes.forEach(pane => {
+            const areaDiv = qs(this.getPaneRoot(pane));
+            qsa(':scope > .UT, :scope > .help-error', areaDiv).forEach(remove);
+            const meta = this.documentMeta.get(pane);
+            if (!meta) return;
+            if (pane == this.curPane) this.loadDocument(pane, meta.load, meta.section, meta.languages);
+            else this.documentRequests.delete(pane);
+        });
+    }
 }
 
 export const vManager = new ViewManager();
+
+// the interface language changed in place (i18n.js): the documents open, in the new language
+document.addEventListener('ui-language-change', () => vManager.reloadDocuments());
 
 export function openLinkedDocument() {
     if (location.hash === `#${RIGHTS_SECTION}`) vManager.loadHelp(RIGHTS_SECTION);
