@@ -61,3 +61,6 @@ server-data/cache/
 
 # E-Piṭaka translations under each paragraph, built by tools/translations/build.py
 server-data/translations/
+
+# Local backups of national-edition scans: never published
+server-data/respaldo-escaneos-*/
