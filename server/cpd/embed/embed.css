@@ -1,0 +1,12 @@
+/* Injected into the pages of cpd.uni-koeln.de that server/cpd relays to the CPD tab of the
+   reader's dictionary panel: the logo, the help and the foot go, and the list of entries and the
+   article stand one above the other, as the panel is narrow. */
+#logo, #foot, #help-panel, #main > hr, #contents > hr { display: none !important; }
+html, body { margin: 0 !important; padding: 0 !important; }
+#main { margin: 0 !important; padding: 6px 8px !important; width: auto !important; max-width: none !important; }
+.top-panel, .bottom-panel { display: block !important; }
+.left-panel, .right-panel { float: none !important; width: auto !important; max-width: none !important; margin: 0 !important; }
+#entries ol { margin: 4px 0; padding-left: 1.6em; }
+#entries a[data-id] { cursor: pointer; }
+#entries a.cpd-open { font-weight: bold; }
+#article { margin-top: 8px; }

@@ -1,0 +1,230 @@
+// Package cpd shows A Critical Pāli Dictionary in the CPD tab of the reader's dictionary panel, as
+// the University of Cologne publishes it (cpd.uni-koeln.de), inside a frame, the way server/dop
+// shows the DoP. The site asks for its files with absolute paths, so it is relayed whole on an
+// origin of its own, given by -cpd-url (cpd.localhost here; on a public server a subdomain, or a
+// port of the reader's own host such as https://example.org:8444). Its pages get embed/embed.css
+// and embed/embed.js, which remove its logo, help and foot and open it at the word asked for:
+// <cpd-url>/search?q=word.
+//
+// The CPD is a small academic site, so the relay asks it as little as it can:
+//   - only GET and HEAD are relayed;
+//   - every answer is kept a month (cache.go, server/relaycache: in memory and on disk in
+//     server-data/cache/cpd/), so a word is asked for once, by the first reader, also after a
+//     restart; the page of the search, the same for every word, is asked for once;
+//   - at most 2 requests are made to it at a time and they start at least half a second apart; a
+//     request that cannot start within 20 s is answered 503 without reaching it.
+//
+// GET /cpd/config, on the reader's host, answers {url}: the address of the relay.
+package cpd
+
+import (
+	"context"
+	_ "embed"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+)
+
+const upstream = "https://cpd.uni-koeln.de"
+
+// the largest answer relayed
+const maxBody = 16 << 20
+
+// the pace of the requests to cpd.uni-koeln.de
+const (
+	maxConcurrent = 2
+	minInterval   = 500 * time.Millisecond
+	maxWait       = 20 * time.Second
+)
+
+//go:embed embed/embed.css
+var embedCSS []byte
+
+//go:embed embed/embed.js
+var embedJS []byte
+
+var (
+	publicURL = "" // the relay as the browser reaches it
+	relayHost = "" // its host name, with the port when the address names one
+	client    = &http.Client{
+		Timeout:       30 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+
+	slots    = make(chan struct{}, maxConcurrent) // requests to the CPD under way
+	paceLock sync.Mutex
+	nextAt   time.Time // when the next request to the CPD may start
+
+	errBusy = errors.New("too many requests waiting for cpd.uni-koeln.de")
+)
+
+// Init sets the address of the relay (empty turns the CPD tab off), the directory where its cache
+// is kept and how many bytes its files may take.
+func Init(address, cacheDir string, cacheBytes int64) error {
+	publicURL = strings.TrimRight(address, "/")
+	if publicURL == "" {
+		return nil
+	}
+	if err := pages.UseDir(cacheDir, cacheBytes); err != nil {
+		return fmt.Errorf("cache kept only in memory: %w", err)
+	}
+	u, err := url.Parse(publicURL)
+	if err != nil {
+		return err
+	}
+	relayHost = strings.ToLower(u.Hostname())
+	if u.Port() != "" {
+		relayHost = strings.ToLower(u.Host)
+	}
+	return nil
+}
+
+// HandleConfig answers GET /cpd/config with {url}: where the CPD tab's frame opens.
+func HandleConfig(c *fiber.Ctx) error {
+	if publicURL == "" {
+		return c.Status(fiber.StatusServiceUnavailable).JSON(fiber.Map{
+			"error": "CPD relay turned off (-cpd-url)", "code": "cpd-missing"})
+	}
+	return c.JSON(fiber.Map{"url": publicURL})
+}
+
+// Relay answers every request whose host is the relay's, and passes the others on. It goes before
+// the security headers of the reader, which would forbid the frame.
+func Relay(c *fiber.Ctx) error {
+	if relayHost == "" || requestHost(c.Hostname()) != relayHost {
+		return c.Next()
+	}
+	switch c.Path() {
+	case "/_embed/embed.css":
+		c.Set(fiber.HeaderContentType, "text/css; charset=utf-8")
+		c.Set(fiber.HeaderCacheControl, "no-cache")
+		return c.Send(embedCSS)
+	case "/_embed/embed.js":
+		c.Set(fiber.HeaderContentType, "text/javascript; charset=utf-8")
+		c.Set(fiber.HeaderCacheControl, "no-cache")
+		return c.Send(embedJS)
+	}
+	if c.Method() != fiber.MethodGet && c.Method() != fiber.MethodHead {
+		return c.SendStatus(fiber.StatusMethodNotAllowed)
+	}
+	key := cacheKey(c)
+	if a := pages.Get(key); a != nil {
+		return send(c, a, true)
+	}
+	uri := string(c.Request().RequestURI())
+	if c.Path() == "/search" {
+		uri = key // the page of the search without the word, which embed.js reads in the browser
+	}
+	a, _, err := pages.Fetch(key, func() (*answer, []string, error) {
+		a, err := fetch(uri, c.Get("Accept"))
+		return a, nil, err
+	})
+	if err == errBusy {
+		c.Set(fiber.HeaderRetryAfter, "10")
+		return c.Status(fiber.StatusServiceUnavailable).SendString("cpd.uni-koeln.de is busy; try again shortly")
+	}
+	if err != nil {
+		return c.Status(fiber.StatusBadGateway).SendString("cpd.uni-koeln.de could not be reached: " + err.Error())
+	}
+	return send(c, a, false)
+}
+
+// wait for a slot and for the pace; release must be called when the request is done
+func acquire() (release func(), err error) {
+	timer := time.NewTimer(maxWait)
+	defer timer.Stop()
+	select {
+	case slots <- struct{}{}:
+	case <-timer.C:
+		return nil, errBusy
+	}
+	paceLock.Lock()
+	now := time.Now()
+	start := nextAt
+	if start.Before(now) {
+		start = now
+	}
+	nextAt = start.Add(minInterval)
+	paceLock.Unlock()
+	if d := time.Until(start); d > 0 {
+		time.Sleep(d)
+	}
+	return func() { <-slots }, nil
+}
+
+// fetch asks the CPD for uri, at the pace above
+func fetch(uri, accept string) (*answer, error) {
+	release, err := acquire()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, upstream+uri, nil)
+	if err != nil {
+		return nil, err
+	}
+	if accept != "" {
+		req.Header.Set("Accept", accept)
+	}
+	req.Header.Set("Accept-Encoding", "identity") // uncompressed, so that the page can take the injected files
+	req.Header.Set("User-Agent", "collated-tipitaka relay of the CPD tab (cached; https://github.com/jorgecaa/collated-tipitaka)")
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	if err != nil {
+		return nil, err
+	}
+	a := &answer{Status: resp.StatusCode, Header: map[string]string{}, Body: data}
+	for _, h := range []string{"Content-Type", "Last-Modified", "ETag"} {
+		if v := resp.Header.Get(h); v != "" {
+			a.Header[h] = v
+		}
+	}
+	if loc := resp.Header.Get("Location"); loc != "" {
+		a.Header["Location"] = strings.Replace(loc, upstream, publicURL, 1)
+	}
+	if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") {
+		page := strings.Replace(string(data), "</head>", `<link rel="stylesheet" href="/_embed/embed.css"></head>`, 1)
+		page = strings.Replace(page, "</body>", `<script src="/_embed/embed.js"></script></body>`, 1)
+		a.Body = []byte(page)
+	}
+	return a, nil
+}
+
+// send answers the browser with a, which it may keep for a day when it is a success
+func send(c *fiber.Ctx, a *answer, hit bool) error {
+	for h, v := range a.Header {
+		c.Set(h, v)
+	}
+	if a.Status == http.StatusOK {
+		c.Set(fiber.HeaderCacheControl, "public, max-age=86400")
+	}
+	if hit {
+		c.Set("X-Relay-Cache", "hit")
+	} else {
+		c.Set("X-Relay-Cache", "miss")
+	}
+	return c.Status(a.Status).Send(a.Body)
+}
+
+// the host of a request as relayHost is written: with its port when relayHost has one
+func requestHost(host string) string {
+	if strings.Contains(relayHost, ":") {
+		return strings.ToLower(host)
+	}
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	return strings.ToLower(host)
+}

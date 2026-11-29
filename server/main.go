@@ -18,6 +18,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	fiberrecover "github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/pnfo/tipitaka-go/server/backend"
+	"github.com/pnfo/tipitaka-go/server/cpd"
 	"github.com/pnfo/tipitaka-go/server/dop"
 	"github.com/pnfo/tipitaka-go/server/dpd"
 	"github.com/pnfo/tipitaka-go/server/editionscans"
@@ -35,6 +36,8 @@ var (
 	dpdURL     = ""
 	dopURL     = ""
 	dopCacheMB = 0
+	cpdURL     = ""
+	cpdCacheMB = 0
 	bjtCacheMB = 0
 	dpdCacheMB = 0
 	exePath    = ""
@@ -54,6 +57,8 @@ func main() {
 	flag.StringVar(&dpdURL, "dpd-url", "https://dpdict.net", "Digital Pāḷi Dictionary server that the dictionary panel queries.")
 	flag.StringVar(&dopURL, "dop-url", "http://dop.localhost"+PORT, "Address, with a host name of its own, at which this server relays gandhari.org for the DoP tab of the dictionary panel; empty turns the tab off.")
 	flag.IntVar(&dopCacheMB, "dop-cache-mb", dop.DefaultDiskBytes>>20, "Megabytes the cache of the DoP relay may take on disk (server-data/cache/dop); the least recently used answers go first.")
+	flag.StringVar(&cpdURL, "cpd-url", "http://cpd.localhost"+PORT, "Address, with an origin of its own (a host name, or a port of the reader's host), at which this server relays cpd.uni-koeln.de for the CPD tab of the dictionary panel; empty turns the tab off.")
+	flag.IntVar(&cpdCacheMB, "cpd-cache-mb", cpd.DefaultDiskBytes>>20, "Megabytes the cache of the CPD relay may take on disk (server-data/cache/cpd); the least recently used answers go first.")
 	flag.IntVar(&bjtCacheMB, "bjt-cache-mb", editionscans.DefaultDiskBytes>>20, "Megabytes the cache of the BJT scans relayed from pitaka.lk may take on disk (server-data/cache/bjt); the least recently used pages go first.")
 	flag.IntVar(&dpdCacheMB, "dpd-cache-mb", dpd.DefaultDiskBytes>>20, "Megabytes the cache of the answers relayed from DPD may take on disk (server-data/cache/dpd); the least recently used answers go first.")
 	flag.Parse()
@@ -90,6 +95,11 @@ func main() {
 		color.Yellow("DoP relay (%s): %s", dopURL, err)
 	}
 	app.Use(dop.Relay)
+	// CPD tab: cpd.uni-koeln.de relayed the same way, on an origin of its own (-cpd-url), slowly
+	if err := cpd.Init(cpdURL, getPathToFile(filepath.Join("server-data", "cache", "cpd")), int64(cpdCacheMB)<<20); err != nil {
+		color.Yellow("CPD relay (%s): %s", cpdURL, err)
+	}
+	app.Use(cpd.Relay)
 	// Security headers. The reader is not cross-origin isolated (it needs no SharedArrayBuffer), and
 	// require-corp would block the DoP tab's frame, which comes from another origin (-dop-url)
 	app.Use(helmet.New(helmet.Config{CrossOriginEmbedderPolicy: "unsafe-none"}))
@@ -157,6 +167,7 @@ func main() {
 	app.Get("/mw/entries", mw.HandleEntries)
 	// DoP tab of the dictionary panel: where its frame opens (the relay above)
 	app.Get("/dop/config", dop.HandleConfig)
+	app.Get("/cpd/config", cpd.HandleConfig)
 
 	// problems reported by the readers from the popups: kept here only
 	reportsPath := getPathToFile(filepath.Join("server-data", "db", "reports.db"))

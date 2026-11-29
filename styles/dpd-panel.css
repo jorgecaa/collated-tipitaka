@@ -657,9 +657,11 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 #dpd-panel .mw-entry .hom { font-weight: bold; }
 
 /* ---------- DoP (dop.js): gandhari.org in a frame that fills the entries area ---------- */
-#dpd-panel[dictionary=dop] .dpd-content { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+#dpd-panel[dictionary=dop] .dpd-content,
+#dpd-panel[dictionary=cpd] .dpd-content { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 #dpd-panel .dop-frame { display: block; flex: 1 1 0; min-height: 0; width: 100%; border: 0; background: #ffffff; }
-#dpd-panel[dictionary=dop] .dpd-visit { margin: 8px 10px; }
+#dpd-panel[dictionary=dop] .dpd-visit,
+#dpd-panel[dictionary=cpd] .dpd-visit { margin: 8px 10px; }
 
 /* the note at the top of the DoP tab inviting the reader to the dictionary's own website:
    set like a scholarly note, in an italic serif between two fine rules */

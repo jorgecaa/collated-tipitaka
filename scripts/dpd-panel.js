@@ -16,6 +16,8 @@
 //        (mw.js): the entries of the Sanskrit DPD gives for the word.
 //   DoP  A Dictionary of Pāli (Margaret Cone), gandhari.org in a frame, relayed by the server
 //        (dop.js), opened at the first lemma DPD gives for the word, or at the word itself.
+//   CPD  A Critical Pāli Dictionary, cpd.uni-koeln.de in a frame, relayed by the server (cpd.js) in
+//        the same way and opened at the same lemma.
 // The tab shown is kept; the history holds the words looked up, shown in the tab of the moment.
 // The entries come in English from the dictionaries and are not interface text: only the panel
 // is translated.
@@ -27,6 +29,7 @@ import { grammarCard } from './grammar-card.js';
 import { pedHeadwords, pedEntries } from './ped.js';
 import { sanskritWords, mwEntries } from './mw.js';
 import { dopPage } from './dop.js';
+import { cpdPage } from './cpd.js';
 import { renderAnswer, suggestionsHtml } from './dpd-entry.js';
 import { localizeDpdTables } from './dpd-tables.js';
 import { qs, qsa, create, append, fromHtml, setHtml, empty, remove, show, hide, toggle, isVisible, position } from './dom.js';
@@ -57,6 +60,7 @@ const DICTIONARIES = {
     mw: { tab: 'MW', title: 'Monier-Williams Sanskrit-English Dictionary', short: 'Monier-Williams',
         site: 'https://www.sanskrit-lexicon.uni-koeln.de' },
     dop: { tab: 'DoP', title: 'A Dictionary of Pāli', short: 'DoP', site: 'https://gandhari.org/dictionary?section=dop' },
+    cpd: { tab: 'CPD', title: 'A Critical Pāli Dictionary', short: 'CPD', site: 'https://cpd.uni-koeln.de' },
 };
 const MW_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/3.0/';
 // the credit at the foot of the DPD tab when its entries come from the server's own extraction:
@@ -572,6 +576,11 @@ class DpdPanel {
         if (!item.dop) item.dop = this.wordAndLemmas(item).then(words => dopPage(words[1] || words[0]));
         return item.dop;
     }
+    // the CPD page of the word of a history item, found once, at the same lemma: {url} or {failed}
+    cpdOf(item) {
+        if (!item.cpd) item.cpd = this.wordAndLemmas(item).then(words => cpdPage(words[1] || words[0]));
+        return item.cpd;
+    }
 
     // the MW entries of the word of a history item, looked up once: {entries, sanskrit, failed}
     // with sanskrit the Sanskrit DPD gives for it, which the words looked up come from
@@ -625,11 +634,15 @@ class DpdPanel {
             if (seq == this.searchSeq) this.setTab('dop', found.failed ? serverMessage(found.failed, 0) : null);
             return found;
         });
-        if (this.dict == 'dop') {
+        const cpd = this.cpdOf(item).then(found => {
+            if (seq == this.searchSeq) this.setTab('cpd', found.failed ? serverMessage(found.failed, 0) : null);
+            return found;
+        });
+        if (this.dict == 'dop' || this.dict == 'cpd') {
             this.setStatus(t('dpd.loading'), true);
-            const found = await dop;
+            const found = await (this.dict == 'dop' ? dop : cpd);
             if (seq != this.searchSeq) return;
-            if (found.url) return this.showDop(found);
+            if (found.url) return this.dict == 'dop' ? this.showDop(found) : this.showCpd(found);
         }
         // the PED's entries only for its tab: the other lookups need just its index
         const local = { ped: () => ped.then(found => found.headwords.length ? this.pedEntriesOf(item) : { entries: [] }),
@@ -727,6 +740,15 @@ class DpdPanel {
         this.setContent(this.visitNote('A Dictionary of Pāli', site, 'gandhari.org'),
             create('iframe', { class: 'dop-frame', src: url, title: DICTIONARIES.dop.title }));
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.dop-credit')));
+    }
+
+    // the CPD in a frame, at the lemma of the word (the same frame as the DoP's)
+    showCpd({ url, site }) {
+        this.showDictionary('cpd');
+        this.setStatus('');
+        this.setContent(this.visitNote('A Critical Pāli Dictionary', site, 'cpd.uni-koeln.de'),
+            create('iframe', { class: 'dop-frame', src: url, title: DICTIONARIES.cpd.title }));
+        this.setLicense(create('div', { class: 'license-line' }, t('dpd.cpd-credit')));
     }
 
     setStatus(text, loading = false) {
@@ -958,6 +980,7 @@ class DpdPanel {
         this.setTab('ped', null);
         this.setTab('mw', null);
         this.setTab('dop', null);
+        this.setTab('cpd', null);
         this.showDictionary();
     }
 
