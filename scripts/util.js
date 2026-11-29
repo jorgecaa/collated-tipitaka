@@ -195,6 +195,9 @@ class ViewManager {
         this.prevPane = this.curPane;
         this.curPane = pane;
         document.documentElement.classList.toggle('editorial-open', DOCUMENT_PANES.includes(pane));
+        // back from a document to the text: the address no longer names it (not at startup, where the
+        // address may name the document to open)
+        if (pane == 'text' && DOCUMENT_PANES.includes(this.prevPane)) setDocumentHash('');
         this.hideOverlappingContainers();
     }
     // gets the root element for the given pane
@@ -353,6 +356,8 @@ class ViewManager {
         this.documentMeta.set(pane, { load, section, languages });
         const areaDiv = qs(this.getPaneRoot(pane));
         this.showPane(pane);
+        // the address names the document (and the section of the help), so a reload opens it again
+        setDocumentHash(pane == 'help' ? (section || 'help') : pane == 'editorial' ? EDITORIAL_SECTION : FAQ_SECTION);
         if (!this.documentRequests.has(pane)) {
             const language = languages.includes(locale()) ? locale() : SOURCE_LANGUAGE;
             const request = load(language).then(html => {
@@ -402,8 +407,17 @@ export const vManager = new ViewManager();
 // the interface language changed in place (i18n.js): the documents open, in the new language
 document.addEventListener('ui-language-change', () => vManager.reloadDocuments());
 
+// the address of the reader with the hash of the document open, or none; the query (the search) is kept
+function setDocumentHash(name) {
+    if (!history.replaceState || location.hash === (name ? `#${name}` : '')) return;
+    history.replaceState(history.state, '', location.pathname + location.search + (name ? `#${name}` : ''));
+}
+
 export function openLinkedDocument() {
-    if (location.hash === `#${RIGHTS_SECTION}`) vManager.loadHelp(RIGHTS_SECTION);
-    if (location.hash === `#${EDITORIAL_SECTION}`) vManager.loadEditorial();
-    if (location.hash === `#${FAQ_SECTION}`) vManager.loadFaq();
+    const name = location.hash.slice(1);
+    if (!/^[a-z0-9-]+$/.test(name)) return;
+    if (name === EDITORIAL_SECTION) vManager.loadEditorial();
+    else if (name === FAQ_SECTION) vManager.loadFaq();
+    // the help and its sections: those the menu and the help buttons of the options open
+    else if (name === 'help' || qs(`#menu-list [sec="${name}"], #options-dialog [sec="${name}"]`)) vManager.loadHelp(name);
 }
