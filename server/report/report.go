@@ -1,10 +1,12 @@
 // Package report receives the problems readers report from the popups of the reader (the
 // "Report a problem" button of the apparatus popup and of the grammar card):
 //
-//	POST /report   {name?, email?, message, website, context}
+//	GET  /report/config   {turnstile}: the site key of the human check, or "" (turnstile.go)
+//	POST /report          {name?, email?, message, website, turnstile?, context}
 //
-// Each report is kept in server-data/db/reports.db, which only this server writes; nothing is
-// sent elsewhere, since a report may carry the reader's name and email. The field "website" is
+// Each report is kept in server-data/db/reports.db, which only this server writes, and, when the
+// server is given an SMTP account (mail.go), mailed to the maintainer; it is sent nowhere else,
+// since a report may carry the reader's name and email. The field "website" is
 // hidden in the form: only a robot fills it in, and its report is dropped.
 package report
 
@@ -57,7 +59,8 @@ type request struct {
 	Name    string  `json:"name"`
 	Email   string  `json:"email"`
 	Message string  `json:"message"`
-	Website string  `json:"website"` // hidden in the form: filled in only by robots
+	Website string  `json:"website"`   // hidden in the form: filled in only by robots
+	Token   string  `json:"turnstile"` // the token of the Turnstile box, when there is one
 	Context Context `json:"context"`
 }
 
@@ -66,6 +69,8 @@ func Init(dbPath string) error {
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
 		return err
 	}
+	initMail()
+	initTurnstile()
 	var err error
 	if db, err = sqlx.Open("sqlite3", dbPath+"?_busy_timeout=5000"); err != nil {
 		return err
@@ -126,6 +131,9 @@ func Handle(c *fiber.Ctx) error {
 	if r.Website != "" {
 		return c.JSON(fiber.Map{"ok": true}) // a robot: dropped without telling it
 	}
+	if !verified(r.Token, c.IP()) {
+		return errorAnswer(c, fiber.StatusForbidden, "Human check failed", "report-not-verified", nil)
+	}
 	r.Name, r.Email, r.Message = strings.TrimSpace(r.Name), strings.TrimSpace(r.Email), strings.TrimSpace(r.Message)
 	if r.Message == "" {
 		return errorAnswer(c, fiber.StatusBadRequest, "Empty message", "report-message-missing", nil)
@@ -142,12 +150,15 @@ func Handle(c *fiber.Ctx) error {
 	if len(context) > maxContext {
 		return errorAnswer(c, fiber.StatusBadRequest, "Context too long", "bad-request", nil)
 	}
-	_, err := db.Exec(`INSERT INTO reports (created, name, email, message, word, link, context, ip)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, time.Now().UTC().Format(time.RFC3339), r.Name, r.Email, r.Message,
+	created := time.Now().UTC().Format(time.RFC3339)
+	res, err := db.Exec(`INSERT INTO reports (created, name, email, message, word, link, context, ip)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, created, r.Name, r.Email, r.Message,
 		r.Context.Word, r.Context.Link, string(context), c.IP())
 	if err != nil {
 		log.Printf("report not saved: %s", err)
 		return errorAnswer(c, fiber.StatusInternalServerError, "Report not saved", "report-not-saved", nil)
 	}
+	id, _ := res.LastInsertId()
+	go sendMail(id, r, created)
 	return c.JSON(fiber.Map{"ok": true})
 }

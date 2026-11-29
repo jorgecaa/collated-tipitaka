@@ -4,7 +4,9 @@
 // this dialog, where the reader writes the problem (name and email optional) about the word the
 // popup was showing. Where the word is (text, line, paragraph, link, apparatus notes) goes with
 // the report without being typed, and the dialog shows it. Sent to POST /report (server/report):
-// kept on the server and, when it is set up, opened as an issue in the project's repository.
+// kept on the server and, when it is set up, mailed to the editors. When the server has the keys of
+// Cloudflare Turnstile (GET /report/config), the dialog shows its "verify you are human" box and the
+// report carries its token.
 
 import { t, uiLanguage, serverMessage } from './i18n.js';
 import { appSettings } from './settings.js';
@@ -17,6 +19,20 @@ export const reportButton = () => create('button', { class: 'rp-open', type: 'bu
 // the foot of both popups: "Report a problem" on the right and, when they show DPD's record, its credit on the left
 export const popupFoot = withDpd => create('div', { class: 'gc-foot' }, withDpd ? dpdCredit() : [], reportButton());
 export const dpdCredit = () => create('a', { class: 'gc-credit', href: 'https://www.dpdict.net', target: '_blank', rel: 'noopener' }, t('card.powered-by'));
+
+// the site key of the human check, asked once per visit ('' when the server has none)
+let configAsked = null;
+const turnstileKey = () => configAsked || (configAsked = fetch('/report/config')
+    .then(resp => resp.ok ? resp.json() : {}).then(config => config.turnstile || '').catch(() => ''));
+
+// Cloudflare's script, loaded the first time the box is needed
+let turnstileLoaded = null;
+const loadTurnstile = () => turnstileLoaded || (turnstileLoaded = new Promise((resolve, reject) => {
+    const script = create('script', { src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', async: '' });
+    script.onload = () => resolve(window.turnstile);
+    script.onerror = () => { turnstileLoaded = null; reject(new Error('turnstile')); };
+    document.head.appendChild(script);
+}));
 
 // where the word is, as the report carries it; notes: the apparatus entries of the word, if any
 function placeOf(word, entries) {
@@ -55,6 +71,21 @@ class ReportDialog {
         const trap = create('input', { type: 'text', class: 'rp-trap', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true' });
         const status = create('div', { class: 'rp-status', role: 'status', 'aria-live': 'polite' });
         const send = create('button', { type: 'button', class: 'rp-send' }, t('report.send'));
+        // the human check: Cloudflare's box, when the server has its keys
+        const check = create('div', { class: 'rp-check' });
+        let token = '', widget = null, needsCheck = false;
+        turnstileKey().then(sitekey => {
+            if (!sitekey) return;
+            needsCheck = true;
+            return loadTurnstile().then(turnstile => {
+                widget = turnstile.render(check, {
+                    sitekey, language: uiLanguage, theme: 'light',
+                    callback: value => { token = value; },
+                    'expired-callback': () => { token = ''; },
+                    'error-callback': () => { token = ''; },
+                });
+            });
+        }).catch(() => { status.textContent = t('report.check-unavailable'); });
         const about = create('div', { class: 'rp-about' },
             create('span', {}, t('report.about')), ' ', create('b', {}, context.word), ' · ',
             create('a', { target: '_blank', href: context.link },
@@ -71,15 +102,17 @@ class ReportDialog {
             field('report.name', name),
             field('report.email', email),
             trap,
+            check,
             create('div', { class: 'rp-note' }, t('report.private')),
             status,
             create('div', { class: 'rp-buttons' }, closeButton(t('report.cancel')), send),
         );
         send.addEventListener('click', async () => {
             if (!message.value.trim()) { status.textContent = t('server.report-message-missing'); message.focus(); return; }
+            if (needsCheck && !token) { status.textContent = t('report.check-first'); return; }
             send.disabled = true;
             status.textContent = t('report.sending');
-            const report = { name: name.value, email: email.value, message: message.value, website: trap.value, context };
+            const report = { name: name.value, email: email.value, message: message.value, website: trap.value, turnstile: token, context };
             try {
                 const resp = await fetch('/report', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(report) });
@@ -92,6 +125,7 @@ class ReportDialog {
             } catch (e) {
                 status.textContent = serverMessage(e && e.answer, e && e.status);
                 send.disabled = false;
+                if (widget !== null) { window.turnstile.reset(widget); token = ''; }   // a token serves once
             }
         });
         empty(dialog).appendChild(form);
