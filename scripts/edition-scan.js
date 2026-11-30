@@ -290,8 +290,9 @@ class EditionScan {
             onClose: () => this.close(true),
             onResize: () => this.viewer.resize(),
         });
-        this.textButton = create('button', { type: 'button', lang: 'en', 'aria-controls': 'edition-scan-text' }, 'Verify the text');
-        this.scanButton = create('button', { type: 'button', lang: 'en', 'aria-controls': 'edition-scan-image' }, 'See Scan');
+        // the labels are re-translated in place with the interface language (translateStatic, i18n.js)
+        this.textButton = create('button', { type: 'button', lang: locale(), 'data-i18n': 'edition-scan.verify-text', 'aria-controls': 'edition-scan-text' }, t('edition-scan.verify-text'));
+        this.scanButton = create('button', { type: 'button', lang: locale(), 'data-i18n': 'edition-scan.see-scan', 'aria-controls': 'edition-scan-image' }, t('edition-scan.see-scan'));
         this.textButton.addEventListener('click', () => this.setMode('text'));
         this.scanButton.addEventListener('click', () => this.setMode('scan'));
         this.modes = create('div', { class: 'es-modes' }, this.scanButton, this.textButton);

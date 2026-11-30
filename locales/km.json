@@ -178,6 +178,8 @@
     "edition-scan.ke-distribution": "បោះពុម្ព និងឧបត្ថម្ភដោយ {foundation} នៅតៃប៉ិ។ សម្រាប់ចែកជូនដោយឥតគិតថ្លៃប៉ុណ្ណោះ។ ហាមលក់។",
     "edition-scan.se-use-notice": "ឯកសារឌីជីថលពី Chula DigiVerse នៃសាកលវិទ្យាល័យ Chulalongkorn។ សម្រាប់គោលបំណងអប់រំ និងស្រាវជ្រាវប៉ុណ្ណោះ។",
     "edition-scan.distribution-notice": "មើលសេចក្តីជូនដំណឹងដើម",
+    "edition-scan.verify-text": "ផ្ទៀងផ្ទាត់អត្ថបទ",
+    "edition-scan.see-scan": "មើលស្កេន",
     "edition-scan.citation": "{title} ({year}) ដោយ {author}។",
     "edition-scan.citation-no-author": "{title} ({year})។",
     "edition-scan.citation-no-year": "{title} ដោយ {author}។",

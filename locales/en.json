@@ -183,6 +183,8 @@
     "edition-scan.ke-distribution": "Printed and donated by {foundation}, Taipei. Free distribution only. Not for sale.",
     "edition-scan.se-use-notice": "Digital scans from Chula DigiVerse, Chulalongkorn University. For educational and research purposes only.",
     "edition-scan.distribution-notice": "See original notice",
+    "edition-scan.verify-text": "Verify text",
+    "edition-scan.see-scan": "See scan",
     "edition-scan.citation": "{title} ({year}), {author}.",
     "edition-scan.citation-no-author": "{title} ({year}).",
     "edition-scan.citation-no-year": "{title}, {author}.",

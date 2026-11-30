@@ -178,6 +178,8 @@
     "edition-scan.ke-distribution": "พิมพ์และบริจาคโดย {foundation} กรุงไทเป แจกฟรีเท่านั้น ห้ามจำหน่าย",
     "edition-scan.se-use-notice": "ภาพสแกนดิจิทัลจาก Chula DigiVerse จุฬาลงกรณ์มหาวิทยาลัย สำหรับการศึกษาและวิจัยเท่านั้น",
     "edition-scan.distribution-notice": "ดูประกาศต้นฉบับ",
+    "edition-scan.verify-text": "ตรวจสอบข้อความ",
+    "edition-scan.see-scan": "ดูภาพสแกน",
     "edition-scan.citation": "{title} ({year}), {author}",
     "edition-scan.citation-no-author": "{title} ({year})",
     "edition-scan.citation-no-year": "{title}, {author}",

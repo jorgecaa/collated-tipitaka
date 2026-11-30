@@ -182,6 +182,8 @@
     "edition-scan.ke-distribution": "Impreso y donado por {foundation}, Taipéi. Solo para distribución gratuita. Prohibida su venta.",
     "edition-scan.se-use-notice": "Digitalización de Chula DigiVerse, Universidad de Chulalongkorn. Solo para fines educativos y de investigación.",
     "edition-scan.distribution-notice": "Ver aviso original",
+    "edition-scan.verify-text": "Verificar texto",
+    "edition-scan.see-scan": "Ver escaneo",
     "edition-scan.citation": "{title} ({year}), {author}.",
     "edition-scan.citation-no-author": "{title} ({year}).",
     "edition-scan.citation-no-year": "{title}, {author}.",

@@ -182,6 +182,8 @@
     "edition-scan.ke-distribution": "{foundation}, তাইপেই কর্তৃক মুদ্রিত ও দানকৃত। শুধুমাত্র বিনামূল্যে বিতরণের জন্য। বিক্রয়ের জন্য নয়।",
     "edition-scan.se-use-notice": "Chula DigiVerse, Chulalongkorn University থেকে ডিজিটাল স্ক্যান। শুধুমাত্র শিক্ষা ও গবেষণার উদ্দেশ্যে।",
     "edition-scan.distribution-notice": "মূল বিজ্ঞপ্তি দেখুন",
+    "edition-scan.verify-text": "পাঠ যাচাই করুন",
+    "edition-scan.see-scan": "স্ক্যান দেখুন",
     "edition-scan.citation": "{title} ({year}), {author}।",
     "edition-scan.citation-no-author": "{title} ({year})।",
     "edition-scan.citation-no-year": "{title}, {author}।",
