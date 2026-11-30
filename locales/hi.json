@@ -184,6 +184,8 @@
     "edition-scan.distribution-notice": "मूल सूचना देखें",
     "edition-scan.verify-text": "पाठ जाँचें",
     "edition-scan.see-scan": "स्कैन देखें",
+    "edition-scan.copy-scan-apa": "स्कैन APA प्रतिलिपि बनाएँ",
+    "edition-scan.copy-text-apa": "पाठ APA प्रतिलिपि बनाएँ",
     "edition-scan.citation": "{title} ({year}), {author}.",
     "edition-scan.citation-no-author": "{title} ({year}).",
     "edition-scan.citation-no-year": "{title}, {author}.",

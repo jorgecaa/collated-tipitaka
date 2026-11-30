@@ -180,6 +180,8 @@
     "edition-scan.distribution-notice": "ເບິ່ງແຈ້ງການຕົ້ນສະບັບ",
     "edition-scan.verify-text": "ກວດສອບຂໍ້ຄວາມ",
     "edition-scan.see-scan": "ເບິ່ງສະແກນ",
+    "edition-scan.copy-scan-apa": "ສຳເນົາສະແກນ APA",
+    "edition-scan.copy-text-apa": "ສຳເນົາຂໍ້ຄວາມ APA",
     "edition-scan.citation": "{title} ({year}), {author}.",
     "edition-scan.citation-no-author": "{title} ({year}).",
     "edition-scan.citation-no-year": "{title}, {author}.",

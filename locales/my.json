@@ -180,6 +180,8 @@
     "edition-scan.distribution-notice": "မူရင်း မှတ်ချက်ကို ကြည့်ရန်",
     "edition-scan.verify-text": "စာသားကို စစ်ဆေးပါ",
     "edition-scan.see-scan": "စကင်န်ကို ကြည့်ပါ",
+    "edition-scan.copy-scan-apa": "စကင်န် APA ကူးယူရန်",
+    "edition-scan.copy-text-apa": "စာသား APA ကူးယူရန်",
     "edition-scan.citation": "{title} ({year})၊ {author}။",
     "edition-scan.citation-no-author": "{title} ({year})။",
     "edition-scan.citation-no-year": "{title}၊ {author}။",

@@ -185,6 +185,8 @@
     "edition-scan.distribution-notice": "See original notice",
     "edition-scan.verify-text": "Verify text",
     "edition-scan.see-scan": "See scan",
+    "edition-scan.copy-scan-apa": "Copy Scan APA",
+    "edition-scan.copy-text-apa": "Copy Text APA",
     "edition-scan.citation": "{title} ({year}), {author}.",
     "edition-scan.citation-no-author": "{title} ({year}).",
     "edition-scan.citation-no-year": "{title}, {author}.",

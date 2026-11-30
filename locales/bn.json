@@ -184,6 +184,8 @@
     "edition-scan.distribution-notice": "মূল বিজ্ঞপ্তি দেখুন",
     "edition-scan.verify-text": "পাঠ যাচাই করুন",
     "edition-scan.see-scan": "স্ক্যান দেখুন",
+    "edition-scan.copy-scan-apa": "স্ক্যান APA কপি করুন",
+    "edition-scan.copy-text-apa": "পাঠ APA কপি করুন",
     "edition-scan.citation": "{title} ({year}), {author}।",
     "edition-scan.citation-no-author": "{title} ({year})।",
     "edition-scan.citation-no-year": "{title}, {author}।",

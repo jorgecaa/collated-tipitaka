@@ -203,6 +203,76 @@ const KE_VOLUMES = [null,
 ];
 const keCitation = volume => citation(KE_VOLUMES[+volume] ? `${KE_SERIES}, ${+volume}: ${KE_VOLUMES[+volume]}` : KE_SERIES);
 
+// ---------- the APA reference copied by the button at the foot ----------
+// The scan pane cites the page of the printed edition; the text pane cites the digital source of
+// its transcription when the reader has one (GRETIL for Eᵉ, SuttaCentral for Mᵉ) and the printed
+// edition otherwise. Names are inverted only where the edition prints a personal name in
+// given-family order; monastic names and corporate authors stay as the edition has them, and a
+// missing year is "n.d." (APA 7).
+const APA_NAMES = {
+    'Hermann Oldenberg': 'Oldenberg, H.',
+    'T. W. Rhys Davids': 'Rhys Davids, T. W.',
+    'J. Estlin Carpenter': 'Carpenter, J. E.',
+    'V. Trenckner': 'Trenckner, V.',
+    'Robert Chalmers': 'Chalmers, R.',
+    'M. Léon Feer': 'Feer, L.',
+    'Richard Morris': 'Morris, R.',
+    'E. Hardy': 'Hardy, E.',
+    'Edward Müller': 'Müller, E.',
+    'C. A. F. Rhys Davids': 'Rhys Davids, C. A. F.',
+    'Edmund R. Gooneratne': 'Gooneratne, E. R.',
+    'Arnold C. Taylor': 'Taylor, A. C.',
+};
+const GRETIL_URL = 'https://gretil.sub.uni-goettingen.de/gretilbk.htm';
+const SUTTACENTRAL_URL = 'https://suttacentral.net/';
+
+function apaNames(names) {
+    return (names || '').replace(/^the /, '').split(' & ')
+        .map(name => APA_NAMES[name] || name).join(', & ');
+}
+
+// the role of the names in the reference: PTS volumes are edited, BJT volumes translated or edited
+function apaRole(names, editor) {
+    if (!names) return '';
+    return editor ? (names.includes(' & ') ? 'Eds.' : 'Ed.') : 'Trans.';
+}
+
+function apaLocator(volume, page) {
+    const parts = [];
+    if (volume) parts.push(`Vol. ${volume}`);
+    if (page) parts.push(`p. ${page}`);
+    return parts.length ? ` (${parts.join(', ')})` : '';
+}
+
+function apaReference(reference) {
+    if (!reference || !reference.title) return '';
+    const locator = apaLocator(reference.volume, reference.page);
+    const title = `${reference.title}${locator}${reference.medium ? ` [${reference.medium}]` : ''}`;
+    const publisher = reference.publisher ? ` ${reference.publisher}.` : '';
+    const url = reference.url ? ` ${reference.url}` : '';
+    if (reference.authors) {
+        const authors = `${reference.authors}${reference.role ? ` (${reference.role})` : ''}.`;
+        return `${authors} (${reference.year || 'n.d.'}). ${title}.${publisher}${url}`;
+    }
+    return `${title}. (${reference.year || 'n.d.'}).${publisher}${url}`;
+}
+
+function copyToClipboard(text) {
+    if (!text) return;
+    const fallback = () => {
+        const area = create('textarea', { readonly: '', style: 'position: fixed; top: 0; left: -9999px;' });
+        area.value = text;
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        try { document.execCommand('copy'); } catch (e) { /* the browser refused */ }
+        document.body.removeChild(area);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(fallback);
+    } else fallback();
+}
+
 export function pageMedia(key) {
     const [edition, book, volume] = (key || '').split(':');
     if (edition === 'ms') return { scan: false, text: true };
@@ -219,35 +289,52 @@ function scanOf(key) {
     const ms = /^ms:([a-z][a-z0-9.-]*)$/.exec(key || '');
     if (ms) {
         const [, unit] = ms;
-        return { text: `/edition-scans/text/ms/${unit}.txt`, ref: unit };
+        return { text: `/edition-scans/text/ms/${unit}.txt`, ref: unit,
+            apa: { authors: 'SuttaCentral', title: 'Mahāsaṅgīti Tipiṭaka', medium: 'Pāli text',
+                url: `${SUTTACENTRAL_URL}${unit}` } };
     }
     const se = /^se:(\d+):(\d+)(?=#|\.\.|$)/.exec(key || '');
     if (se) {
         const [, volume, page] = se;
         return { url: `/edition-scans/se/${volume}/${page}.jpg`, text: `/edition-scans/text/se/${volume}/${page}.txt`, ref: `${volume} · ${page}`,
-            citation: t('edition-scan.se-citation', { volume }) };
+            citation: t('edition-scan.se-citation', { volume }),
+            apa: { year: '1925–1928', title: 'Syāmaraṭṭha Tipiṭaka', volume, page } };
     }
     const ke = /^ke:(\d+):(\d+)(\?)?$/.exec(key || '');
     if (ke) {
         const [, volume, page, inferred] = ke;
         return { url: `/edition-scans/ke/${volume}/${page}.png`, text: `/edition-scans/text/ke/${volume}/${page}.txt`, ref: `${volume} · ${page}`
-            + (inferred ? ` (${t('edition-scan.ke-page-inferred')})` : ''), citation: keCitation(volume) };
+            + (inferred ? ` (${t('edition-scan.ke-page-inferred')})` : ''), citation: keCitation(volume),
+            apa: { title: KE_SERIES, volume, page } };
     }
     const [kind, ...parts] = (key || '').split(':');
     if (kind == 'pts' && parts.length == 3) {
         const [book, volume, page] = parts;
         const media = pageMedia(key);
         if (!media.scan && !media.text) return null;
+        const b = PTS_BOOKS[book], v = b && b.volumes[volume];
+        const year = v ? v.years.filter(([first]) => first <= +page).pop()[1] : '';
+        const volumeRef = volume == '0' ? '' : volume;
+        const apa = v ? { authors: apaNames(v.editor), role: apaRole(v.editor, true), year,
+            title: b.title, volume: volumeRef, page, publisher: 'Pali Text Society' } : null;
+        const textApa = v ? { authors: 'Pali Text Society & Dhammakaya Foundation', year: '2015',
+            title: b.title, volume: volumeRef, page, publisher: 'GRETIL', medium: 'Digital text',
+            url: GRETIL_URL } : apa;
         return { url: media.scan ? `/edition-scans/pts/${book}/${volume}/${page}.jpg` : null,
             text: media.text ? `/edition-scans/text/pts/${book}/${volume}/${page}.txt` : null,
             ref: `${book} ${volume == '0' ? '' : volume + ' '}${page}`,
-            citation: ptsCitation(book, volume, page) };
+            citation: ptsCitation(book, volume, page), apa, textApa };
     }
     if (kind == 'bjt' && parts.length == 2) {
         const [file, page] = parts;
         const path = `${encodeURIComponent(file)}/${page}`;
+        const v = BJT_VOLUMES[bjtVolume(file)];
+        const names = v ? (v.editor || v.translator) : '';
+        const apa = { authors: apaNames(names), role: v ? apaRole(names, !!v.editor) : '',
+            year: v ? v.year || '' : '1956–', title: v ? v.title : BJT_SERIES,
+            volume: v ? v.volume || '' : '', page, publisher: v ? BJT_SERIES : '' };
         return { url: `/edition-scans/bjt/${path}`, text: `/edition-scans/text/bjt/${path}.txt`,
-            ref: `${file} · ${page}`, citation: bjtCitation(file) };
+            ref: `${file} · ${page}`, citation: bjtCitation(file), apa };
     }
     return null;
 }
@@ -305,7 +392,10 @@ class EditionScan {
         this.foot = create('div', { class: 'es-foot' });
         this.citation = create('div');
         this.credit = create('div', { class: 'es-distribution' });
-        append(this.foot, this.citation, this.credit);
+        this.copyButton = create('button', { type: 'button', class: 'es-copy-apa', lang: locale(),
+            'data-i18n': 'edition-scan.copy-scan-apa' }, t('edition-scan.copy-scan-apa'));
+        this.copyButton.addEventListener('click', () => this.copyApa());
+        append(this.foot, this.citation, this.credit, this.copyButton);
         this.root.appendChild(this.foot);
         const layout = () => { if (isVisible(this.root)) this.place(); };
         window.addEventListener('resize', layout);
@@ -443,6 +533,8 @@ class EditionScan {
         const name = t(`apparatus.witness.${edition.toLowerCase()}`);
         this.reference.textContent = scan ? `${name} · ${scan.ref}` : name;
         this.citation.textContent = scan?.citation || '';
+        this.scanApa = scan?.apa || null;
+        this.textApa = scan?.textApa || scan?.apa || null;
         this.scanNotice = scan?.url ? SCAN_NOTICES[edition] : null;
         this.textNotice = scan?.text ? TEXT_NOTICES[edition] || this.scanNotice : null;
         toggle(this.modes, !scan || !!(scan.url && scan.text) || (textOnly && edition === 'Ms'));
@@ -462,10 +554,20 @@ class EditionScan {
         }
     }
 
+    // the reference of what the pane shows, copied in APA form by the button at the foot
+    copyApa() {
+        const text = this.textButton.getAttribute('aria-pressed') === 'true';
+        copyToClipboard(apaReference(text ? this.textApa : this.scanApa));
+    }
+
     setMode(mode) {
         const text = mode === 'text';
         this.textButton.setAttribute('aria-pressed', String(text));
         this.scanButton.setAttribute('aria-pressed', String(!text));
+        const copyKey = text ? 'edition-scan.copy-text-apa' : 'edition-scan.copy-scan-apa';
+        this.copyButton.setAttribute('data-i18n', copyKey);
+        this.copyButton.textContent = t(copyKey);
+        toggle(this.copyButton, !!(text ? this.textApa : this.scanApa));
         toggle(this.textPane, text);
         toggle(this.scanPane, !text);
         insertBefore(this.reading, text ? this.textPane : this.view);

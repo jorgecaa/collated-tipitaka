@@ -180,6 +180,8 @@
     "edition-scan.distribution-notice": "មើលសេចក្តីជូនដំណឹងដើម",
     "edition-scan.verify-text": "ផ្ទៀងផ្ទាត់អត្ថបទ",
     "edition-scan.see-scan": "មើលស្កេន",
+    "edition-scan.copy-scan-apa": "ចម្លងស្កេន APA",
+    "edition-scan.copy-text-apa": "ចម្លងអត្ថបទ APA",
     "edition-scan.citation": "{title} ({year}) ដោយ {author}។",
     "edition-scan.citation-no-author": "{title} ({year})។",
     "edition-scan.citation-no-year": "{title} ដោយ {author}។",

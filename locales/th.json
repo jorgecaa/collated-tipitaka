@@ -180,6 +180,8 @@
     "edition-scan.distribution-notice": "ดูประกาศต้นฉบับ",
     "edition-scan.verify-text": "ตรวจสอบข้อความ",
     "edition-scan.see-scan": "ดูภาพสแกน",
+    "edition-scan.copy-scan-apa": "คัดลอกสแกน APA",
+    "edition-scan.copy-text-apa": "คัดลอกข้อความ APA",
     "edition-scan.citation": "{title} ({year}), {author}",
     "edition-scan.citation-no-author": "{title} ({year})",
     "edition-scan.citation-no-year": "{title}, {author}",

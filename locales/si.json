@@ -184,6 +184,8 @@
     "edition-scan.distribution-notice": "මුල් නිවේදනය බලන්න",
     "edition-scan.verify-text": "පාඨය තහවුරු කරන්න",
     "edition-scan.see-scan": "ස්කෑන් බලන්න",
+    "edition-scan.copy-scan-apa": "ස්කෑන් APA පිටපත් කරන්න",
+    "edition-scan.copy-text-apa": "පාඨය APA පිටපත් කරන්න",
     "edition-scan.citation": "{title} ({year}), {author}.",
     "edition-scan.citation-no-author": "{title} ({year}).",
     "edition-scan.citation-no-year": "{title}, {author}.",
