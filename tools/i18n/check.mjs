@@ -62,11 +62,17 @@ const serverCodes = new Set([...goSource.matchAll(/"([a-z][a-z-]+)"/g)].map(m =>
 report('English keys that nothing uses', Object.keys(en).filter(k => k != 'language.name'
     && !quoted.has(k) && !(k.startsWith('server.') && (serverCodes.has(k.slice(7)) || ['error', 'unavailable'].includes(k.slice(7))))));
 
-const helpParts = html => [...html.matchAll(/\b(?:sec|href)="[^"]+"|<(?:h[2-4]|p|li|ul|ol)\b/g)].map(match => match[0]);
+const documentParts = html => [...html.matchAll(/\b(?:sec|href|data-i18n)="[^"]+"|<(?:h[1-4]|p|li|ul|ol)\b/g)]
+    .map(match => match[0]);
 const helpPath = lang => path.join(root, 'public', `help-${lang}.html`);
-const englishHelp = helpParts(read(helpPath('en')));
+const englishHelp = documentParts(read(helpPath('en')));
 report('help pages with missing sections, paragraphs or links', [...required].filter(lang =>
-    !fs.existsSync(helpPath(lang)) || JSON.stringify(helpParts(read(helpPath(lang)))) !== JSON.stringify(englishHelp)));
+    !fs.existsSync(helpPath(lang)) || JSON.stringify(documentParts(read(helpPath(lang)))) !== JSON.stringify(englishHelp)));
+
+const aboutPath = lang => path.join(root, 'data', 'about', `about-${lang}.html`);
+const aboutSource = documentParts(read(aboutPath('es')));
+report('About pages with missing sections, paragraphs or links', Object.keys(catalogs).filter(lang =>
+    !fs.existsSync(aboutPath(lang)) || JSON.stringify(documentParts(read(aboutPath(lang)))) !== JSON.stringify(aboutSource)));
 
 console.log(problems ? `${problems} problems found` : 'no problems found');
 process.exit(problems ? 1 : 0);

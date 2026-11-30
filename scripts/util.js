@@ -162,18 +162,34 @@ export class Util {
 const vmTopPaneInfo = new Map([
     ['text', '#text-view-area'],
     ['help', '#help-area'],
+    ['about', '#about-area'],
     ['editorial', '#editorial-area'],
     ['faq', '#faq-area'],
 ]);
 // the panes that show a document laid out as the editorial policy (styles/editorial.css)
-const DOCUMENT_PANES = ['editorial', 'faq', 'help'];
+const DOCUMENT_PANES = ['about', 'editorial', 'faq', 'help'];
 const treeContainer = () => qs('.pitaka-tree-container');
 const stopPropagation = e => e.stopPropagation();
 const RIGHTS_SECTION = 'rights-and-licenses';
+const ABOUT_SECTION = 'about-us';
+const aboutFiles = import.meta.glob('../data/about/about-*.html', { query: '?raw', import: 'default' });
 const EDITORIAL_SECTION = 'editorial-policy';
 const editorialFiles = import.meta.glob('../data/editorial/*.html', { query: '?raw', import: 'default' });
 const FAQ_SECTION = 'faq';
 const faqFiles = import.meta.glob('../data/faq/*.html', { query: '?raw', import: 'default' });
+
+// The help and the rights notice each have their own page within the help pane.
+function splitHelpPages(content) {
+    let page = create('div', { class: 'help-page' });
+    [...content.childNodes].forEach(node => {
+        if (node.nodeType === 1 && node.tagName === 'H2' && node.getAttribute('sec') === RIGHTS_SECTION) {
+            content.appendChild(page);
+            page = create('div', { class: 'help-page' });
+        }
+        page.appendChild(node);
+    });
+    content.appendChild(page);
+}
 
 export function rightsLink() {
     return create('a', { href: `./?lang=${encodeURIComponent(uiLanguage)}#${RIGHTS_SECTION}`, target: '_blank', rel: 'noopener' },
@@ -267,15 +283,17 @@ class ViewManager {
             this.loadHelp(button.getAttribute('sec'));
             qs('#help-area .pane-close').focus();
         }));
-        qsa('#help-menu-item,#about-menu-item,#rights-menu-item').forEach(item => item.addEventListener('click', () => {
+        qsa('#help-menu-item,#rights-menu-item').forEach(item => item.addEventListener('click', () => {
             this.loadHelp(item.getAttribute('sec'));
             this.hideOverlappingContainers();
         }));
+        qs('#about-menu-item').addEventListener('click', () => this.loadAbout());
         qs('#editorial-menu-item').addEventListener('click', () => this.loadEditorial());
         qs('#faq-menu-item').addEventListener('click', () => this.loadFaq());
         // the links between the documents open them in the reader (with a modifier key, in a new tab)
-        const documentLinks = { [`#${RIGHTS_SECTION}`]: () => this.loadHelp(RIGHTS_SECTION), [`#${EDITORIAL_SECTION}`]: () => this.loadEditorial() };
-        ['#editorial-area', '#faq-area'].forEach(area => on(qs(area), 'click', 'a[href^="#"]', (e, link) => {
+        const documentLinks = { [`#${RIGHTS_SECTION}`]: () => this.loadHelp(RIGHTS_SECTION), [`#${EDITORIAL_SECTION}`]: () => this.loadEditorial(),
+            [`#${FAQ_SECTION}`]: () => this.loadFaq() };
+        DOCUMENT_PANES.forEach(pane => on(qs(this.getPaneRoot(pane)), 'click', 'a[href^="#"]', (e, link) => {
             const open = documentLinks[link.getAttribute('href')];
             if (!open || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
@@ -344,6 +362,10 @@ class ViewManager {
     loadHelp(section) {
         return this.loadDocument('help', language => getText(`./help-${language}.html`), section);
     }
+    loadAbout() {
+        const languages = Object.keys(aboutFiles).map(path => path.match(/about-([a-z-]+)\.html$/)[1]);
+        return this.loadDocument('about', language => aboutFiles[`../data/about/about-${language}.html`](), undefined, languages);
+    }
     loadEditorial() {
         const languages = Object.keys(editorialFiles).map(path => path.match(/editorial-policy-([a-z-]+)\.html$/)[1]);
         return this.loadDocument('editorial', language => editorialFiles[`../data/editorial/editorial-policy-${language}.html`](), undefined, languages);
@@ -358,18 +380,22 @@ class ViewManager {
         const areaDiv = qs(this.getPaneRoot(pane));
         this.showPane(pane);
         // the address names the document (and the section of the help), so a reload opens it again
-        setDocumentHash(pane == 'help' ? (section || 'help') : pane == 'editorial' ? EDITORIAL_SECTION : FAQ_SECTION);
+        setDocumentHash(pane == 'help' ? section || 'help'
+            : { about: ABOUT_SECTION, editorial: EDITORIAL_SECTION, faq: FAQ_SECTION }[pane]);
         if (!this.documentRequests.has(pane)) {
             const language = languages.includes(locale()) ? locale() : SOURCE_LANGUAGE;
             const request = load(language).then(html => {
+                if (this.documentRequests.get(pane) !== request) return;
                 qsa('.help-error', areaDiv).forEach(remove);
-                // the help (with About and Rights) is laid out as the editorial policy and the FAQ
+                // The help and rights pages share the editorial documents' layout.
                 const content = create('div', { class: pane == 'help' ? 'UT editorial-preface help' : 'UT', lang: language }, fragment(html));
                 qsa('i.icon', content).forEach(icon => icon.classList.add('icon-fw'));
                 qsa('a.site-link', content).forEach(a => { a.textContent = a.href; });
                 translateStatic(content);
+                if (pane == 'help') splitHelpPages(content);
                 areaDiv.appendChild(content);
             }, () => {
+                if (this.documentRequests.get(pane) !== request) return;
                 this.documentRequests.delete(pane);
                 const retry = create('button', { type: 'button', class: 'button' }, t('translation.retry'));
                 const error = create('p', { class: 'help-error', role: 'alert' }, t('help.load-failed'), ' ', retry);
@@ -380,9 +406,17 @@ class ViewManager {
             this.documentRequests.set(pane, request);
         }
         await this.documentRequests.get(pane);
+        // Open the help or rights page at the requested section.
+        if (pane == 'help') {
+            const pages = qsa('.help-page', areaDiv);
+            const target = section && qs(`[sec="${section}"]`, areaDiv);
+            const page = (target && target.closest('.help-page')) || pages[0];
+            pages.forEach(p => (p === page ? show(p) : hide(p)));
+            areaDiv.scrollTop = 0;
+        }
         if (section) {
             const sectionDiv = qs(`[sec="${section}"]`, areaDiv);
-            if (sectionDiv && isVisible(areaDiv)) {
+            if (sectionDiv && isVisible(areaDiv) && sectionDiv !== qs(':scope > h2', sectionDiv.closest('.help-page') || areaDiv)) {
                 areaDiv.scrollTop += sectionDiv.getBoundingClientRect().top - areaDiv.getBoundingClientRect().top;
             }
         }
@@ -417,7 +451,8 @@ function setDocumentHash(name) {
 export function openLinkedDocument() {
     const name = location.hash.slice(1);
     if (!/^[a-z0-9-]+$/.test(name)) return;
-    if (name === EDITORIAL_SECTION) vManager.loadEditorial();
+    if (name === ABOUT_SECTION) vManager.loadAbout();
+    else if (name === EDITORIAL_SECTION) vManager.loadEditorial();
     else if (name === FAQ_SECTION) vManager.loadFaq();
     // the help and its sections: those the menu and the help buttons of the options open
     else if (name === 'help' || qs(`#menu-list [sec="${name}"], #options-dialog [sec="${name}"]`)) vManager.loadHelp(name);

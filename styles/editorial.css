@@ -1,12 +1,8 @@
-#editorial-area,
-#faq-area,
-#help-area {
+.document-pane {
     padding: 1rem;
 }
 
-#editorial-area > .pane-close,
-#faq-area > .pane-close,
-#help-area > .pane-close {
+.document-pane > .pane-close {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -23,18 +19,25 @@
 }
 
 #editorial-area [lang="km"] .editorial-preface,
+#about-area [lang="km"] .editorial-preface,
 #faq-area [lang="km"] .editorial-preface,
 .editorial-preface.help[lang="km"] {
     font-family: 'Gentium Plus', khmer, serif;
     line-height: 1.65;
 }
 
-/* the FAQ is also in the other interface languages, each in the font of its script */
+/* Use the fonts for each script in About and the FAQ. */
+#about-area [lang="si"] .editorial-preface,
 #faq-area [lang="si"] .editorial-preface { font-family: 'Gentium Plus', sinhala, serif; line-height: 1.65; }
+#about-area [lang="hi"] .editorial-preface,
 #faq-area [lang="hi"] .editorial-preface { font-family: 'Gentium Plus', devanagari, serif; line-height: 1.65; }
+#about-area [lang="th"] .editorial-preface,
 #faq-area [lang="th"] .editorial-preface { font-family: 'Gentium Plus', thai, serif; line-height: 1.4; font-size: 1.5rem; } /* a small face */
+#about-area [lang="my"] .editorial-preface,
 #faq-area [lang="my"] .editorial-preface { font-family: 'Gentium Plus', myanmar, serif; line-height: 1.65; }
+#about-area [lang="lo"] .editorial-preface,
 #faq-area [lang="lo"] .editorial-preface { font-family: 'Gentium Plus', lao, serif; line-height: 1.65; }
+#about-area [lang="bn"] .editorial-preface,
 #faq-area [lang="bn"] .editorial-preface { font-family: 'Gentium Plus', bengali, serif; line-height: 1.65; }
 
 .editorial-preface header {
@@ -66,17 +69,22 @@
     margin: 0;
 }
 
-/* the help (with About and Rights and licences): sections headed as the FAQ's, its lists and icons */
+/* The help and rights pages use the same document layout. */
 #help-area .editorial-preface.help { font-family: 'Gentium Plus', Georgia, serif; } /* over .UT[lang=en] */
 #help-area .editorial-preface.help[lang="km"] { font-family: 'Gentium Plus', khmer, serif; }
-.editorial-preface.help > p + p { text-indent: 0; margin-top: 0.5em; } /* many paragraphs begin with an icon */
-.editorial-preface.help > h2:first-child { margin-top: 0; }
+/* The help and rights pages are shown one at a time. */
+.editorial-preface.help > .help-page > p + p { text-indent: 0; margin-top: 0.5em; } /* many paragraphs begin with an icon */
+.editorial-preface.help > .help-page > h2:first-child { margin-top: 0; }
 .editorial-preface.help h2 { margin-top: 1.6em; text-align: center; }
 .editorial-preface.help h4 { margin: 0.9em 0 0.2em; font-size: 1em; font-style: italic; font-weight: normal; }
 .editorial-preface.help ol,
 .editorial-preface.help ul { margin: 0.3em 0; padding-inline-start: 1.6em; }
 .editorial-preface.help li + li { margin-top: 0.2em; }
 .editorial-preface.help h2 i.icon { font-size: 0.9em; }
+
+.editorial-preface.about ol { padding-inline-start: 1.6em; }
+.editorial-preface.about li + li { margin-top: 0.5em; }
+.editorial-preface.about > .about-links { margin-top: 1em; text-indent: 0; }
 
 /* the FAQ: a question over its answer, and its two tables */
 .editorial-preface.faq h2 {
@@ -148,9 +156,7 @@
     .editorial-open body,
     .editorial-open #app,
     .editorial-open #contents-area,
-    .editorial-open #editorial-area,
-    .editorial-open #faq-area,
-    .editorial-open #help-area {
+    .editorial-open .document-pane {
         display: block;
         height: auto;
         overflow: visible;
@@ -159,16 +165,12 @@
     .editorial-open #nav-bar,
     .editorial-open #dpd-panel,
     .editorial-open #dpd-rail,
-    .editorial-open #contents-area > :not(#editorial-area):not(#faq-area):not(#help-area),
-    .editorial-open #editorial-area > .pane-close,
-    .editorial-open #faq-area > .pane-close,
-    .editorial-open #help-area > .pane-close {
+    .editorial-open #contents-area > :not(.document-pane),
+    .editorial-open .document-pane > .pane-close {
         display: none !important;
     }
 
-    .editorial-open #editorial-area,
-    .editorial-open #faq-area,
-    .editorial-open #help-area {
+    .editorial-open .document-pane {
         padding: 0;
     }
 
