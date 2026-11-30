@@ -25,8 +25,9 @@ import (
 const maxBody = 32 << 20
 
 var (
-	baseURL = "https://dpdict.net"
-	client  = &http.Client{Timeout: 30 * time.Second}
+	baseURL    = "https://dpdict.net"
+	spanishURL string
+	client     = &http.Client{Timeout: 30 * time.Second}
 )
 
 // what the cache of DPD's answers holds in memory at most, and for how long it keeps one: DPD is
@@ -49,9 +50,10 @@ func UseCacheDir(dir string, maxBytes int64) error {
 	return answers.UseDir(dir, maxBytes)
 }
 
-// Init sets the DPD server the panel's queries go to.
-func Init(server string) {
+// Init sets the upstreams used by the ordinary and Spanish dictionary panels.
+func Init(server, spanishServer string) {
 	baseURL = strings.TrimRight(server, "/")
+	spanishURL = strings.TrimRight(spanishServer, "/")
 }
 
 // errorAnswer: the error in English (logs, tools) and as a code for the reader (server.<code>)
@@ -62,10 +64,17 @@ func errorAnswer(c *fiber.Ctx, status int, text, code string, params map[string]
 // HandleSearch answers GET /dpd/search_json?q=word with DPD's {summary_html, dpd_html}.
 func HandleSearch(c *fiber.Ctx) error {
 	q := strings.TrimSpace(c.Query("q"))
-	if q == "" {
-		return errorAnswer(c, fiber.StatusBadRequest, "Missing q", "bad-request", nil)
+	if q == "" || len(q) > maxQueryLen {
+		return errorAnswer(c, fiber.StatusBadRequest, "Missing or too long q", "bad-request", nil)
 	}
-	return relay(c, "/search_json?q="+url.QueryEscape(q))
+	upstream := baseURL
+	if c.Query("lang") == "es" {
+		if spanishURL == "" {
+			return errorAnswer(c, fiber.StatusServiceUnavailable, "Spanish DPD is not configured", "dpd-unreachable", nil)
+		}
+		upstream = spanishURL
+	}
+	return relay(c, upstream, "/search_json?q="+url.QueryEscape(q))
 }
 
 // failure: why a fetch from DPD failed, with the code and params the reader shows
@@ -78,8 +87,8 @@ func (f *failure) Error() string { return f.text }
 
 // relay answers with what DPD answers for path, kept (server/relaycache) so that only the first
 // reader to ask for a word waits for DPD
-func relay(c *fiber.Ctx, path string) error {
-	key := baseURL + path
+func relay(c *fiber.Ctx, upstream, path string) error {
+	key := upstream + path
 	if a := answers.Get(key); a != nil {
 		return sendAnswer(c, a, true)
 	}
@@ -97,7 +106,7 @@ func relay(c *fiber.Ctx, path string) error {
 		defer resp.Body.Close()
 		if resp.StatusCode != http.StatusOK {
 			status := strconv.Itoa(resp.StatusCode)
-			return nil, nil, &failure{fmt.Sprintf("%s answered %s", baseURL, status), "dpd-failed",
+			return nil, nil, &failure{fmt.Sprintf("%s answered %s", upstream, status), "dpd-failed",
 				map[string]string{"status": status}}
 		}
 		body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))

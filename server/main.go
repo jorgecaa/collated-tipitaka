@@ -34,6 +34,7 @@ var (
 	rootPath   = ""
 	host       = ""
 	dpdURL     = ""
+	dpdEsURL   = ""
 	dopURL     = ""
 	dopCacheMB = 0
 	cpdURL     = ""
@@ -55,6 +56,7 @@ func main() {
 	flag.StringVar(&rootPath, "root-path", "", "Where dist and dbs are located relative to the binary location.")
 	flag.StringVar(&host, "host", "", "Address to listen on, e.g. 127.0.0.1; empty listens on all interfaces.")
 	flag.StringVar(&dpdURL, "dpd-url", "https://dpdict.net", "Digital Pāḷi Dictionary server that the dictionary panel queries.")
+	flag.StringVar(&dpdEsURL, "dpd-es-url", os.Getenv("DPD_ES_URL"), "Local dpd-db-es webapp queried by the Spanish dictionary panel.")
 	flag.StringVar(&dopURL, "dop-url", "http://dop.localhost"+PORT, "Address, with a host name of its own, at which this server relays gandhari.org for the DoP tab of the dictionary panel; empty turns the tab off.")
 	flag.IntVar(&dopCacheMB, "dop-cache-mb", dop.DefaultDiskBytes>>20, "Megabytes the cache of the DoP relay may take on disk (server-data/cache/dop); the least recently used answers go first.")
 	flag.StringVar(&cpdURL, "cpd-url", "http://cpd.localhost"+PORT, "Address, with an origin of its own (a host name, or a port of the reader's host), at which this server relays cpd.uni-koeln.de for the CPD tab of the dictionary panel; empty turns the tab off.")
@@ -150,7 +152,7 @@ func main() {
 	app.Get("/edition-scans/bjt/:file/:page", editionscans.HandleBjt)
 
 	// Dictionary panel: entries of the Digital Pāḷi Dictionary, relayed
-	dpd.Init(dpdURL)
+	dpd.Init(dpdURL, dpdEsURL)
 	if err := dpd.UseCacheDir(getPathToFile(filepath.Join("server-data", "cache", "dpd")), int64(dpdCacheMB)<<20); err != nil {
 		color.Yellow("DPD answers kept only in memory: %s", err)
 	}

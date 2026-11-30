@@ -580,9 +580,9 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 #dpd-panel.dpd-dark table.freq td { color: var(--dpd-bg); }
 #dpd-panel.dpd-dark table.freq td.gr0 { color: transparent; }
 
-/* DPD's licence line, anchored at the foot of the panel */
-#dpd-panel .dpd-license {
-    display: none;
+/* The licence and Spanish acknowledgement at the foot of the panel */
+#dpd-panel .dpd-license,
+#dpd-panel .dpd-es-acknowledgement {
     flex: 0 0 auto;
     padding: 4px 10px;
     border-top: 1px solid var(--dpd-border);
@@ -591,10 +591,14 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
     line-height: 1.4;
     text-align: center;
 }
+#dpd-panel .dpd-license { display: none; }
 #dpd-panel .dpd-license .license-line { text-align: center; }
 #dpd-panel .dpd-license a { color: inherit; text-decoration: none; }
 #dpd-panel .dpd-license a:hover { text-decoration: underline; }
 #dpd-panel .dpd-license svg { margin-right: 2px; vertical-align: -0.1em; }
+#dpd-panel .dpd-es-acknowledgement { color: #a5430b; }
+#dpd-panel.dpd-dark .dpd-es-acknowledgement { color: #ffb469; }
+#dpd-panel .dpd-es-acknowledgement a { text-decoration: underline; }
 
 /* small explanations shown on hover (data-title), above the word */
 #dpd-panel [data-title] { position: relative; cursor: pointer; }

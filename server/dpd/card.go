@@ -17,6 +17,14 @@ import (
 )
 
 const cardDB = "db/dpd-card.db"
+const spanishCardDB = "db/dpd-card-es.db"
+
+func cardDatabase(c *fiber.Ctx) string {
+	if c.Query("lang") == "es" && spanishURL != "" {
+		return spanishCardDB
+	}
+	return cardDB
+}
 
 // Entry: one DPD entry of the form, with the parsings of the form that belong to it
 type Entry struct {
@@ -72,32 +80,32 @@ const (
 // what the card queries need to know of the extraction once: its DPD release and whether it has
 // the roots table. Read on first use of each connection: a new extraction put in its place (once a
 // month, tools/dpd/update.sh) comes with a new connection (server/backend), read again.
+type cardMetadata struct {
+	db       *sqlx.DB
+	version  string
+	hasRoots bool
+}
+
 var (
 	cardMetaMu sync.Mutex
-	cardMeta   *struct {
-		db       *sqlx.DB
-		version  string
-		hasRoots bool
-	}
+	cardMeta   = make(map[string]cardMetadata)
 )
 
-func cardInfo(db *sqlx.DB) (string, bool, error) {
+func cardInfo(name string, db *sqlx.DB) (string, bool, error) {
 	cardMetaMu.Lock()
 	defer cardMetaMu.Unlock()
-	if cardMeta == nil || cardMeta.db != db {
+	info := cardMeta[name]
+	if info.db != db {
 		var version string
 		if err := db.Get(&version, "SELECT value FROM info WHERE key = 'dpd_release_version'"); err != nil {
 			return "", false, err
 		}
 		var hasRoots bool
 		_ = db.Get(&hasRoots, "SELECT count(*) > 0 FROM sqlite_master WHERE name = 'roots'")
-		cardMeta = &struct {
-			db       *sqlx.DB
-			version  string
-			hasRoots bool
-		}{db, version, hasRoots}
+		info = cardMetadata{db, version, hasRoots}
+		cardMeta[name] = info
 	}
-	return cardMeta.version, cardMeta.hasRoots, nil
+	return info.version, info.hasRoots, nil
 }
 
 // HandleCard answers GET /dpd/card?q=form with {entries, grammar, version}; no entries when DPD does
@@ -107,11 +115,12 @@ func HandleCard(c *fiber.Ctx) error {
 	if q == "" {
 		return errorAnswer(c, fiber.StatusBadRequest, "Missing q", "bad-request", nil)
 	}
-	db, err := backend.GetDB(cardDB)
+	name := cardDatabase(c)
+	db, err := backend.GetDB(name)
 	if err != nil {
 		return cardMissing(c, err)
 	}
-	version, hasRoots, err := cardInfo(db)
+	version, hasRoots, err := cardInfo(name, db)
 	if err != nil {
 		return cardMissing(c, err)
 	}
@@ -147,11 +156,12 @@ func HandleCards(c *fiber.Ctx) error {
 	if len(forms) == 0 || len(forms) > maxForms {
 		return errorAnswer(c, fiber.StatusBadRequest, fmt.Sprintf("Between 1 and %d forms", maxForms), "bad-request", nil)
 	}
-	db, err := backend.GetDB(cardDB)
+	name := cardDatabase(c)
+	db, err := backend.GetDB(name)
 	if err != nil {
 		return cardMissing(c, err)
 	}
-	version, hasRoots, err := cardInfo(db)
+	version, hasRoots, err := cardInfo(name, db)
 	if err != nil {
 		return cardMissing(c, err)
 	}

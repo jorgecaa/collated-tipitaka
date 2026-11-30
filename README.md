@@ -97,6 +97,10 @@ The server does not open a browser.
 
 For development, run `npm run dev` (Vite on port 5155) alongside the server: it
 sends the search, scans and dictionary requests to `localhost:8402`.
+The Spanish dictionaries use the same local data and Go options described in
+[Deployment](#deployment). Import the 2009 dictionary into
+`public/json/pali-espanol-2009.json` for Vite to serve it during development and
+to copy it into `dist` at build time.
 
 ### Build the server binary
 
@@ -129,6 +133,20 @@ The text corpus, apparatus and scans are the product data and must be preserved.
 3. Deploy `dist/` (it contains the text and apparatus), `server-data/` (including
    the FTS index) and `scans/`.
 4. Keep the process alive with systemd; see `server/tipitaka_app.service`.
+
+For the DPD tab in Spanish, run [dpd-db-es](https://github.com/jorgecaa/dpd-db-es)
+with its Spanish overlay enabled and pass its loopback address to the Go server
+with `-dpd-es-url=http://127.0.0.1:8080` or the `DPD_ES_URL` environment variable.
+For the Spanish grammar card, run `tools/dpd/build_spanish_card.py` with the
+dpd-db-es checkout as the working directory and on `PYTHONPATH`. Use its Python
+environment and pass the absolute path to `server-data/db/dpd-card-es.db` as
+the destination. Run it again after updating either Spanish translations or the
+upstream database.
+
+The Spanish grammar card can show the 2009 *Diccionario Pali-Español*, edited
+by Marco Antonio Montava Belda. Convert the StarDict source with
+`python3 tools/pali-spanish/import_stardict.py SOURCE_DIRECTORY dist/json/pali-espanol-2009.json`.
+Host the resulting index with the reader for free access and personal use.
 
 For first visits to use the visitor's country, generate a country map from
 [ipverse's regional registry prefixes](https://github.com/ipverse/country-ip-blocks)

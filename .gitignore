@@ -30,10 +30,14 @@ tipitaka-collated
 server-data/db/dpd-card.db
 server-data/db/dpd-card.db.tmp
 server-data/db/dpd-card.db.prev
+server-data/db/dpd-card-es.db
+server-data/db/.dpd-card-es-*/
 server-data/db/dpd-panel.db
 server-data/db/dpd-panel.db.tmp
 server-data/db/dpd-panel.db.prev
 server-data/db/.dpd-update.lock
+# Imported from a local copy of the 2009 Pāli–Spanish dictionary.
+public/json/pali-espanol-2009.json
 
 # local copies from older imports, superseded by public/apparatus/
 server-data/apparatus-full/

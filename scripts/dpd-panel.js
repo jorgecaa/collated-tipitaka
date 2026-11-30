@@ -19,11 +19,10 @@
 //   CPD  A Critical Pāli Dictionary, cpd.uni-koeln.de in a frame, relayed by the server (cpd.js) in
 //        the same way and opened at the same lemma.
 // The tab shown is kept; the history holds the words looked up, shown in the tab of the moment.
-// The entries come in English from the dictionaries and are not interface text: only the panel
-// is translated.
+// The DPD tab asks the local Spanish edition through the relay when the interface is in Spanish.
 
 import { appSettings } from './settings.js';
-import { t, UT, serverMessage } from './i18n.js';
+import { t, UT, uiLanguage, serverMessage } from './i18n.js';
 import { cleanWord, toRoman, watchSelections } from './dpd-word.js';
 import { grammarCard } from './grammar-card.js';
 import { pedHeadwords, pedEntries } from './ped.js';
@@ -69,6 +68,8 @@ const MW_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/3.0/';
 const DPD_CITATION = { author: 'Bodhirasa Bhikkhu', dictionary: 'Digital Pāḷi Dictionary', url: 'https://www.dpdict.net/' };
 const DPD_LICENSE_NAME = 'CC BY-NC-SA 4.0';
 const DPD_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
+const DPD_SPANISH = { title: 'Diccionario Digital Pāḷi', short: 'DPD en español',
+    site: 'https://github.com/jorgecaa/dpd-db-es' };
 const bareLemma = lemma => lemma.replace(/\s+[\d.]+$/, '');   // "nandī 1.01" → "nandī"
 
 const defaultOptions = {
@@ -206,6 +207,10 @@ class DpdPanel {
             </div>
             <div class="dpd-content"></div>
             <div class="dpd-license"></div>
+            <div class="dpd-es-acknowledgement" lang="es" hidden>
+                Agradezco al proyecto <a href="https://dpd-espanol.pages.dev/" target="_blank" rel="noopener">Diccionario Pāli — DPD en Español</a>
+                por las traducciones que usé como base.
+            </div>
         </div>`);
         document.body.appendChild(this.root);
         // hidden, the panel leaves a strip on the right edge of the window that shows it again
@@ -218,7 +223,16 @@ class DpdPanel {
 
         // interface texts; again when the interface language changes without a reload
         this.applyTexts();
-        document.addEventListener('ui-language-change', () => this.applyTexts());
+        let spanish = uiLanguage == 'es';
+        document.addEventListener('ui-language-change', () => {
+            const changedEdition = spanish != (uiLanguage == 'es');
+            spanish = uiLanguage == 'es';
+            this.applyTexts();
+            const shown = this.root.getAttribute('dictionary') || this.dict;
+            this.showDictionary(shown);
+            if (changedEdition && shown == 'dpd' && this.historyIndex >= 0
+                && !qs(':scope > .dpd-info', this.content)) this.showEntries();
+        });
 
         // the tabs of the dictionaries
         const tabs = qs('.dpd-tabs', this.root);
@@ -256,8 +270,7 @@ class DpdPanel {
     }
 
     // The texts of the panel: at init and again when the interface language has changed in place.
-    // An entry being read keeps its language (it is data, not interface); the how-to-use pane,
-    // when it is the one shown, is built again.
+    // The how-to-use pane, when it is the one shown, is built again.
     applyTexts() {
         this.rail.setAttribute('title', t('dpd.show'));
         this.rail.setAttribute('aria-label', t('dpd.show'));
@@ -534,16 +547,18 @@ class DpdPanel {
     // the tab and the name of the dictionary shown: the one chosen, or DPD while the word is not
     // in the PED or the MW, or the DoP is not available (the choice stays for the next word)
     showDictionary(shown = this.dict) {
-        const d = DICTIONARIES[shown];
+        const spanish = shown == 'dpd' && uiLanguage == 'es';
+        const d = spanish ? DPD_SPANISH : DICTIONARIES[shown];
         qsa('.dpd-tab', this.root).forEach(tab => {
             const active = tab.getAttribute('dict') == shown;
             tab.classList.toggle('active', active);
             tab.setAttribute('aria-selected', String(active));
         });
         qs('.dpd-title-full', this.root).textContent = d.title;
-        qs('.dpd-title-short', this.root).textContent = shown === 'dpd' ? t('dpd.short-title') : d.short;
+        qs('.dpd-title-short', this.root).textContent = d.short || t('dpd.short-title');
         qs('.dpd-brand', this.root).setAttribute('href', d.site);
         qs('.dpd-brand .dpd-tip-text', this.root).textContent = t('dpd.open-site', { site: d.site.replace(/^https:\/\//, '') });
+        qs('.dpd-es-acknowledgement', this.root).hidden = !spanish;
         this.root.setAttribute('dictionary', shown);
     }
 
@@ -672,13 +687,15 @@ class DpdPanel {
             }
         }
         this.showDictionary('dpd');
-        if (item.dpd) { this.setStatus(''); this.render(item.dpd); return; }
-        if (item.local) { this.renderLocal(item.local); return; }
+        const spanish = uiLanguage == 'es';
+        const relayResult = spanish ? 'dpdEs' : 'dpd';
+        if (item[relayResult]) { this.setStatus(''); this.render(item[relayResult]); return; }
+        if (!spanish && item.local) { this.renderLocal(item.local); return; }
         this.setStatus(t('dpd.loading'), true);
         empty(this.content);
         hide(empty(this.license));
         let answer, resp;
-        if (this.localDpd !== false) {   // the server's own extraction of DPD
+        if (!spanish && this.localDpd !== false) {   // the server's own extraction of DPD
             try {
                 resp = await fetch(`/dpd/entry?q=${encodeURIComponent(word)}`);
                 answer = await resp.json().catch(() => null);
@@ -701,7 +718,7 @@ class DpdPanel {
             this.localDpd = false;   // dpdict.net, from now on
         }
         try {
-            resp = await fetch(`/dpd/search_json?q=${encodeURIComponent(word)}`);
+            resp = await fetch(`/dpd/search_json?q=${encodeURIComponent(word)}${spanish ? '&lang=es' : ''}`);
             answer = await resp.json().catch(() => null);
         } catch (e) {
             answer = null;
@@ -716,8 +733,8 @@ class DpdPanel {
             return;
         }
         this.setStatus('');
-        item.dpd = (answer.summary_html || '') + '<hr class="dpd">' + (answer.dpd_html || '');
-        this.render(item.dpd);
+        item[relayResult] = (answer.summary_html || '') + '<hr class="dpd">' + (answer.dpd_html || '');
+        this.render(item[relayResult]);
     }
 
     // the PED entries of the word and of its lemmas in DPD
@@ -983,7 +1000,7 @@ class DpdPanel {
         const info = create('div', { class: 'dpd-info' },
             create('h3', {}, t('dpd.how-to-use')),
             create('p', {}, create('b', {}, t('dpd.info-internet-title')), create('br'),
-                t(this.localDpd === false ? 'dpd.info-internet' : 'dpd.info-local')),
+                t(uiLanguage != 'es' && this.localDpd === false ? 'dpd.info-internet' : 'dpd.info-local')),
             create('p', {}, create('b', {}, t('dpd.info-search-title')), create('br'),
                 '• ', this.hintLine('dpd.hint-double-click', 'dpd.double-click'), create('br'),
                 '• ', this.hintLine('dpd.hint-drag', 'dpd.drag')),

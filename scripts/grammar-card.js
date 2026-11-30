@@ -10,7 +10,7 @@
 // on the card opens the full entry in the dictionary panel. The entries are DPD data, not
 // interface text: they stay in Roman script.
 
-import { t } from './i18n.js';
+import { t, uiLanguage } from './i18n.js';
 import { create, empty, append, fromHtml, hide, insertAfter, isVisible, on, prepend, qs, qsa } from './dom.js';
 import { cleanWord, toRoman } from './dpd-word.js';
 import { grammarCase, grammarNotation } from './dpd-tables.js';
@@ -18,9 +18,10 @@ import { apparatusPopup, bindWordZoom, byTouch, dismissOn, placePopup, selecting
 import { dpdPanel } from './dpd-panel.js';
 import { popupFoot, reportDialog } from './report-dialog.js';
 import { ncpedSenses, preloadNcped } from './ncped.js';
+import { paliSpanishSenses, preloadPaliSpanish } from './pali-spanish.js';
 import { frameBusy, makePopupFrame, popupBar, resetFrame } from './popup-frame.js';
 
-const SHOW_DELAY = 400;   // ms the mouse rests on a word before the card opens, time to start a selection first (the NCPED senses join it when they come)
+const SHOW_DELAY = 400;   // ms the mouse rests on a word before the card opens, time to start a selection first
 const HIDE_DELAY = 200;   // ms after leaving, so the pointer can move into the card
 const ASK_DELAY = 80;     // ms the mouse rests on a word before its card is asked for: none for the
                           // words it only crosses, and still in time to open at SHOW_DELAY
@@ -84,9 +85,8 @@ const escapeHtml = value => String(value == null ? '' : value)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\u00a0/g, '&nbsp;');
 const escapeAttr = value => escapeHtml(value).replace(/"/g, '&quot;');
 
-// the NCPED senses of an entry, below DPD's meaning: one line per NCPED entry, its senses numbered;
-// with several entries, each with its grammar
-function ncpedHtml(found) {
+// One line per supplementary entry, with numbered senses and grammar for distinct homonyms.
+function supplementHtml(found) {
     const several = found.length > 1;
     return found.map(({ grammar, senses }) => {
         const text = senses.length > 1 ? senses.map((s, k) => `${k + 1}. ${s}`).join('; ') : senses[0];
@@ -94,10 +94,12 @@ function ncpedHtml(found) {
     }).join('');
 }
 
-// the row of the NCPED senses of an entry
-function ncpedRow(found) {
-    return `<tr class="gc-ncped"><td title="${escapeAttr(t('card.ncped-source'))}">${escapeHtml(t('card.ncped'))}</td>`
-        + `<td>${definitionHtml(ncpedHtml(found))}</td></tr>`;
+function supplementRow(found, spanish) {
+    const title = spanish ? 'Diccionario Pali-Español (2009), edición de Marco Antonio Montava Belda' : t('card.ncped-source');
+    const label = spanish ? 'Pāli–español' : t('card.ncped');
+    const style = spanish ? 'gc-pali-spanish' : 'gc-ncped';
+    return `<tr class="${style}"${spanish ? ' lang="es"' : ''}><td title="${escapeAttr(title)}">${escapeHtml(label)}</td>`
+        + `<td>${definitionHtml(supplementHtml(found))}</td></tr>`;
 }
 
 function definitionHtml(html) {
@@ -112,6 +114,7 @@ function dpdHtml(text) {
 
 class GrammarCard {
     constructor() {
+        this.spanish = uiLanguage == 'es';
         this.cache = new Map(); // form → answer, for this visit
         this.pending = new Map(); // form → promise of its answer, while its request is on its way
         this.showTimer = this.hideTimer = null;
@@ -182,6 +185,40 @@ class GrammarCard {
             dpdPanel.search(card.getAttribute('form'));
         });
         apparatusPopup.setSection(word => this.cardFor(word));
+        document.addEventListener('ui-language-change', () => this.changeEdition());
+    }
+
+    changeEdition() {
+        const spanish = uiLanguage == 'es';
+        if (spanish == this.spanish) return;
+        this.spanish = spanish;
+        const cache = this.cache = new Map();
+        this.pending = new Map();
+        this.showing++;
+        this.cancelAsking();
+
+        const previous = qs('.gc-card', this.root);
+        if (previous && isVisible(this.root)) {
+            hide(previous);
+            this.lookUp(this.shownForm, this.word).then(answer => {
+                if (cache !== this.cache || previous.parentNode !== this.root || !isVisible(this.root)) return;
+                if (!answer?.entries.length) { previous.remove(); return; }
+                const card = this.render(this.shownForm, answer, true);
+                this.root.replaceChild(card, previous);
+                placePopup(this.root, this.word);
+                this.completeSupplement(card, answer, this);
+            });
+        }
+
+        const popup = apparatusPopup, word = popup.word, showing = popup.showing;
+        if (word && isVisible(popup.root)) {
+            popup.replaceSection(null);
+            this.cardFor(word).then(card => {
+                if (card && cache === this.cache && showing === popup.showing && word === popup.word && isVisible(popup.root)) {
+                    popup.replaceSection(card);
+                }
+            });
+        }
     }
 
     // now: asked for from the keyboard (a selected word and Enter), opened at once like a tap
@@ -250,7 +287,7 @@ class GrammarCard {
     }
 
     // answer: the promise of DPD's answer, asked for when the mouse came onto the word; the card is
-    // shown with it, and the NCPED senses are added when they come
+    // shown with it, and the supplementary senses are added when they come
     async show(word, form, answer, showing, now) {
         answer = await answer;
         if (showing !== this.showing) return; // another word or a dismissal came meanwhile
@@ -265,31 +302,32 @@ class GrammarCard {
         const card = this.render(form, answer, true);
         append(empty(this.root), popupBar(false), card, popupFoot(true));
         placePopup(this.root, word);
-        this.completeNcped(card, answer, this);
+        this.completeSupplement(card, answer, this);
     }
 
     // the card of a collated word, for its apparatus popup; null if DPD knows nothing of it
     async cardFor(word) {
         if (!(word.matches && word.matches('w')) || word.hasAttribute('abbr')) return null; // the gap between two words of a lemma, an abbreviation
         const form = cleanWord(toRoman(cleanWord(word.textContent)));
-        const answer = form && await this.lookUpSoon(form, word);
-        if (!answer || !answer.entries.length) return null;
+        const cache = this.cache;
+        const answer = form && await this.lookUp(form, word);
+        if (cache !== this.cache || !answer || !answer.entries.length) return null;
         const card = this.render(form, answer);
-        this.completeNcped(card, answer, apparatusPopup);
+        this.completeSupplement(card, answer, apparatusPopup);
         return card;
     }
 
-    // card shown without the NCPED senses (not there yet): they join it when they come, below
+    // The supplementary senses join the card when they come, below
     // DPD's meaning of each entry, as render puts them; popup: the one the card is in, placed again
-    completeNcped(card, answer, popup) {
-        if (answer.ncped) return;
-        this.addNcped(answer).then(() => {
+    completeSupplement(card, answer, popup) {
+        if (answer.supplement) return;
+        this.addSupplement(answer).then(() => {
             if (!document.documentElement.contains(card)) return;   // another card shown meanwhile
             let added = false;
             qsa('.gc-entry', card).forEach((pane, i) => {
-                const found = answer.ncped[i];
+                const found = answer.supplement[i];
                 if (!found || !found.length) return;
-                const row = fromHtml(ncpedRow(found)), meaning = qs('tr.gc-meaning', pane);
+                const row = fromHtml(supplementRow(found, answer.spanish)), meaning = qs('tr.gc-meaning', pane);
                 if (meaning) insertAfter(row, meaning);
                 else {
                     const rows = qs('.gc-rows', pane);
@@ -327,10 +365,11 @@ class GrammarCard {
         if (this.cache.has(form)) return Promise.resolve(this.cache.get(form));
         if (this.pending.has(form)) return this.pending.get(form);
         const forms = [form, ...this.neighbours(word, form)];
-        const request = this.fetchCards(forms);
-        forms.forEach(f => this.pending.set(f, request.then(cards => cards ? cards[f] : null)));
-        const answer = this.pending.get(form);
-        request.then(() => forms.forEach(f => this.pending.delete(f)));
+        const pending = this.pending;
+        const request = this.fetchCards(forms, this.spanish, this.cache);
+        forms.forEach(f => pending.set(f, request.then(cards => cards ? cards[f] : null)));
+        const answer = pending.get(form);
+        request.then(() => forms.forEach(f => pending.delete(f)));
         return answer;
     }
 
@@ -357,9 +396,9 @@ class GrammarCard {
 
     // {form: answer} for the forms, each kept; null if the server could not be reached (nothing
     // kept: asked for again next time)
-    async fetchCards(forms) {
+    async fetchCards(forms, spanish, cache) {
         try {
-            const resp = await fetch('/dpd/cards', {
+            const resp = await fetch(spanish ? '/dpd/cards?lang=es' : '/dpd/cards', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ forms })
             });
             if (!resp.ok) {
@@ -369,12 +408,14 @@ class GrammarCard {
             const answer = await resp.json();
             const cards = {};
             forms.forEach(f => {
-                cards[f] = { entries: answer.cards[f] || [], grammar: (answer.grammar || {})[f] || [], version: answer.version };
-                this.cache.set(f, cards[f]);
+                cards[f] = { entries: answer.cards[f] || [], grammar: (answer.grammar || {})[f] || [],
+                    version: answer.version, spanish };
+                cache.set(f, cards[f]);
             });
-            // the NCPED files of all these entries, asked for now: the first card waits for none
-            // of them, and the next words find theirs there
-            preloadNcped(forms.flatMap(f => cards[f].entries.map(e => bareLemma(e.lemma))));
+            // Start the supplemental lookup without holding up the first card.
+            const lemmas = forms.flatMap(f => cards[f].entries.map(e => bareLemma(e.lemma)));
+            if (spanish && lemmas.length) preloadPaliSpanish();
+            if (!spanish) preloadNcped(lemmas);
             return cards;
         } catch (e) {
             console.warn(`grammar cards for ${forms[0]}…: ${e}`);
@@ -382,9 +423,10 @@ class GrammarCard {
         }
     }
 
-    // the NCPED senses of each entry, kept with the answer: [[{grammar, senses}, …] per entry]
-    async addNcped(answer) {
-        if (!answer.ncped) answer.ncped = await Promise.all(answer.entries.map(e => ncpedSenses(bareLemma(e.lemma))));
+    // The supplemental senses are kept with the DPD answer for the current interface language.
+    async addSupplement(answer) {
+        const senses = answer.spanish ? paliSpanishSenses : ncpedSenses;
+        answer.supplement = await Promise.all(answer.entries.map(e => senses(bareLemma(e.lemma))));
     }
 
     // the card as one HTML string, parsed once (building it element by element took
@@ -404,7 +446,9 @@ class GrammarCard {
                         : key == 'card.grammar' ? html + grammarTable(answer.grammar) : html;
                     rows += `<tr class="gc-${key.slice(5)}"><td>${escapeHtml(t(key))}</td><td>${value}</td></tr>`;
                 }
-                if (key == 'card.meaning' && answer.ncped && answer.ncped[i].length) rows += ncpedRow(answer.ncped[i]);
+                if (key == 'card.meaning' && answer.supplement && answer.supplement[i].length) {
+                    rows += supplementRow(answer.supplement[i], answer.spanish);
+                }
             });
             panes.push(`<div class="gc-entry${active}"><div class="gc-head"><span><span class="gc-lemma">${escapeHtml(e.lemma)}</span>${zoom}</span>`
                 + `<span class="gc-pos">${escapeHtml(grammarNotation(e.pos))}</span></div><table class="gc-rows">${rows}</table></div>`);
