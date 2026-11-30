@@ -28,17 +28,23 @@
 
 /* Use the fonts for each script in About and the FAQ. */
 #about-area [lang="si"] .editorial-preface,
-#faq-area [lang="si"] .editorial-preface { font-family: 'Gentium Plus', sinhala, serif; line-height: 1.65; }
+#faq-area [lang="si"] .editorial-preface,
+#help-area .editorial-preface.help[lang="si"] { font-family: 'Gentium Plus', sinhala, serif; line-height: 1.65; }
 #about-area [lang="hi"] .editorial-preface,
-#faq-area [lang="hi"] .editorial-preface { font-family: 'Gentium Plus', devanagari, serif; line-height: 1.65; }
+#faq-area [lang="hi"] .editorial-preface,
+#help-area .editorial-preface.help[lang="hi"] { font-family: 'Gentium Plus', devanagari, serif; line-height: 1.65; }
 #about-area [lang="th"] .editorial-preface,
-#faq-area [lang="th"] .editorial-preface { font-family: 'Gentium Plus', thai, serif; line-height: 1.4; font-size: 1.5rem; } /* a small face */
+#faq-area [lang="th"] .editorial-preface,
+#help-area .editorial-preface.help[lang="th"] { font-family: 'Gentium Plus', thai, serif; line-height: 1.4; font-size: 1.5rem; } /* a small face */
 #about-area [lang="my"] .editorial-preface,
-#faq-area [lang="my"] .editorial-preface { font-family: 'Gentium Plus', myanmar, serif; line-height: 1.65; }
+#faq-area [lang="my"] .editorial-preface,
+#help-area .editorial-preface.help[lang="my"] { font-family: 'Gentium Plus', myanmar, serif; line-height: 1.65; }
 #about-area [lang="lo"] .editorial-preface,
-#faq-area [lang="lo"] .editorial-preface { font-family: 'Gentium Plus', lao, serif; line-height: 1.65; }
+#faq-area [lang="lo"] .editorial-preface,
+#help-area .editorial-preface.help[lang="lo"] { font-family: 'Gentium Plus', lao, serif; line-height: 1.65; }
 #about-area [lang="bn"] .editorial-preface,
-#faq-area [lang="bn"] .editorial-preface { font-family: 'Gentium Plus', bengali, serif; line-height: 1.65; }
+#faq-area [lang="bn"] .editorial-preface,
+#help-area .editorial-preface.help[lang="bn"] { font-family: 'Gentium Plus', bengali, serif; line-height: 1.65; }
 
 .editorial-preface header {
     margin-bottom: 1.85em;
@@ -81,6 +87,16 @@
 .editorial-preface.help ul { margin: 0.3em 0; padding-inline-start: 1.6em; }
 .editorial-preface.help li + li { margin-top: 0.2em; }
 .editorial-preface.help h2 i.icon { font-size: 0.9em; }
+.editorial-preface.help .help-figure { margin: 1em 0; }
+.help-figure img {
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--border-color);
+}
+.help-figure figcaption { margin-top: 0.5em; }
+.help-figure li::marker { color: #a13c0d; font-weight: bold; }
 
 .editorial-preface.about ol { padding-inline-start: 1.6em; }
 .editorial-preface.about li + li { margin-top: 0.5em; }

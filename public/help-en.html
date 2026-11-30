@@ -1,128 +1,120 @@
-<h2 sec="help"><i class="icon icon-wrench"></i>Settings</h2>
-<p sec="tab-view-select"><i class="icon icon-folder"></i>Single, <i class="icon icon-folders"></i>tabbed and <i
-        class="icon icon-columns-2"></i>columns views display one or more text files. Single, the default, shows one text at
-    a time. Columns puts files side by side. Tabs keeps them in one window, as a browser does: a click opens the text
-    in the tab being read (or in the tab that already shows that text); Ctrl+click, the middle button or the <i
-        class="icon icon-plus"></i> beside a text in the tree (on a touch screen, a long press on it) opens it in a new tab. Tabs can be dragged to another place;
-    a right click on one closes it, the others or those to its right; the middle button closes it too. The <i
-        class="icon icon-chevron-down"></i> at the end of the row lists the open and the recently closed tabs, with a box to
-    find one when there are many. Single view is recommended on small screens.</p>
-<p sec="text-size-select"><i class="icon icon-type"></i>Changes the size of the text being read; the rest of the interface keeps its size.</p>
-<p sec="footnotes-select"><i class="icon icon-message-square"></i>Variant readings and footnotes can be hidden, shown on click, or
-    shown inline. The same setting also controls how apparatus entries are rendered as notes.</p>
-<p sec="pagetags-select"><i class="icon icon-book"></i>Page breaks from the Myanmar (M), VRI (V), PTS (P) and Thai (T)
-    editions can be hidden, shown as a boxed abbreviation (MYA, VRI, PTS, SYA) that opens the page details on click,
-    with a short name, or with the full edition name.</p>
-<p sec="copy-select"><i class="icon icon-copy"></i>What is copied from the text. By default only the Pali text:
-    the page marks, notes, variant readings and translations shown among the words are left out, and each line
-    of the text goes on a line of its own. With attribution adds a source credit and a link to the passage.
-    With references copies the visible selection as it appears.</p>
-
-<h2>Title Bar</h2>
-<p>The title bar is the main navigation area.</p>
-<ol>
-    <li><i class="icon icon-network"></i>Tree View - show or hide the Tipiṭaka tree.</li>
-    <li><i class="icon icon-search"></i>Search opens the search panel.</li>
-    <li><i class="icon icon-book-open"></i>Scan - open the Myanmar edition scan panel.</li>
-    <li><i class="icon icon-type"></i>Smaller and larger text - one step down or up in the text sizes of the menu.</li>
-    <li><i class="icon icon-menu"></i>Menu - the settings, About and Help.</li>
-</ol>
-<p><i class="icon icon-x"></i>The × of a search or of this help, or the Esc key, goes back to the text being read.</p>
-
-<h2><i class="icon icon-network"></i>Reading the Tipiṭaka</h2>
-<p>The tree lists the four collections: mūla, aṭṭhakathā, ṭīkā and añña. Open or close a branch by clicking its name.
-    Click a leaf to open the corresponding text file.</p>
-<p>The source text is split into 2,662 files. Sections inside a file are collapsed by default. Click a title to open or
-    close its section; click the topmost title to open or close all sections.</p>
-<p>Use the M/A/T buttons at the top of a text file to open the corresponding mūla, aṭṭhakathā or ṭīkā file. Use the
-    single, tabbed or columns view to compare them.</p>
-
-<h2><i class="icon icon-message-square"></i>Notes and Variant Readings</h2>
-<p>Notes are marked in the text according to the footnote format setting. Click a note to open it; abbreviations inside a
-    note can be clicked to see their expansion.</p>
-
-<h2><i class="icon icon-book"></i>Page Tags</h2>
-<p>Page tags mark the page breaks of the printed editions. Click a tag to see the edition, book and page. A tag from the
-    Myanmar edition also opens the corresponding scan page.</p>
-
-<h2 sec="apparatus"><i class="icon icon-columns-2"></i>Critical Apparatus</h2>
-<p>The underline marks the full lemma of each entry, including lemmas that span several words. Hover over it or
-    select an underlined word and press Enter to open the popup. The <strong>Hide Apparatus</strong> button controls
-    the underlines, popups and apparatus notes.</p>
-<p>The popup shows the lemma, its entry number when present, and groups witnesses that share a reading. In the
-    public edition, Bᵉ is the VRI base text, Cᵉ Buddha Jayanti (Sri Lanka), Eᵉ the Pali Text Society, Sᵉ the Thai
-    Royal edition and Mᵉ SuttaCentral's Mahāsaṅgīti. The popup distinguishes omissions and abbreviations from
-    readings listed as unavailable. A number in parentheses gives the frequency in that edition; the
-    <code>+n</code> on the right gives the number of witnesses that directly attest the reading.</p>
-<p>Click a siglum with an eye or book icon to open the available page. Where both a scan and digital text are
-    available, <strong>Verify the text</strong> opens the text and highlights the reading when found. Mᵉ opens
-    the digital text only. With the <strong>Show Inline</strong> footnote setting, numbered entries also appear by the lemma.</p>
-
-<h2 sec="scans"><i class="icon icon-book-open"></i>Myanmar Edition Scans</h2>
-<p>The Scan button opens a side panel with the scans of the Sixth Council edition. The panel follows the reading
-    position: when the text scrolls, it moves to the page of the last Myanmar page mark that has passed the top edge.</p>
-<p>The panel shows the printed area of the page. Use the previous and next buttons to move between pages. Click
-    an image to zoom in or return to the fitted view, and drag it with the Hand tool to pan. Both scan viewers offer
-    zoom buttons, fit-to-page and fit-to-width modes, and a higher-contrast view. Scans opened from the apparatus
-    also have an Expand viewer button.</p>
-<p>Page dividers in the text show where each scanned page starts. Click a divider or a Myanmar page tag to open that
-    page. Missing pages and VRI errata are reported in the panel.</p>
-
-<h2><i class="icon icon-search"></i>Searching</h2>
-<h3 sec="fts-search"><i class="icon icon-file-text"></i>Full Text Search</h3>
-<p>The Search button opens the search panel on the left. It searches the full text of the VRI edition (Chaṭṭha
-    Saṅgāyana): mūla, aṭṭhakathā, ṭīkā and añña.</p>
-<ul>
-    <li>Type one or more words, in Roman script or in the script of your language. The results come as you type.
-        <strong>Same letters</strong> takes spellings the editions alternate as the same: <strong>b ~ v</strong>,
-        <strong>p ~ b</strong>, a consonant and the same consonant doubled (<strong>t ~ tt</strong>: sati finds
-        satti), a long vowel and the short one (<strong>ā ~ a</strong>, ī ~ i, ū ~ u), and the dentals and retroflexes (<strong>t ~ ṭ</strong>, d ~ ḍ, n ~ ṇ, l ~ ḷ); in <strong>own</strong>
-        you can write one pair of your own, for example <strong>e ~ i</strong>.</li>
-    <li><strong>Words</strong>: <strong>*</strong> stands for any letters and <strong>?</strong> for one letter, for
-        example <strong>bhagava*</strong> or <strong>su?a</strong>. With <strong>Whole word</strong> off, the words
-        that begin so are found too.</li>
-    <li><strong>Regex</strong>: each word is a regular expression, written in Roman script and matched against whole
-        words, for example <strong>sa(b|v)yañjan.*</strong> or <strong>.*ssa</strong>.</li>
-    <li>The search covers the text of the VRI edition (Bᵉ) and the <strong>variant readings</strong> of the other
-        editions in the critical apparatus; the boxes Cᵉ, Eᵉ, Sᵉ and Mᵉ choose whose readings (none: the text only). A
-        reading is shown under the words of the text it replaces, which are underlined; opening it highlights those
-        words. Only the texts with an apparatus have readings, and an omission is not found. While the search panel
-        is open the tree is hidden; closing the panel shows it again.</li>
-    <li>Each result shows the match in bold with the words before and after it, and where it is. Above the results,
-        the forms found and how often.</li>
-    <li>Click a result to open it in the preview tab, with the match highlighted. The next result opens in the same
-        tab, so the text you were reading stays in its own tab. If the reader shows one text at a time, it turns the
-        tabs on.</li>
-    <li>To keep the preview tab, click its pin, double-click it or choose <strong>Keep this tab</strong> in its menu.
-        Ctrl+click or a middle click opens a result in a tab of its own.</li>
-    <li><strong>Collections</strong> limits the search to a set of books. The search is kept in the address of the
-        page, so a link to it opens the same results.</li>
-</ul>
-<h4>Search options</h4>
-<ol>
-    <li><strong>Order</strong> - by book, or by the words before or after the match, in the order of the Pāli
-        alphabet.</li>
-    <li><strong>Exact phrase</strong> - several words must appear one after another.</li>
-    <li><strong>In order</strong> - not a phrase: the words must keep the order in which they are written.</li>
-    <li><strong>At most this many words apart</strong> - not a phrase: the other words must be this close to the
-        first one.</li>
-    <li>At most 10,000 results are listed and ordered; a word that matches more than 50,000 different forms is
-        searched in its 50,000 most frequent ones.</li>
-</ol>
-
-<h2><i class="icon icon-languages"></i>Pali Scripts</h2>
-<p>The text is stored in Sinhala script and converted for display. The language menu <i class="icon icon-languages"></i> in
-    the top right corner sets both the interface language and the script of the Pali text: English and Spanish show Roman script,
-    and Sinhala, Hindi, Thai, Lao, Myanmar, Khmer and Bengali show the Pali text in their own script.</p>
-
-<h2><i class="icon icon-link"></i>Direct Links</h2>
-<p>A direct link opens a file at a given line. The link format is <a class="site-link" href="./?a=aa1-41-ro">./?a=aa1-41-ro</a>:</p>
-<ol>
-    <li><strong>aa1</strong> - the file name.</li>
-    <li><strong>41</strong> - the line number in that file.</li>
-    <li><strong>ro</strong> - the Pali display script at the time the link was copied.</li>
-</ol>
-<p>Opening the link loads the file, expands the section and highlights the line.</p>
+<h2 sec="help"><i class="icon icon-circle-question-mark"></i>How to use the reader</h2>
+<p>This guide shows the main controls and how to compare the readings of the different editions of the Tipiṭaka.</p>
+<p>Open an image to view it at full size.</p>
+<h2><i class="icon icon-menu"></i>Navigation bar</h2>
+<figure class="help-figure">
+<a href="./images/guide-en-navigation.webp" rel="noopener" target="_blank"><img alt="Reader navigation bar with five controls indicated." height="180" loading="lazy" src="./images/guide-en-navigation.webp" width="1716"/></a>
+<figcaption><ol>
+<li>Opens or hides the text tree.</li>
+<li>Opens the search for words and variant readings.</li>
+<li>Opens the facsimile panel of the Myanmar edition.</li>
+<li>Opens the settings, information, and help menu.</li>
+<li>Changes the interface language and the Pāli script.</li>
+</ol></figcaption>
+</figure>
+<p>The same bar allows showing or hiding page marks, the critical apparatus, and translations. The size buttons change the reading text.</p>
+<h2><i class="icon icon-network"></i>Opening and reading a text</h2>
+<p>In the tree, open a branch and select a text. The four collections are mūla, aṭṭhakathā, ṭīkā, and añña. Click on the text titles to expand or collapse their sections. The M/A/T buttons open, when available, the corresponding files of mūla, commentary, or subcommentary.</p>
+<figure class="help-figure">
+    <a href="./images/guide-en-reading.webp" rel="noopener" target="_blank"><img alt="Navigation tree and open Pali text, with two numbered arrows." height="780" loading="lazy" src="./images/guide-en-reading.webp" width="1716"/></a>
+    <figcaption>
+        <ol>
+            <li>Expand a branch and choose a text in the tree.</li>
+            <li>The open text appears here. Underlined words open the critical apparatus.</li>
+        </ol>
+    </figcaption>
+</figure>
+<p sec="tab-view-select">In Settings you can choose a single view, with tabs, or in columns. In tabs, Ctrl+click, the middle button, or the + sign in the tree opens a file in another tab. On a touch screen, long-press the text. You can drag the tabs to reorder them and use their menu to close them or search among open and recently closed ones.</p>
+<p>The AI-assisted translation from E-Piṭaka appears below the Pāli when you activate the translation button. A notice indicates if no translation is available for that text or language.</p>
+<h2><i class="icon icon-wrench"></i>Settings</h2>
+<p>Open the menu and select Settings. The help button next to each setting opens its explanation.</p>
+<figure class="help-figure">
+<a href="./images/guide-en-settings.webp" rel="noopener" target="_blank"><img alt="Settings window with five groups of options indicated." height="846" loading="lazy" src="./images/guide-en-settings.webp" width="822"/></a>
+<figcaption><ol>
+<li>Choose the single view, in tabs, or in columns.</li>
+<li>Change the size of the reading text.</li>
+<li>Choose how to display notes and variants.</li>
+<li>Choose how to display page marks.</li>
+<li>Choose what information is included when copying the text.</li>
+</ol></figcaption>
+</figure>
+<p sec="text-size-select">The size changes the Pāli reading text and preserves the size of the controls.</p>
+<p sec="footnotes-select">Notes and variants can be hidden, opened on click, or shown next to the text. The setting also governs the notes of the critical apparatus.</p>
+<p sec="pagetags-select">Page marks can be hidden or shown as framed abbreviations, short names, or full names. Click a mark to see the edition, book, and page. A Myanmar mark can also open the corresponding facsimile.</p>
+<p sec="copy-select">By default, only the Pāli is copied. You can include references or add an attribution with a link to the passage.</p>
+<h2 sec="apparatus"><i class="icon icon-columns-2"></i>Notes and critical apparatus</h2>
+<p>Notes appear according to the chosen format. Click a note to open it and click its abbreviations to see their meaning. Underlined words indicate entries in the critical apparatus. Hover over a word or select it and press Enter to open its entry.</p>
+<figure class="help-figure">
+<a href="./images/guide-en-apparatus.webp" rel="noopener" target="_blank"><img alt="Critical apparatus entry with the reading and the sigla of the editions indicated." height="866" loading="lazy" src="./images/guide-en-apparatus.webp" width="711"/></a>
+<figcaption><ol>
+<li>The lemma identifies the passage in the base edition.</li>
+<li>The sigla group the editions that share a reading. An eye or a book lets you open the available page.</li>
+<li>The readings, omissions, and abbreviations are shown next to the sigla. The number in parentheses is their frequency in that edition, and +n indicates how many witnesses directly attest it.</li>
+</ol></figcaption>
+</figure>
+<p>Bᵉ identifies the VRI base text, Cᵉ the Buddha Jayanti edition, Eᵉ the Pali Text Society, Sᵉ the Thai royal edition, Kᵉ the Cambodian edition, and Mᵉ the Mahāsaṅgīti from SuttaCentral. The apparatus distinguishes omissions from readings without data. The apparatus button shows or hides its underlines, entries, and notes.</p>
+<p>Click a siglum with an eye or book to open the page. If a facsimile and transcription are available, you can toggle between them. Mᵉ opens only digital text.</p>
+<figure class="help-figure">
+<a href="./images/help-facsimile-en.webp" rel="noopener" target="_blank"><img alt="Critical apparatus viewer with three arrows and two occurrences of paṭhaviṃ highlighted in yellow." height="827" loading="lazy" src="./images/help-facsimile-en.webp" width="924"/></a>
+<figcaption><ol>
+<li><strong lang="en">See Scan</strong> shows the facsimile of the printed page.</li>
+<li><strong lang="en">Verify the text</strong> opens the transcription and highlights matches in yellow.</li>
+<li>The notice indicates which reading to look for. If it appears several times, compare the surrounding words with the passage in the reader to identify the correct occurrence.</li>
+</ol></figcaption>
+</figure>
+<h2 sec="scans"><i class="icon icon-book-open"></i>Myanmar facsimiles</h2>
+<p>The scan panel follows the page corresponding to the reading position. You can also open a page from a Myanmar mark or a page break.</p>
+<figure class="help-figure">
+<a href="./images/guide-en-scans.webp" rel="noopener" target="_blank"><img alt="Myanmar facsimile panel with the page and image controls indicated." height="765" loading="lazy" src="./images/guide-en-scans.webp" width="911"/></a>
+<figcaption><ol>
+<li>Move forward or back one page.</li>
+<li>The pin fixes the page while you continue reading.</li>
+<li>Use the controls to zoom in, pan, fit, or increase the image contrast.</li>
+</ol></figcaption>
+</figure>
+<p>Click the image to enlarge it or return to the fitted size. The panel warns when a page is missing or there is a known typo.</p>
+<h2><i class="icon icon-search"></i>Search the Tipiṭaka</h2>
+<h3 sec="fts-search">Full-text search</h3>
+<p>The search covers mūla, aṭṭhakathā, ṭīkā, and añña. Type one or more words in Latin script or in the script of your language.</p>
+<figure class="help-figure">
+<a href="./images/guide-en-search.webp" rel="noopener" target="_blank"><img alt="Search panel with the field, modes, and filters indicated." height="990" loading="lazy" src="./images/guide-en-search.webp" width="536"/></a>
+<figcaption><ol>
+<li>Type the words you want to find.</li>
+<li>Choose word search or regular expression search.</li>
+<li>Select the editions whose variant readings you want to search.</li>
+<li>Enable equivalences to find related spellings.</li>
+<li>Open Collections to limit the books searched.</li>
+</ol></figcaption>
+</figure>
+<p>In word mode, * represents any sequence of letters and ? a single one. Without the whole word option, words that begin with what you typed are also found. In Regex, each word must match completely and the expression is written in Latin script.</p>
+<p>The equivalence options allow treating as equal b and v, p and b, single and double consonants, long and short vowels, and dentals and retroflexes. You can also add your own pair.</p>
+<p>Variant search uses the editions selected in the critical apparatus. A variant appears below the base text words it replaces. Omissions are not found as words.</p>
+<p>Choose exact phrase, order, or distance between words according to what you are looking for. Results show the context and its location. Opening one uses a preview tab. Pin it, double-click it, or use its menu to keep it. Ctrl+click or the middle button opens the result in its own tab.</p>
+<p>Results can be sorted by book or by the words surrounding the match. Up to 10,000 results are shown and sorted. A search that matches more than 50,000 distinct forms considers the 50,000 most frequent. The page URL preserves the search for sharing.</p>
+<h2><i class="icon icon-book"></i>Dictionaries</h2>
+<p>The dictionary panel can be opened from the strip at the edge of the screen. Select a word in the text, click its grammar card, or type it in the panel field.</p>
+<figure class="help-figure">
+<a href="./images/guide-en-dictionary.webp" rel="noopener" target="_blank"><img alt="Dictionary panel with the tabs, search, and controls indicated." height="315" loading="lazy" src="./images/guide-en-dictionary.webp" width="498"/></a>
+<figcaption><ol>
+<li>Choose one of the dictionary tabs.</li>
+<li>Type a word to search for it.</li>
+<li>Open the settings or change the appearance of the panel.</li>
+<li>Hide the panel. You can reopen it from the edge of the screen.</li>
+</ol></figcaption>
+</figure>
+<p>In Spanish, the DPD tab and the available definitions on the grammar card use the Spanish DPD. Entries may have sections that open to consult further details.</p>
+<h2><i class="icon icon-languages"></i>Language and script</h2>
+<p>The language menu changes the interface and the Pāli script. English and Spanish use Roman script. Sinhala, Hindi, Thai, Lao, Burmese, Khmer, and Bengali use their corresponding scripts.</p>
+<figure class="help-figure">
+    <a href="./images/guide-en-language.webp" rel="noopener" target="_blank"><img alt="Language menu with one option indicated." height="615" loading="lazy" src="./images/guide-en-language.webp" width="297"/></a>
+    <figcaption>
+        <ol>
+            <li>Select a language to change the interface and the Pali script.</li>
+        </ol>
+    </figcaption>
+</figure>
+<h2><i class="icon icon-link"></i>Direct links</h2>
+<p>The address of a passage allows it to be opened at the same line. For example, <a class="site-link" href="./?a=aa1-41-ro">./?a=aa1-41-ro</a> identifies the file aa1, line 41, and Roman script. When the link is opened, the reader expands the section and highlights the line.</p>
 
 <h2 sec="rights-and-licenses" id="rights-and-licenses"><i class="icon icon-book"></i>Rights and licences</h2>
 <p>Tipitaka.app's original reader code and editorial contributions are offered under

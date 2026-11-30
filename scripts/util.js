@@ -360,7 +360,8 @@ class ViewManager {
         }
     }
     loadHelp(section) {
-        return this.loadDocument('help', language => getText(`./help-${language}.html`), section);
+        const languages = ['bn', 'es', 'hi', 'km', 'lo', 'my', 'si', 'th'];
+        return this.loadDocument('help', language => getText(`./help-${language}.html`), section, languages);
     }
     loadAbout() {
         const languages = Object.keys(aboutFiles).map(path => path.match(/about-([a-z-]+)\.html$/)[1]);

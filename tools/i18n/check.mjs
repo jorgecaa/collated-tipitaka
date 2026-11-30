@@ -63,11 +63,22 @@ report('English keys that nothing uses', Object.keys(en).filter(k => k != 'langu
     && !quoted.has(k) && !(k.startsWith('server.') && (serverCodes.has(k.slice(7)) || ['error', 'unavailable'].includes(k.slice(7))))));
 
 const documentParts = html => [...html.matchAll(/\b(?:sec|href|data-i18n)="[^"]+"|<(?:h[1-4]|p|li|ul|ol)\b/g)]
-    .map(match => match[0]);
+    .map(match => match[0]
+        .replace(/(href="\.\/images\/guide-)[a-z]+(-[^"]+\.webp")/, '$1LANG$2')
+        .replace(/(href="\.\/images\/help-facsimile-)[a-z]+(\.webp")/, '$1LANG$2'));
 const helpPath = lang => path.join(root, 'public', `help-${lang}.html`);
 const englishHelp = documentParts(read(helpPath('en')));
-report('help pages with missing sections, paragraphs or links', [...required].filter(lang =>
+report('help pages with missing sections, paragraphs or links', Object.keys(catalogs).filter(lang =>
     !fs.existsSync(helpPath(lang)) || JSON.stringify(documentParts(read(helpPath(lang)))) !== JSON.stringify(englishHelp)));
+const helpImages = html => [...html.matchAll(/src="\.\/(images\/(?:guide|help-facsimile)-[^"]+\.webp)"/g)].map(match => match[1]);
+const englishHelpImages = helpImages(read(helpPath('en')));
+report('help pages with missing illustrations', Object.keys(catalogs).filter(lang => {
+    if (!fs.existsSync(helpPath(lang))) return false;
+    const images = helpImages(read(helpPath(lang)));
+    return images.length !== englishHelpImages.length || images.some(image =>
+        !(image.startsWith(`images/guide-${lang}-`) || image === `images/help-facsimile-${lang}.webp`)
+        || !fs.existsSync(path.join(root, 'public', image)));
+}));
 
 const aboutPath = lang => path.join(root, 'data', 'about', `about-${lang}.html`);
 const aboutSource = documentParts(read(aboutPath('es')));
