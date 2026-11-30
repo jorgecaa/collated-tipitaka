@@ -330,8 +330,10 @@ export class FileDisplay {
         this.root.textContent = '';
         this.root.setAttribute('script', this.script);
         this.root.setAttribute('lang', paliLang(this.script)); // for screen readers and the browser's language tools
-                const lines = this.lines = TextProcessor.basicConvert(this.data, this.script).split(/\r?\n/); // text files may use \n or \r\n line breaks
-        this.pageMarks = pageMarkTable(lines);
+        const lines = this.lines = TextProcessor.basicConvert(this.data, this.script).split(/\r?\n/); // text files may use \n or \r\n line breaks
+        // Page references sent to the server use the original ASCII digits, even when the
+        // displayed text converts digits to the selected script.
+        this.pageMarks = pageMarkTable(this.data.split(/\r?\n/));
         // Deferred rendering: every line has its div, in the file's order, but only the titles (the
         // index of the text) get their text now; the text of the other lines is built the first
         // time they are shown (renderLines), so a large text opened at its index does not build its
@@ -426,7 +428,8 @@ export class FileDisplay {
     pageMarkOf(pb) {
         const line = pb.closest('[line-ind]');
         const ind = Number(line.getAttribute('line-ind')) - 1;
-        return { m: pb.getAttribute('M'), i: this.pageMarks[ind][0] + Array.prototype.indexOf.call(line.querySelectorAll('pb[M]'), pb) };
+        const i = this.pageMarks[ind][0] + Array.prototype.indexOf.call(line.querySelectorAll('pb[M]'), pb);
+        return this.pageMarkAt(i);
     }
     pageMarkCount() {
         const last = this.pageMarks[this.pageMarks.length - 1];
