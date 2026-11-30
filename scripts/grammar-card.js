@@ -449,6 +449,9 @@ class GrammarCard {
                 if (key == 'card.meaning' && answer.supplement && answer.supplement[i].length) {
                     rows += supplementRow(answer.supplement[i], answer.spanish);
                 }
+                if (key == 'card.meaning' && answer.spanish && e.meaning_en) {
+                    rows += `<tr class="gc-meaning-en"><td>DPD en inglés</td><td lang="en">${definitionHtml(dpdHtml(e.meaning_en))}</td></tr>`;
+                }
             });
             panes.push(`<div class="gc-entry${active}"><div class="gc-head"><span><span class="gc-lemma">${escapeHtml(e.lemma)}</span>${zoom}</span>`
                 + `<span class="gc-pos">${escapeHtml(grammarNotation(e.pos))}</span></div><table class="gc-rows">${rows}</table></div>`);

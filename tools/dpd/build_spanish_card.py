@@ -19,6 +19,8 @@ from build import build_card, check
 from db.models import DpdHeadword, DpdRoot
 from tools import spanish
 
+CARD_SCHEMA_VERSION = "2"
+
 
 def open_source(uri: str) -> sqlite3.Connection:
     return sqlite3.connect(uri, uri=True)
@@ -51,7 +53,9 @@ def current(path: Path, version: str, digest: str) -> bool:
         return False
     with closing(open_source(f"{path.as_uri()}?mode=ro")) as database:
         info = dict(database.execute("SELECT key, value FROM info"))
-    return info.get("dpd_release_version") == version and info.get("dpd_es_digest") == digest
+    return (info.get("dpd_release_version") == version
+            and info.get("dpd_es_digest") == digest
+            and info.get("dpd_es_card_schema") == CARD_SCHEMA_VERSION)
 
 
 def main(path: Path) -> None:
@@ -71,8 +75,13 @@ def main(path: Path) -> None:
             extracted = Path(work) / path.name
             build_card(source, extracted, version)
             with closing(sqlite3.connect(extracted)) as output, output:
+                # Preserve the English DPD meaning from this same release before applying
+                # the Spanish overlay. Entry IDs can change between releases.
+                output.execute("ALTER TABLE headwords ADD COLUMN meaning_en TEXT NOT NULL DEFAULT ''")
+                output.execute("UPDATE headwords SET meaning_en = CASE WHEN meaning_1 != '' THEN meaning_1 ELSE meaning_2 END")
                 apply_translations(uri, output)
                 output.execute("INSERT INTO info VALUES ('dpd_es_digest', ?)", (digest,))
+                output.execute("INSERT INTO info VALUES ('dpd_es_card_schema', ?)", (CARD_SCHEMA_VERSION,))
             problems, _ = check(extracted, path, "dpd-card.db")
             if problems:
                 raise ValueError("\n".join(problems))

@@ -38,6 +38,7 @@ type Entry struct {
 	Trans                string   `db:"trans" json:"trans"`
 	PlusCase             string   `db:"plus_case" json:"plus_case"`
 	Meaning              string   `db:"meaning_1" json:"meaning"`
+	MeaningEnglish       string   `db:"meaning_en" json:"meaning_en,omitempty"`
 	MeaningLit           string   `db:"meaning_lit" json:"meaning_lit"`
 	Meaning2             string   `db:"meaning_2" json:"meaning_2"`
 	RootKey              string   `db:"root_key" json:"root_key"`
