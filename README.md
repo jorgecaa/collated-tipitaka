@@ -130,15 +130,13 @@ The text corpus, apparatus and scans are the product data and must be preserved.
    the FTS index) and `scans/`.
 4. Keep the process alive with systemd; see `server/tipitaka_app.service`.
 
-For first visits to use the visitor's country, load the
-[NGINX GeoIP2 module](https://github.com/leev/ngx_http_geoip2_module) and
-configure a local GeoLite2 Country database in the `http` context:
+For first visits to use the visitor's country, generate a country map from
+[ipverse's regional registry prefixes](https://github.com/ipverse/country-ip-blocks)
+and install it in NGINX's `http` context, for example as
+`/etc/nginx/conf.d/tipitaka-country-map.conf`.
 
-```nginx
-geoip2 /usr/share/GeoIP/GeoLite2-Country.mmdb {
-    auto_reload 1h;
-    $tipitaka_geoip_country default=ZZ country iso_code;
-}
+```sh
+python3 server/nginx/build-country-map.py > /tmp/tipitaka-country-map.conf
 ```
 
 With `server/nginx/tipitaka.conf` installed, put
