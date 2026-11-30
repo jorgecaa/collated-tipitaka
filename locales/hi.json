@@ -172,6 +172,8 @@
         "one": "{count} संस्करण द्वारा प्रमाणित",
         "other": "{count} संस्करणों द्वारा प्रमाणित"
     },
+    "edition-scan.find-reading": "चित्र में “{reading}” ढूँढें।",
+    "edition-scan.find-text-reading": "पाठ में वह स्थान ढूँढें जहाँ “{reading}” सही संदर्भ में आया है।",
     "edition-scan.missing": "इस पृष्ठ का स्कैन उपलब्ध नहीं है।",
     "edition-scan.text-missing": "इस पृष्ठ का पाठ उपलब्ध नहीं है।",
     "edition-scan.ke-page-inferred": "पृष्ठ संख्या अनुमानित",

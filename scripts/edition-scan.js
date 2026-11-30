@@ -11,9 +11,9 @@
 //   Ms  Mahāsaṅgīti          ms:dn1          → /edition-scans/text/ms/dn1.txt
 // See server/editionscans and tools/edition-scans/build.py.
 
-import { t } from './i18n.js';
+import { locale, t } from './i18n.js';
 import { rightsLink } from './util.js';
-import { append, create, getText, hide, isVisible, show, toggle } from './dom.js';
+import { append, create, getText, hide, insertBefore, isVisible, show, toggle } from './dom.js';
 import { visibleBottom, visibleRight } from './apparatus-popup.js';
 import { ScanViewer, scanButton } from './scan-viewer.js';
 import { frameKept, makePopupFrame, markDragHandle, popupButtons, resetFrame, setPinned } from './popup-frame.js';
@@ -271,7 +271,7 @@ class EditionScan {
         this.root.appendChild(this.head);
         this.reading = create('div', { class: 'es-reading-title' });
         this.reference = create('div', { class: 'es-reference' });
-        append(this.head, this.reading, this.reference);
+        this.head.appendChild(this.reference);
         markDragHandle(this.head);
         const controls = create('span', { class: 'es-controls' });
         this.head.appendChild(controls);
@@ -294,7 +294,7 @@ class EditionScan {
         this.scanButton = create('button', { type: 'button', lang: 'en', 'aria-controls': 'edition-scan-image' }, 'See Scan');
         this.textButton.addEventListener('click', () => this.setMode('text'));
         this.scanButton.addEventListener('click', () => this.setMode('scan'));
-        this.modes = create('div', { class: 'es-modes' }, this.textButton, this.scanButton);
+        this.modes = create('div', { class: 'es-modes' }, this.scanButton, this.textButton);
         this.root.appendChild(this.modes);
         this.view = create('div', { class: 'es-view' });
         this.scanPane = create('div', { id: 'edition-scan-image', class: 'es-scan-pane' }, this.view);
@@ -371,16 +371,33 @@ class EditionScan {
         const script = sigla.getAttribute('script');
         const changed = this.textReading !== reading;
         this.textReading = reading;
-        this.reading.textContent = '';
-        append(this.reading, create('em', { lang: 'en' }, sigla.getAttribute('scan-action')),
-            reading ? [' ', create('span', { class: 'PT', lang: 'pi', script }, paliIn(reading, script))] : []);
+        this.readingScript = script;
+        this.readingAction = sigla.getAttribute('scan-action');
         if (this.shownKey !== `${edition} ${key}`) this.loadPage(edition, key);
-        else if (changed && this.pageText !== null) this.renderText();
+        else {
+            this.renderReading(this.textButton.getAttribute('aria-pressed') === 'true');
+            if (changed && this.pageText !== null) this.renderText();
+        }
         this.place();
         // A gap between two words of a lemma opens the apparatus too. Mark its preceding word.
         while (word && !word.matches('w')) word = word.previousElementSibling;
         this.setSourceWord(word);
         this.positionTextReading();
+    }
+
+    renderReading(text) {
+        const reading = this.textReading;
+        const script = text ? 'ro' : this.readingScript;
+        const word = reading ? create('span', { class: 'PT', lang: text ? 'pi-Latn' : 'pi', script }, paliIn(reading, script)) : null;
+        this.reading.textContent = '';
+        const available = text ? this.textUrl : this.scanUrl;
+        if (available && word) {
+            const key = text ? 'edition-scan.find-text-reading' : 'edition-scan.find-reading';
+            const [before, after] = t(key).split('{reading}');
+            this.reading.appendChild(create('span', { class: 'UT', lang: locale() }, before, word, after));
+        } else {
+            append(this.reading, create('em', { lang: 'en' }, this.readingAction), word ? [' ', word] : []);
+        }
     }
 
     setSourceWord(word) {
@@ -450,6 +467,8 @@ class EditionScan {
         this.scanButton.setAttribute('aria-pressed', String(!text));
         toggle(this.textPane, text);
         toggle(this.scanPane, !text);
+        insertBefore(this.reading, text ? this.textPane : this.view);
+        this.renderReading(text);
         const notice = text ? this.textNotice : this.scanNotice;
         this.credit.textContent = notice?.key ? t(notice.key, notice.params) : '';
         if (notice?.href) {

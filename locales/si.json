@@ -172,6 +172,8 @@
         "one": "සංස්කරණ {count} කින් සනාථ වේ",
         "other": "සංස්කරණ {count} කින් සනාථ වේ"
     },
+    "edition-scan.find-reading": "රූපයේ “{reading}” සොයන්න.",
+    "edition-scan.find-text-reading": "පාඨයේ “{reading}” යෙදී ඇති නිවැරදි තැන සොයන්න.",
     "edition-scan.missing": "මෙම පිටුවේ ස්කෑන් පිටපත ලබා ගත නොහැක.",
     "edition-scan.text-missing": "මෙම පිටුවේ පාඨය ලබා ගත නොහැක.",
     "edition-scan.ke-page-inferred": "පිටු අංකය අනුමාන කර ඇත",

@@ -168,6 +168,8 @@
     "apparatus.attestation": {
         "other": "ຮັບຮອງໂດຍ {count} ສະບັບ"
     },
+    "edition-scan.find-reading": "ຊອກຫາ “{reading}” ໃນຮູບພາບ.",
+    "edition-scan.find-text-reading": "ຊອກຫາບ່ອນທີ່ “{reading}” ປາກົດໃນບໍລິບົດທີ່ກົງກັນໃນຂໍ້ຄວາມ.",
     "edition-scan.missing": "ບໍ່ມີພາບສະແກນຂອງໜ້ານີ້.",
     "edition-scan.text-missing": "ບໍ່ມີຂໍ້ຄວາມຂອງໜ້ານີ້.",
     "edition-scan.ke-page-inferred": "ຄາດຄະເນເລກໜ້າ",

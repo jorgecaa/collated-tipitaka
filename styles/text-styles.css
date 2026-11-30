@@ -160,10 +160,10 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #edition-scan .es-head { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--ink); font-size: 0.85rem; }
 #edition-scan .es-reference { flex: 1 1 0; min-width: 0; }
 #edition-scan .es-reading-title {
-    flex: 0 0 100%; order: -1; text-align: center; color: var(--scan-link-color);
+    flex: 0 0 auto; padding: 0.25rem 0.5rem; text-align: center; color: var(--scan-link-color);
     font-size: 1.12rem; font-weight: 600; line-height: 1.25; max-height: 3.75em; overflow: auto; overflow-wrap: break-word;
 }
-#edition-scan .es-reading-title .PT { font-size: inherit; line-height: inherit; }
+#edition-scan .es-reading-title .UT, #edition-scan .es-reading-title .PT { font-size: inherit; line-height: inherit; }
 #edition-scan .es-controls { flex: 0 0 auto; white-space: nowrap; }
 #edition-scan .es-modes { flex: 0 0 auto; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--border-color); text-align: center; }
 #edition-scan .es-modes button {

@@ -168,6 +168,8 @@
     "apparatus.attestation": {
         "other": "ปรากฏใน {count} ฉบับ"
     },
+    "edition-scan.find-reading": "มองหา “{reading}” ในภาพ",
+    "edition-scan.find-text-reading": "หาตำแหน่งที่ “{reading}” ปรากฏในบริบทที่ตรงกันในข้อความ",
     "edition-scan.missing": "ไม่มีภาพสแกนของหน้านี้",
     "edition-scan.text-missing": "ไม่มีข้อความของหน้านี้",
     "edition-scan.ke-page-inferred": "อนุมานเลขหน้า",

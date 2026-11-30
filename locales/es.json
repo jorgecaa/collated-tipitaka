@@ -172,6 +172,8 @@
         "one": "Atestiguada por {count} edición",
         "other": "Atestiguada por {count} ediciones"
     },
+    "edition-scan.find-reading": "Busca «{reading}» en la imagen.",
+    "edition-scan.find-text-reading": "Encuentra la aparición correcta de «{reading}» en el texto.",
     "edition-scan.missing": "El escaneo de esta página no está disponible.",
     "edition-scan.text-missing": "El texto de esta página no está disponible.",
     "edition-scan.ke-page-inferred": "número de página inferido",

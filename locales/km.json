@@ -168,6 +168,8 @@
     "apparatus.attestation": {
         "other": "មានក្នុងសំណៅចំនួន {count}"
     },
+    "edition-scan.find-reading": "រក «{reading}» នៅក្នុងរូបភាព។",
+    "edition-scan.find-text-reading": "រកកន្លែងដែល «{reading}» លេចឡើងក្នុងបរិបទត្រឹមត្រូវក្នុងអត្ថបទ។",
     "edition-scan.missing": "មិនមានរូបស្កេនទំព័រនេះទេ។",
     "edition-scan.text-missing": "មិនមានអត្ថបទនៃទំព័រនេះទេ។",
     "edition-scan.ke-page-inferred": "លេខទំព័រកំណត់តាមការប៉ាន់ស្មាន",

@@ -173,6 +173,8 @@
     "apparatus.frequency-count": "({count})",
     "apparatus.frequency": { "one": "{count} occurrence in this edition", "other": "{count} occurrences in this edition" },
     "apparatus.attestation": { "one": "Attested by {count} edition", "other": "Attested by {count} editions" },
+    "edition-scan.find-reading": "Look for “{reading}” in the image.",
+    "edition-scan.find-text-reading": "Find the correct occurrence of “{reading}” in the text.",
     "edition-scan.missing": "The scan of this page is not available.",
     "edition-scan.text-missing": "The text of this page is not available.",
     "edition-scan.ke-page-inferred": "page number inferred",

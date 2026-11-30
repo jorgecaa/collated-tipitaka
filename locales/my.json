@@ -168,6 +168,8 @@
     "apparatus.attestation": {
         "other": "မူ {count} ခုတွင် ထောက်ခံချက် ရှိသည်"
     },
+    "edition-scan.find-reading": "ပုံထဲတွင် “{reading}” ကို ရှာပါ။",
+    "edition-scan.find-text-reading": "စာသားထဲတွင် “{reading}” ပါသည့် နေရာများထဲမှ သက်ဆိုင်ရာနေရာကို ရှာပါ။",
     "edition-scan.missing": "ဤစာမျက်နှာ၏ စကင်န်ဖတ်ပုံ မရှိပါ။",
     "edition-scan.text-missing": "ဤစာမျက်နှာ၏ စာသား မရှိပါ။",
     "edition-scan.ke-page-inferred": "စာမျက်နှာအမှတ်ကို ခန့်မှန်းတွက်ချက်ထားသည်",

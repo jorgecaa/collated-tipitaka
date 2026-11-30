@@ -172,6 +172,8 @@
         "one": "{count}টি সংস্করণে সমর্থিত",
         "other": "{count}টি সংস্করণে সমর্থিত"
     },
+    "edition-scan.find-reading": "ছবিতে ‘{reading}’ খুঁজুন।",
+    "edition-scan.find-text-reading": "পাঠে ‘{reading}’ যেখানে সঠিক প্রসঙ্গে এসেছে, সেই স্থানটি খুঁজুন।",
     "edition-scan.missing": "এই পৃষ্ঠার স্ক্যান পাওয়া যাচ্ছে না।",
     "edition-scan.text-missing": "এই পৃষ্ঠার পাঠ পাওয়া যাচ্ছে না।",
     "edition-scan.ke-page-inferred": "পৃষ্ঠা নম্বর অনুমিত",
