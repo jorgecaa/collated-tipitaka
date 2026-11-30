@@ -4,45 +4,42 @@
         <h1 id="editorial-title">Editorial Policy</h1>
     </header>
 
-    <p>This edition presents the Pāli <em>Tipiṭaka</em> of the Sixth Council with a critical apparatus.
-        The edition of the Vipassana Research Institute (Bᵉ) supplies the base text. Variant readings
-        are recorded alongside the passage. Jorge Contreras is responsible
-        for editorial decisions.</p>
+    <p>This website presents VRI’s Pāli edition of the Sixth Council with an extended critical apparatus.
+        The apparatus gives readers access to variant readings from several editions in different scripts
+        to promote the study of the Dhamma and Pāli.</p>
 
     <h2>Text and witnesses</h2>
-    <p>The collation draws on the text of each edition. In the public reader, Cᵉ denotes the Sri Lankan Buddha
-        Jayanti, Eᵉ the Pali Text Society text transmitted through GRETIL, and Sᵉ the Thai Royal edition,
-        <em>Syāmaraṭṭha</em>. Mᵉ denotes the SuttaCentral Mahāsaṅgīti, which derives from Bᵉ and is treated as
-        a dependent witness. The GRETIL transcription underwent correction.</p>
-    <p>The Kᵉ text was extracted from PDFs of an unofficial version of the Cambodian edition and contains some
-        errors. Only its main text is collated; its apparatus is not used.</p>
-    <p>Typographical conventions are brought into line while differences of reading are preserved. Purely
-        graphic differences are recorded selectively. Entries are drawn from the collated passage in each
-        witness. Indirect testimony from the editions’ own apparatuses is excluded.</p>
+    <p>I have made no emendations of my own. If I am responsible for anything, it is for
+        stringing the flowers into a garland. The XML files were produced by collating the Burmese edition (Bᵉ) against
+        the text of the other editions. The editions involved in the collation process are:</p>
+    <ul>
+        <li>Bᵉ: Burmese Sixth Council edition of the Vipassana Research Institute (dev, 2026-11-24).</li>
+        <li>Cᵉ: Buddha Jayanti edition of Sri Lanka (<a href="https://www.tipitaka.lk">https://www.tipitaka.lk</a>)</li>
+        <li>Eᵉ: the Pali Text Society text transmitted by GRETIL with official corrections
+            (<a href="https://github.com/jorgecaa/pts-gretil-ng">https://github.com/jorgecaa/pts-gretil-ng</a>)</li>
+        <li>Sᵉ: Royal Thai Syāmaraṭṭha edition sourced from BUDSIR.
+            (<a href="https://github.com/jorgecaa/tipitaka.rte">https://github.com/jorgecaa/tipitaka.rte</a>)</li>
+        <li>Mᵉ: Mahāsaṅgīti edition of SuttaCentral. (<a href="https://www.suttacentral.net">https://www.suttacentral.net</a>)</li>
+        <li>Kᵉ: unofficial Cambodian edition of the Corporate Body of the Buddha Educational Foundation, Taipei, extracted from PDF.</li>
+    </ul>
+    <p>All the editions contain some errors, so readers should use their judgment.</p>
+    <p>The variant readings in this edition were produced by a deterministic algorithm and checked by an automated
+        verification system.</p>
+    <p>Using different calculations, I estimated coverage at 71% to 81%.</p>
+    <p>I have not used the critical apparatus of the other editions in these XML files, because doing so properly lies
+        beyond what I can accomplish with my limited resources.</p>
 
     <h2>Admission of a reading</h2>
-    <p>Each assertion about a witness passes a reliability filter and a review separate from the initial
-        collation. For admission to the apparatus, the assertion must be recoverable at the cited locus by two
-        or three distinct methods. These methods share sources of error, particularly where a formula recurs.
-        Their agreement supports inclusion, and the cited page allows the reader to check it.</p>
-    <p>Agreement with Bᵉ is attributed only to witnesses whose reading has been verified.
-        The apparatus distinguishes omissions and abbreviations from readings that could not be
-        established. Excluded assertions are retained for review with the reason. Units whose correspondence
-        remains uncertain are identified in the XML and excluded from collation.</p>
+    <p>Each assertion (e.g., “Sᵉ inserts kho”) in the critical apparatus receives a reliability score, and only those
+        that reach a certain threshold make it into the apparatus. Then, it must be possible to reconstruct each claim at the
+        corresponding passage in the witness (e.g., Cᵉ). At least two of the three reconstruction algorithms
+        must agree. If this condition is not met, the assertion remains outside the
+        resulting critical apparatus.</p>
 
-    <h2>Corrections and review</h2>
-    <p>Corrections are generally applied in separate layers. Each approved correction is documented with the source
-        reading, the correction, its grounds and editorial approval. Review of the printed text rests on a
-        facsimile of the edition collated. Automated recognition, including AI models, may assist transcription.
-        Judgement on a reading remains with a person. The XML is generated deterministically, and removing its
-        additions must recover the base text used for collation.</p>
-
-    <h2>Citation and verification</h2>
-    <p>Please do not cite this project: cite the witness directly, with its page or locator. To check a reading, consult the witness
-        page from its siglum when the reader offers it.
-        <a href="#rights-and-licenses">Rights and licences</a> records the attribution and terms for each source.</p>
-
-    <footer>
-        <p>State of the collation as of <time datetime="2026-11-27">27 November 2026</time>.</p>
-    </footer>
+    <h2>Emendations and review</h2>
+    <p>The software compares the content across editions, detecting divergences. To avoid including errors on a large scale,
+        doubtful readings are set aside for manual review and corrected by consulting their official sources. Thus,
+        these readings remain outside the collation process until they are manually reviewed. This has involved thousands of
+        painstaking reviews. I have reviewed only Cᵉ and Eᵉ because Cᵉ is undergoing official revision
+        and Eᵉ has official emendations.</p>
 </article>

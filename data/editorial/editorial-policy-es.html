@@ -4,45 +4,41 @@
         <h1 id="editorial-title">Política editorial</h1>
     </header>
 
-    <p>Esta edición presenta el <em>Tipiṭaka</em> pāli del Sexto Concilio con un aparato crítico.
-        Conserva como texto base la edición del Vipassana Research Institute (Bᵉ). Las variantes se registran
-        junto al pasaje. La responsabilidad de las decisiones editoriales
-        corresponde a Jorge Contreras.</p>
+    <p>Este sitio web presenta la edición del Pali del Sexto Concilio VRI con aparato crítico extendido.
+        Este pretende proveer al lector de lecturas variantes de varias ediciones en varios sistemas de escritura,
+        con el fin de promover el estudio del Dhamma y del Pali.</p>
 
     <h2>Texto y testimonios</h2>
-    <p>El cotejo se hace sobre el texto de cada edición. En el lector público, Cᵉ designa la Buddha Jayanti
-        de Sri Lanka, Eᵉ el texto de la Pali Text Society transmitido por GRETIL y Sᵉ la edición real tailandesa
-        <em>Syāmaraṭṭha</em>. Mᵉ designa la Mahāsaṅgīti de SuttaCentral, derivada de Bᵉ y tratada como testimonio
-        dependiente. La transcripción de GRETIL pasó por un proceso de corrección.</p>
-    <p>El texto de Kᵉ se extrajo de los PDF de una versión no oficial de la edición camboyana y contiene algunos
-        errores. Solo se coteja su texto principal; su aparato no se utiliza.</p>
-    <p>El cotejo equipara convenciones tipográficas y conserva las diferencias de lectura. Las diferencias
-        puramente gráficas se anotan de modo selectivo. Las entradas proceden del pasaje cotejado en cada
-        testigo. Se dejan fuera los testimonios indirectos que figuran en los aparatos de las ediciones.</p>
+    <p>No he hecho enmiendas de mi autoría de ningún tipo. Si soy responsable de algo, es de poner las flores
+        en una cinta floral. Los archivos XML nacen del cotejo de la edición birmana (Bᵉ) contra el texto de las
+        otras ediciones. Las ediciones implicadas en el proceso de cotejo son:</p>
+    <ul>
+        <li>Bᵉ: Edición birmana del sexto concilio del Vipassana Research Institute (dev, 2026-11-24).</li>
+        <li>Cᵉ: Edición Buddha Jayanti de Sri Lanka (<a href="https://www.tipitaka.lk">https://www.tipitaka.lk</a>)</li>
+        <li>Eᵉ: el texto de la Pali Text Society transmitido por GRETIL con correcciones oficiales
+            (<a href="https://github.com/jorgecaa/pts-gretil-ng">https://github.com/jorgecaa/pts-gretil-ng</a> )</li>
+        <li>Sᵉ: Edición real tailandesa Syāmaraṭṭha que proviene de BUDSIR.
+            (<a href="https://github.com/jorgecaa/tipitaka.rte">https://github.com/jorgecaa/tipitaka.rte</a>)</li>
+        <li>Mᵉ: Edición Mahāsaṅgīti de SuttaCentral. (<a href="https://www.suttacentral.net">https://www.suttacentral.net</a>)</li>
+        <li>Kᵉ: Edición camboyana no oficial de Corporate Body of the Buddha Educational Foundation, Taipei, extraída de PDF.</li>
+    </ul>
+    <p>Se advierte al lector que todas las ediciones contienen algunos errores, por lo que se sugiere cierta discreción.</p>
+    <p>Las variantes de esta edición han sido el resultado de un algoritmo determinista, acompañado de un sistema
+        de verificación automatizado.</p>
+    <p>Por medio de cálculos distintos, he podido establecer una cobertura aproximada que va desde un 71 % a un 81 %.</p>
+    <p>No he usado el aparato crítico de las otras ediciones en estos XML, porque hacerlo bien está fuera de lo que
+        puedo hacer con mis recursos limitados.</p>
 
     <h2>Admisión de una lectura</h2>
-    <p>Cada afirmación sobre un testigo pasa por un filtro de fiabilidad y una revisión separada del cotejo
-        inicial. Para figurar en el aparato, ha de poder reconstruirse en el lugar citado por dos o tres métodos
-        distintos. Los métodos comparten fuentes de error, en particular cuando una fórmula se repite. Su
-        concordancia respalda la inclusión y la página citada permite comprobarla.</p>
-    <p>El acuerdo con Bᵉ se atribuye únicamente a los testigos cuya coincidencia se ha comprobado.
-        El aparato distingue las omisiones y abreviaciones de las lecturas que no se han podido
-        establecer. Las afirmaciones apartadas quedan registradas con su motivo para revisión. Las unidades
-        cuya correspondencia queda por confirmar se identifican en el XML y se excluyen del cotejo.</p>
+    <p>Cada afirmación (p. ej., «Sᵉ inserts kho») del aparato crítico recibe un puntaje de fiabilidad, y solo llegan
+        al aparato las que alcanzan cierto umbral. Después, cada una debe poder reconstruirse en el lugar del testigo
+        (p. ej. Cᵉ). La reconstrucción se hace con tres algoritmos diferentes, y debe haber al menos concordancia doble.
+        Si no se cumple esta condición, la afirmación queda fuera del aparato crítico resultante.</p>
 
-    <h2>Correcciones y revisión</h2>
-    <p>Las correcciones se aplican, por regla general, en capas aparte. Cada corrección aprobada se documenta con la forma de
-        la fuente, la enmienda, su justificación y la aprobación editorial. La revisión de lo impreso se apoya en
-        el facsímil de la edición cotejada. El reconocimiento automático, incluidos los modelos de IA, puede
-        ayudar a transcribirlo. El juicio sobre la lectura corresponde a una persona. El XML se genera de forma
-        determinista y se comprueba que, al retirar las adiciones, se recupere el texto base utilizado.</p>
-
-    <h2>Cita y comprobación</h2>
-    <p>Le rogamos que no cite este proyecto: cite directamente el testigo, con su página o localizador. Para
-        comprobar una lectura, consulte la página del testigo desde su sigla cuando el visor la ofrezca. La sección
-        <a href="#rights-and-licenses">Derechos y licencias</a> recoge las atribuciones y las condiciones de cada fuente.</p>
-
-    <footer>
-        <p>Estado del cotejo al <time datetime="2026-11-27">27 de noviembre de 2026</time>.</p>
-    </footer>
+    <h2>Enmiendas y revisión</h2>
+    <p>El software compara el contenido entre ediciones, detectando divergencias. Para evitar una masiva inclusión
+        de errores, se apartan las lecturas dudosas para su revisión manual y se enmiendan contra sus fuentes oficiales.
+        Así, estas lecturas quedan fuera del proceso de cotejo hasta que sean revisadas manualmente. Esto ha resultado
+        en un trabajo laborioso, de miles de revisiones. Solo he revisado Cᵉ y Eᵉ porque Cᵉ está en proceso de revisión
+        oficial, y Eᵉ tiene enmiendas oficiales.</p>
 </article>
