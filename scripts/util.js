@@ -345,7 +345,8 @@ class ViewManager {
         return this.loadDocument('help', language => getText(`./help-${language}.html`), section);
     }
     loadEditorial() {
-        return this.loadDocument('editorial', language => editorialFiles[`../data/editorial/editorial-policy-${language}.html`]());
+        const languages = Object.keys(editorialFiles).map(path => path.match(/editorial-policy-([a-z-]+)\.html$/)[1]);
+        return this.loadDocument('editorial', language => editorialFiles[`../data/editorial/editorial-policy-${language}.html`](), undefined, languages);
     }
     loadFaq() {
         const languages = Object.keys(faqFiles).map(path => path.match(/faq-([a-z-]+)\.html$/)[1]);
@@ -372,7 +373,7 @@ class ViewManager {
                 this.documentRequests.delete(pane);
                 const retry = create('button', { type: 'button', class: 'button' }, t('translation.retry'));
                 const error = create('p', { class: 'help-error', role: 'alert' }, t('help.load-failed'), ' ', retry);
-                retry.addEventListener('click', () => this.loadDocument(pane, load, section));
+                retry.addEventListener('click', () => this.loadDocument(pane, load, section, languages));
                 qsa('.help-error', areaDiv).forEach(remove);
                 areaDiv.appendChild(error);
             });
