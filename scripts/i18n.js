@@ -10,7 +10,8 @@
  * accessible name (data-i18n-label) or metadata content (data-i18n-content).
  * Dynamic texts use t(key, params) for a string or UT(key, params) for an element.
  *
- * The language at load is, in this order: ?lang= in the address, the one chosen in the menu, English.
+ * The language at load is, in this order: ?lang= in the address, the one chosen in the menu,
+ * the country inferred by the server, the first supported browser language, English.
  * ?lang=qps shows accented, lengthened text to reveal missing translations and layout issues.
  * The language chosen in the menu is applied in place: the static texts are re-translated and the
  * modules listen for the ui-language-change event to re-render what they had built.
@@ -22,6 +23,10 @@ const catalogs = new Map(Object.entries(catalogFiles).map(([path, mod]) =>
 export const SOURCE_LANGUAGE = 'en';
 export const PSEUDO_LANGUAGE = 'qps';
 const STORAGE_KEY = 'uiLanguage';
+const countryLanguages = new Map([
+    ['BD', 'bn'], ['ES', 'es'], ['IN', 'hi'], ['KH', 'km'], ['LA', 'lo'],
+    ['LK', 'si'], ['MM', 'my'], ['TH', 'th'],
+]);
 
 function readStorage() {
     try { return localStorage.getItem(STORAGE_KEY); } catch (e) { return null; }
@@ -32,6 +37,15 @@ function chooseLanguage() {
     if (param == PSEUDO_LANGUAGE || catalogs.has(param)) return param;
     const stored = readStorage();
     if (catalogs.has(stored)) return stored;
+    const country = document.cookie.match(/(?:^|;\s*)tipitaka_country=([A-Z]{2})(?:;|$)/);
+    const regionalLanguage = country && countryLanguages.get(country[1]);
+    if (catalogs.has(regionalLanguage)) return regionalLanguage;
+    for (const tag of navigator.languages || [navigator.language || '']) {
+        const code = tag.toLowerCase();
+        const base = code.split('-')[0];
+        if (catalogs.has(code)) return code;
+        if (catalogs.has(base)) return base;
+    }
     return SOURCE_LANGUAGE;
 }
 
@@ -51,9 +65,6 @@ export function uiLanguageList() {
 // so that what the reader has open (tabs, dictionary, scan, the reading position) stays as it is
 export function setUiLanguage(lang) {
     if (lang != PSEUDO_LANGUAGE && !catalogs.has(lang)) return;
-    uiLanguage = lang;
-    messages = catalogs.get(lang) || {};
-    pluralRules = null; // those of the new locale
     const url = new URL(location.href);
     try {
         localStorage.setItem(STORAGE_KEY, lang);
@@ -62,6 +73,10 @@ export function setUiLanguage(lang) {
         url.searchParams.set('lang', lang); // no storage: the language kept for this visit in the address
     }
     if (history.replaceState) history.replaceState(history.state, '', url.href);
+    if (lang == uiLanguage) return;
+    uiLanguage = lang;
+    messages = catalogs.get(lang) || {};
+    pluralRules = null; // those of the new locale
     translateStatic(); // the static texts, in the new language
     document.dispatchEvent(new CustomEvent('ui-language-change', { detail: lang }));
 }

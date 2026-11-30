@@ -74,12 +74,8 @@ populateLanguageMenu();
 // the arrows only move among the languages; Space or Enter chooses one (the interface is re-translated in place)
 radioGroup(languageList, { chooseOnMove: false });
 on(languageList, 'click', '.option', (e, option) => {
-    const code = option.getAttribute('value');
-    if (code == uiLanguage) slideMenu(qs('#lang-menu'), false, { duration: 200 });
-    else { // re-translates the interface in place (i18n.js); no reload, nothing is lost
-        setUiLanguage(code);
-        slideMenu(qs('#lang-menu'), false, { duration: 200 });
-    }
+    setUiLanguage(option.getAttribute('value'));
+    slideMenu(qs('#lang-menu'), false, { duration: 200 });
 });
 // the interface language changed without a reload: the menu and the bar button name the new one,
 // the tree and the texts follow the new script of the Pali (settings.js has already set it)

@@ -130,6 +130,24 @@ The text corpus, apparatus and scans are the product data and must be preserved.
    the FTS index) and `scans/`.
 4. Keep the process alive with systemd; see `server/tipitaka_app.service`.
 
+For first visits to use the visitor's country, load the
+[NGINX GeoIP2 module](https://github.com/leev/ngx_http_geoip2_module) and
+configure a local GeoLite2 Country database in the `http` context:
+
+```nginx
+geoip2 /usr/share/GeoIP/GeoLite2-Country.mmdb {
+    auto_reload 1h;
+    $tipitaka_geoip_country default=ZZ country iso_code;
+}
+```
+
+With `server/nginx/tipitaka.conf` installed, put
+`set $tipitaka_country $tipitaka_geoip_country;` in
+`/etc/nginx/tipitaka-geoip/server-country.conf`, then check and reload NGINX.
+The language in the link or chosen in the menu takes precedence. If the
+country has no supported default, the reader uses the browser's languages
+and falls back to English.
+
 The critical apparatus in `public/apparatus/` includes the Cambodian edition.
 Build the scan images separately and copy `server-data/edition-scans/` to the
 installation. For the Thai Royal and Cambodian editions, run the following
