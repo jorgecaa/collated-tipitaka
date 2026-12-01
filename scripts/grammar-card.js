@@ -72,8 +72,7 @@ const ROWS = [
     ['card.grammar', e => {
         const parts = String(e.grammar || '').split(', ').filter(Boolean);
         if (parts[0] == e.pos && e.forms && e.forms.length) parts.shift();
-        return [...parts, e.neg, e.verb, e.trans].filter(Boolean).map(grammarNotation).join(', ')
-            + (e.plus_case ? ` (${grammarCase(e.plus_case)})` : '');
+        return [...parts, e.neg, e.verb, e.trans].filter(Boolean).map(grammarNotation).join(', ');
     }],
 ];
 
