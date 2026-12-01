@@ -481,5 +481,17 @@
     "grammar.ditransitive": "ditrans",
     "grammar.of-word": "{analysis} of {word}",
     "grammar.of": "{analysis} of",
-    "grammar.or": "or"
+    "grammar.or": "or",
+
+    "mobile.back": "Back",
+    "mobile.reading-controls": "Reading controls",
+    "mobile.previous-page": "Previous page",
+    "mobile.next-page": "Next page",
+    "mobile.history": "History",
+    "mobile.history-empty": "No texts have been read yet.",
+    "mobile.settings": "Settings",
+    "mobile.automatic": "Automatic",
+    "mobile.read-text": "Read this text",
+    "mobile.scan": "Scan",
+    "mobile.no-card": "No information is available for this word."
 }

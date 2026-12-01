@@ -184,7 +184,7 @@ class ScanPanel {
     // text (FileDisplay.pageMarkBefore).
     markBeingRead(fd) {
         if (!fd.pageMarkCount()) return null;
-        const limit = fd.root.getBoundingClientRect().top + READING_MARGIN;
+        const limit = fd.scrollRoot.getBoundingClientRect().top + READING_MARGIN;
         const children = fd.root.children;
         let top = 0;
         while (top < children.length && !(children[top].nodeName == 'DIV' && children[top].getClientRects().length

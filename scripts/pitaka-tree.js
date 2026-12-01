@@ -35,7 +35,7 @@ class PitakaTree {
         this.collections = [];
         this.fileIdToColl = {};
     }
-    initialize(tabs) {
+    initialize(tabs, { renderDesktop = true } = {}) {
         this.appTabs = tabs;
         // asked for by the head of the page (scripts/startup-prefetch.js); again here if that failed
         const startup = window.tipitakaStartup && window.tipitakaStartup.tree;
@@ -43,13 +43,8 @@ class PitakaTree {
         return (startup ? startup.catch(request) : request()).then(data => {
             this.treeJson = data;
             this.createCollections(this.treeJson, -1);
-            append(this.root, PitakaTree.divider('tree.pali-canon', true), this.createSubtree(this.treeJson, ['m'], 'tree-mul'));
-            append(this.root, PitakaTree.divider('tree.commentary'), hide(this.createSubtree(this.treeJson, ['a'], 'tree-att')));
-            append(this.root, PitakaTree.divider('tree.subcommentary'), hide(this.createSubtree(this.treeJson, ['t', 'ta'], 'tree-tik')));
-            append(this.root, PitakaTree.divider('tree.other'), hide(this.createSubtree(this.treeJson[3].c, ['e'], 'tree-e')));
-            this.registerClick();
-            this.registerKeys();
-            this.markFilesWithHeadings();
+            this.dataReady = true;
+            if (renderDesktop) this.renderDesktop();
             console.log(`Tree loaded. num collections: ${this.collections.length}, num fileIds: ${Object.keys(this.fileIdToColl).length}`);
             // (expanding the sutta nikaya by default was tried: click the second item of the first list)
         }).catch(error => {
@@ -57,6 +52,20 @@ class PitakaTree {
             append(this.root, create('p', { class: 'tree-error', role: 'alert' }, UT('tree.load-failed')));
             throw error;
         });
+    }
+
+    // Mobile navigates the JSON directly. Build the desktop's entire DOM tree only when it is shown.
+    renderDesktop() {
+        if (this.desktopRendered || !this.dataReady) return;
+        this.desktopRendered = true;
+        append(this.root, PitakaTree.divider('tree.pali-canon', true), this.createSubtree(this.treeJson, ['m'], 'tree-mul'));
+        append(this.root, PitakaTree.divider('tree.commentary'), hide(this.createSubtree(this.treeJson, ['a'], 'tree-att')));
+        append(this.root, PitakaTree.divider('tree.subcommentary'), hide(this.createSubtree(this.treeJson, ['t', 'ta'], 'tree-tik')));
+        append(this.root, PitakaTree.divider('tree.other'), hide(this.createSubtree(this.treeJson[3].c, ['e'], 'tree-e')));
+        this.registerClick();
+        this.registerKeys();
+        this.markFilesWithHeadings();
+        if (this.currentFileId) this.showCurrent(false);
     }
     /*getFilesForParent() {
         qsa('#tree-e > li').forEach(li => {

@@ -120,11 +120,21 @@ Run after each phase and before release. The search cases require the search ind
 ## Interface language
 
 - [ ] `npm run i18n:check` reports no problems.
-- [ ] With `?lang=qps` every interface text is bracketed and accented (pseudo-translation), nothing overflows, and the language menu appears in the top right corner.
-- [ ] Choosing a language in that menu reloads the page in it, with the Pali text in its script, and the choice is kept on the next visit.
+- [ ] With `?lang=qps` every interface text is bracketed and accented (pseudo-translation), nothing overflows, and the desktop language menu appears in the top right corner.
+- [ ] Choosing a language in that menu updates the interface and the Pali script without a reload, and the choice is kept on the next visit.
 - [ ] With a single catalog in `locales/` the language menu is hidden.
 - [ ] The page `lang` attribute follows the interface language.
 - [ ] Server errors (for example a full-text search with the server stopped) show a translated message, never raw server text.
+
+## Mobile and tablet
+
+- [ ] On a cold mobile start, the logo appears without flashing the desktop UI. Saved desktop tabs do not fetch their texts or build the desktop tree until the viewport changes to desktop; direct text links still open.
+- [ ] At phone and tablet widths, the menu, collections and text use one window at a time. Back closes each window in hierarchy order, including with the browser or Android Back button; consulted texts appear in History.
+- [ ] The reading arrows move through the text, the two size buttons are square, and scrolling continues into the next file. After passing several files, scrolling back restores an earlier one.
+- [ ] A tap on a variant opens its compact card; holding an ordinary word opens a card when a dictionary entry exists. Starting a scroll cancels the hold, and closing the card preserves the reading position.
+- [ ] The card contains the relevant meaning, construction, grammar and variants. Opening a scanned edition shows the image or text, their two tabs and the instruction for finding the reading; Back returns to the card.
+- [ ] Search, the related commentary, the reading scan, and the dictionary open and return to their previous window. Language can be selected in Settings or returned to automatic detection.
+- [ ] After resizing to desktop, the desktop tabs, dictionary and settings still work and keep their desktop preferences.
 
 ## Removed features (must be absent)
 

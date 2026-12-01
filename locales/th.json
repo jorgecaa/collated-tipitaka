@@ -467,5 +467,16 @@
     "grammar.ditransitive": "ทวิกรรมกริยา",
     "grammar.of-word": "{analysis} ของ {word}",
     "grammar.of": "{analysis} ของ",
-    "grammar.or": "หรือ"
+    "grammar.or": "หรือ",
+    "mobile.back": "กลับ",
+    "mobile.reading-controls": "ตัวควบคุมการอ่าน",
+    "mobile.previous-page": "หน้าก่อน",
+    "mobile.next-page": "หน้าถัดไป",
+    "mobile.history": "ประวัติ",
+    "mobile.history-empty": "ยังไม่มีข้อความในประวัติ",
+    "mobile.settings": "การตั้งค่า",
+    "mobile.automatic": "อัตโนมัติ",
+    "mobile.read-text": "อ่านข้อความนี้",
+    "mobile.scan": "ภาพสแกน",
+    "mobile.no-card": "ไม่มีข้อมูลสำหรับคำนี้"
 }

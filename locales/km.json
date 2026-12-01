@@ -467,5 +467,16 @@
     "grammar.ditransitive": "មានកម្មបទពីរ",
     "grammar.of-word": "{analysis} នៃ {word}",
     "grammar.of": "{analysis} នៃ",
-    "grammar.or": "ឬ"
+    "grammar.or": "ឬ",
+    "mobile.back": "ត្រឡប់",
+    "mobile.reading-controls": "ការគ្រប់គ្រងការអាន",
+    "mobile.previous-page": "ទំព័រមុន",
+    "mobile.next-page": "ទំព័របន្ទាប់",
+    "mobile.history": "ប្រវត្តិ",
+    "mobile.history-empty": "មិនទាន់មានអត្ថបទក្នុងប្រវត្តិនៅឡើយ។",
+    "mobile.settings": "ការកំណត់",
+    "mobile.automatic": "ស្វ័យប្រវត្តិ",
+    "mobile.read-text": "អានអត្ថបទនេះ",
+    "mobile.scan": "ស្កេន",
+    "mobile.no-card": "មិនមានព័ត៌មានសម្រាប់ពាក្យនេះទេ។"
 }

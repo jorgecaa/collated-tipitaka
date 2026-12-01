@@ -315,7 +315,7 @@ export class Collection {
     // ([0, ''] if none is shown)
     paragraphBeingRead() {
         const lines = this.fileDisplay.data.split(/\r?\n/);
-        const top = this.root.getBoundingClientRect().top;
+        const top = this.fileDisplay.scrollRoot.getBoundingClientRect().top;
         const first = childrenOf(this.root, 'div[line-ind]').find(d => d.getClientRects().length
             && d.getBoundingClientRect().bottom > top && paraLineTypes.has(lineParts(lines[d.getAttribute('line-ind') - 1] || '')[0]));
         if (!first) return [0, ''];

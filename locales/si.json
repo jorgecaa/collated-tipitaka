@@ -471,5 +471,16 @@
     "grammar.ditransitive": "ද්විකර්මක",
     "grammar.of-word": "{word} හි {analysis}",
     "grammar.of": "{analysis} හි",
-    "grammar.or": "හෝ"
+    "grammar.or": "හෝ",
+    "mobile.back": "ආපසු",
+    "mobile.reading-controls": "කියවීමේ පාලන",
+    "mobile.previous-page": "පෙර පිටුව",
+    "mobile.next-page": "ඊළඟ පිටුව",
+    "mobile.history": "ඉතිහාසය",
+    "mobile.history-empty": "තවම කියවූ පාඨ නැත.",
+    "mobile.settings": "සැකසුම්",
+    "mobile.automatic": "ස්වයංක්‍රීය",
+    "mobile.read-text": "මෙම පාඨය කියවන්න",
+    "mobile.scan": "ස්කෑන් පිටුව",
+    "mobile.no-card": "මෙම වචනයට තොරතුරු නැත."
 }

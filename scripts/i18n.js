@@ -81,6 +81,21 @@ export function setUiLanguage(lang) {
     document.dispatchEvent(new CustomEvent('ui-language-change', { detail: lang }));
 }
 
+// Return to the country/browser language instead of retaining a manual choice.
+export function setUiLanguageAuto() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* storage unavailable */ }
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    if (history.replaceState) history.replaceState(history.state, '', url.href);
+    const lang = chooseLanguage();
+    if (lang == uiLanguage) return;
+    uiLanguage = lang;
+    messages = catalogs.get(lang) || {};
+    pluralRules = null;
+    translateStatic();
+    document.dispatchEvent(new CustomEvent('ui-language-change', { detail: lang }));
+}
+
 let pluralRules = null;
 function pluralCategory(count) {
     if (!pluralRules && typeof Intl == 'object' && Intl.PluralRules) pluralRules = new Intl.PluralRules(locale());

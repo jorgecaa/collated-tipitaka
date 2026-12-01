@@ -530,6 +530,7 @@ export class PitakaTabs {
     // options: line - the line to be read at, once the tab is shown; restore - do not replace in Single;
     // inNewTab - in tabs, open it in a tab of its own (Ctrl or middle click) instead of the tab being read
     newTab(fileId, title, collection, highlight = {}, options = {}) {
+        if (this.mobile?.active && !this.restoring) return this.mobile.openText(fileId, title, collection, highlight, options.line);
         vManager.showPane('text');
         // the same text opened from the same place: go to its tab instead of opening it twice
         const key = viewKey(fileId, highlight);
@@ -554,6 +555,7 @@ export class PitakaTabs {
     // tab is made the first time after the active one. own (Ctrl or middle click): in a tab of its own;
     // line: the line of the hit, shown once the text is loaded
     openPreview(fileId, title, collection, highlight, own = false, line = 0) {
+        if (this.mobile?.active) return this.mobile.openText(fileId, title, collection, highlight, line);
         vManager.showPane('text');
         if (this.curTCView == 'disabled') this.useTabs();
         const key = viewKey(fileId, highlight);
@@ -587,6 +589,7 @@ export class PitakaTabs {
     // tabbed for it. icon and label: elements for its head; title: its tooltip; activate: shown (when
     // false, only a tab that is open already is updated). Returns whether the tab is open.
     showSpecial(kind, icon, label, title, content, activate = true) {
+        if (this.mobile?.active && kind == 'search') return this.mobile.showResults(content, title, activate);
         let tabId = [...this.special].find(([_1, k]) => k == kind)?.[0];
         if (!tabId) {
             if (!activate) return false;
@@ -694,6 +697,8 @@ export class PitakaTabs {
     }
     // the open tabs, the active one and the closed ones are kept for the next visit
     save() {
+        // Until desktop restoration, saving an empty hidden tab set would overwrite its last visit.
+        if (!this.restored) return;
         this.keepRelatedPosition();
         const ids = [...this.tabs.keys()].filter(id => this.files.has(id)); // the texts: the search keeps its own in the address
         const state = {
@@ -727,12 +732,14 @@ export class PitakaTabs {
     changeScript() { // the interface language (and the script with it) changed without a reload
         this.tabs.forEach(([head]) => PT_REFRESH(head)); // the titles of the tabs
         this.files.forEach(fd => fd.changeScript()); // each text, back at the line it was read at
+        this.mobile?.changeScript();
         for (const display of [this.related?.display, this.related?.leftCommentary?.display]) {
             if (display) display.changeScript();
         }
     }
     changeTextFormat() { // abbre and pageTags - cause text rerender
         this.files.forEach(fd => fd.refresh());
+        this.mobile?.changeTextFormat();
         for (const display of [this.related?.display, this.related?.leftCommentary?.display]) {
             if (!display?.loaded) continue;
             const { line, offset } = display.readingPosition();
@@ -745,6 +752,7 @@ export class PitakaTabs {
     reloadApparatus(files) {
         const displays = [...this.files.values(), this.related?.display, this.related?.leftCommentary?.display];
         displays.forEach(fd => { if (fd && files.includes(fd.fileId)) fd.reloadApparatus(); });
+        this.mobile?.reloadApparatus(files);
     }
     getNumTabs() {
         return this.tabs.size;

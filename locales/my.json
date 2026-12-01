@@ -467,5 +467,16 @@
     "grammar.ditransitive": "ဒွိကမ္မက",
     "grammar.of-word": "{word} ၏ {analysis}",
     "grammar.of": "{analysis} ၏",
-    "grammar.or": "သို့မဟုတ်"
+    "grammar.or": "သို့မဟုတ်",
+    "mobile.back": "နောက်သို့",
+    "mobile.reading-controls": "ဖတ်ရှုမှု ထိန်းချုပ်ရန်",
+    "mobile.previous-page": "ယခင်စာမျက်နှာ",
+    "mobile.next-page": "နောက်စာမျက်နှာ",
+    "mobile.history": "မှတ်တမ်း",
+    "mobile.history-empty": "ဖတ်ရှုထားသော စာမရှိသေးပါ။",
+    "mobile.settings": "ဆက်တင်များ",
+    "mobile.automatic": "အလိုအလျောက်",
+    "mobile.read-text": "ဤစာကို ဖတ်ရန်",
+    "mobile.scan": "စကင်",
+    "mobile.no-card": "ဤစကားလုံးအတွက် အချက်အလက် မရှိပါ။"
 }

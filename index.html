@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="./styles/layout.css" />
     <link rel="stylesheet" href="./styles/dpd-panel.css" />
     <link rel="stylesheet" href="./styles/editorial.css" />
+    <link rel="stylesheet" href="./styles/mobile.css" />
 
     <script>
         // Polyfill globalThis for Android 7 / Chrome < 71
@@ -32,6 +33,21 @@
 </head>
 
 <body>
+
+    <!-- First paint on phones and tablets; replaced by the interactive mobile reader at startup. -->
+    <div id="mobile-startup" aria-hidden="true">
+        <header class="mobile-header">
+            <span class="mobile-startup-menu">☰</span>
+            <span class="mobile-brand" data-i18n="nav.title">A Collated Tipiṭaka</span>
+            <span class="mobile-beta" data-i18n="nav.beta">BETA</span>
+        </header>
+        <div class="mobile-body">
+            <div class="mobile-screen mobile-startup-home">
+                <img src="./images/logo-home.png" alt="" width="186" height="240">
+                <span class="home-title" data-i18n="nav.title">A Collated Tipiṭaka</span>
+            </div>
+        </div>
+    </div>
 
     <div id="app">
 

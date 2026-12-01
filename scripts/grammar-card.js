@@ -150,7 +150,8 @@ class GrammarCard {
             tab.classList.add('active');
             const entry = qsa('.gc-entry', card)[Array.prototype.indexOf.call(tab.parentNode.children, tab)];
             if (entry) entry.classList.add('active');
-            placeCard(tab);
+            if (card.closest('.mobile-card')) qsa('.gc-tab', card).forEach(item => item.setAttribute('aria-selected', String(item === tab)));
+            else placeCard(tab);
         });
         on(document.body, 'wheel', '.gc-tabs', (e, row) => { // the row of tabs scrolls sideways
             if (row.scrollWidth <= row.clientWidth || !e.deltaY) return;
@@ -169,7 +170,7 @@ class GrammarCard {
             const expanded = link.previousElementSibling.classList.toggle('expanded');
             link.setAttribute('aria-expanded', expanded);
             link.textContent = t(expanded ? 'ui.see-less' : 'ui.see-more');
-            placeCard(link);
+            if (!link.closest('.mobile-card')) placeCard(link);
         });
         on(document.body, 'click', '.gc-grammar-toggle', (e, button) => {
             const extraRows = qs('.gc-grammar-extra', button.previousElementSibling);
@@ -177,10 +178,10 @@ class GrammarCard {
             extraRows.hidden = !expanded;
             button.setAttribute('aria-expanded', expanded);
             button.textContent = t(expanded ? 'ui.see-less' : 'ui.see-more');
-            placeCard(button);
+            if (!button.closest('.mobile-card')) placeCard(button);
         });
         on(document.body, 'click', '.gc-card', (e, card) => {
-            if (e.target.closest('a, button, .gc-tabs') || !dpdPanel.enabled) return;
+            if (card.closest('.mobile-card') || e.target.closest('a, button, .gc-tabs') || !dpdPanel.enabled) return;
             dpdPanel.setVisible(true);
             dpdPanel.search(card.getAttribute('form'));
         });
@@ -306,14 +307,14 @@ class GrammarCard {
     }
 
     // the card of a collated word, for its apparatus popup; null if DPD knows nothing of it
-    async cardFor(word) {
+    async cardFor(word, compact = false) {
         if (!(word.matches && word.matches('w')) || word.hasAttribute('abbr')) return null; // the gap between two words of a lemma, an abbreviation
         const form = cleanWord(toRoman(cleanWord(word.textContent)));
         const cache = this.cache;
         const answer = form && await this.lookUp(form, word);
         if (cache !== this.cache || !answer || !answer.entries.length) return null;
-        const card = this.render(form, answer);
-        this.completeSupplement(card, answer, apparatusPopup);
+        const card = this.render(form, answer, false, compact);
+        if (!compact) this.completeSupplement(card, answer, apparatusPopup);
         return card;
     }
 
@@ -431,14 +432,16 @@ class GrammarCard {
 
     // the card as one HTML string, parsed once (building it element by element took
     // most of the time of showing it)
-    render(form, answer, standalone = false) {
+    render(form, answer, standalone = false, compact = false) {
         const several = answer.entries.length > 1, tabs = [], panes = [];
         const zoom = standalone ? wordZoomButton().outerHTML : '';
         answer.entries.forEach((e, i) => {
             const active = i == 0 ? ' active' : '';
-            tabs.push(`<span class="gc-tab${active}">${escapeHtml(e.lemma)}</span>`);
+            tabs.push(compact ? `<button type="button" role="tab" aria-selected="${i == 0}" class="gc-tab${active}">${escapeHtml(e.lemma)}</button>`
+                : `<span class="gc-tab${active}">${escapeHtml(e.lemma)}</span>`);
             let rows = '';
             ROWS.forEach(([key, value]) => {
+                if (compact && !['card.meaning', 'card.construction', 'card.grammar'].includes(key)) return;
                 const text = value(e);
                 if (text || (key == 'card.grammar' && answer.grammar && answer.grammar.length)) {
                     const html = dpdHtml(text);
@@ -446,10 +449,10 @@ class GrammarCard {
                         : key == 'card.grammar' ? html + grammarTable(answer.grammar) : html;
                     rows += `<tr class="gc-${key.slice(5)}"><td>${escapeHtml(t(key))}</td><td>${value}</td></tr>`;
                 }
-                if (key == 'card.meaning' && answer.supplement && answer.supplement[i].length) {
+                if (!compact && key == 'card.meaning' && answer.supplement && answer.supplement[i].length) {
                     rows += supplementRow(answer.supplement[i], answer.spanish);
                 }
-                if (key == 'card.meaning' && answer.spanish && e.meaning_en) {
+                if (!compact && key == 'card.meaning' && answer.spanish && e.meaning_en) {
                     rows += `<tr class="gc-meaning-en"><td>DPD en inglés</td><td lang="en">${definitionHtml(dpdHtml(e.meaning_en))}</td></tr>`;
                 }
             });
@@ -458,7 +461,7 @@ class GrammarCard {
         });
         // the entries are stacked: the card keeps the size of the largest whichever is shown
         return fromHtml(`<div class="gc-card" form="${escapeAttr(form)}" title="${escapeAttr(t('card.open-panel'))}">`
-            + `<div class="gc-tabs"${several ? '' : ' style="display: none;"'}>${tabs.join('')}</div>`
+            + `<div class="gc-tabs"${compact ? ' role="tablist"' : ''}${several ? '' : ' style="display: none;"'}>${tabs.join('')}</div>`
             + `<div class="gc-panes">${panes.join('')}</div></div>`);
     }
 }

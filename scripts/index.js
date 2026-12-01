@@ -18,6 +18,7 @@ import { grammarCard } from './grammar-card.js';
 import { FileDisplay } from './file-display.js';
 import { initCopyText } from './copy-text.js';
 import { initReadingWidth } from './reading-width.js';
+import { MobileReader } from './mobile-reader.js';
 
 // the texts opened at startup (the link's, the kept tabs'), asked for by the head of the page
 // (scripts/startup-prefetch.js) before the bundle ran, taken now instead of once the tree is loaded
@@ -29,15 +30,25 @@ dpdPanel.init();
 grammarCard.init();
 const appTree = new PitakaTree(qs('.pitaka-tree'));
 const appTabs = new PitakaTabs(qs('.text-section'), appTree);
-appTree.initialize(appTabs).then(function () {
-    // tree loaded: the tabs of the last visit, then the text of the link, if any
+// Show the mobile home while the tree data arrives. Its navigation uses the data directly;
+// the desktop tree and the desktop's saved tabs are only needed on a desktop-sized viewport.
+let mobile = null, desktopReady = false;
+const prepareDesktop = () => {
+    if (desktopReady || !appTree.dataReady || mobile?.active) return;
+    appTree.renderDesktop();
     appTabs.restore();
+    desktopReady = true;
+};
+const treeReady = appTree.initialize(appTabs, { renderDesktop: false });
+mobile = appTabs.mobile = new MobileReader(appTree, appTabs, treeReady, prepareDesktop);
+treeReady.then(function () {
+    if (!mobile.active) prepareDesktop();
     LinkHandler.tryStartupLocation(appTree, appTabs);
     searchClient.fromAddress(); // a query in the address: its hits in a tab of their own, shown
     openLinkedDocument();
 
     FileDisplay.dropPrefetched();
-});
+}, () => FileDisplay.dropPrefetched());
 // dev server: a collated XML was saved and its apparatus rebuilt (vite.config.js)
 if (import.meta.hot) {
     import.meta.hot.on('apparatus-update', ({ files }) => appTabs.reloadApparatus(files));

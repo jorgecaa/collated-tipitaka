@@ -2,13 +2,17 @@
 // style sheet and the bundle: asks at once for what the first view needs, instead of after the
 // bundle is downloaded and run. The modules take these requests from window.tipitakaStartup:
 //   tree    full-tree.json (PitakaTree.initialize), when there is a text to show
-//   texts   {fileId: [text, apparatus or null]} for the file of the link (?a=) and the kept tabs,
+//   texts   {fileId: [text, apparatus or null]} for the file of the link (?a=) and, on desktop, the kept tabs,
 //           the same files as the startup prefetch in index.js (FileDisplay.prefetch)
 //   errata  scans/vri_errata.json, needed as soon as a text is shown (scan-panel.js), likewise
 // Plain ES5 without modules: it runs as it is, also on Chrome 51. When something fails here the
 // modules ask again, as they would without it.
 (function () {
     var startup = window.tipitakaStartup = { texts: {} };
+    // Apply the mobile layout before the first paint. The small static home in index.html remains
+    // visible until the interactive reader takes over, with no flash of the desktop interface.
+    var mobile = window.matchMedia && window.matchMedia('(max-width: 64em), (pointer: coarse) and (max-width: 85.375em)').matches;
+    if (mobile) document.documentElement.classList.add('mobile-starting');
     if (!window.fetch || !window.Promise) return;
     var withApparatus = {};
     /* the files that have a critical apparatus, written by the build */
@@ -25,11 +29,15 @@
         var ids = [];
         var link = /[?&]a=([^&#]*)/.exec(location.search);
         if (link) ids.push(decodeURIComponent(link[1].replace(/\+/g, ' ')).split('-')[0]);
-        var state = null;
-        try { state = JSON.parse(localStorage.getItem('tabs')); } catch (e) { /* nothing kept */ }
-        var open = state && Array.isArray(state.open) ? state.open : [];
-        if (state && open[state.active]) ids.push(open[state.active].fileId);
-        open.forEach(function (view) { if (view) ids.push(view.fileId); });
+        // Keep this breakpoint in step with mobile-reader.js. The mobile home does not restore
+        // desktop tabs, so asking for their texts would waste bandwidth and compete with startup.
+        if (!mobile) {
+            var state = null;
+            try { state = JSON.parse(localStorage.getItem('tabs')); } catch (e) { /* nothing kept */ }
+            var open = state && Array.isArray(state.open) ? state.open : [];
+            if (state && open[state.active]) ids.push(open[state.active].fileId);
+            open.forEach(function (view) { if (view) ids.push(view.fileId); });
+        }
         ids.forEach(function (id) {
             if (typeof id != 'string' || !/^[\w-]+$/.test(id) || startup.texts[id]) return;
             startup.texts[id] = [kept(get('./text/' + id + '.txt', false)),

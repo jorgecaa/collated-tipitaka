@@ -471,5 +471,16 @@
     "grammar.ditransitive": "द्विकर्मक",
     "grammar.of-word": "{word} का {analysis}",
     "grammar.of": "{analysis} का",
-    "grammar.or": "या"
+    "grammar.or": "या",
+    "mobile.back": "वापस",
+    "mobile.reading-controls": "पठन नियंत्रण",
+    "mobile.previous-page": "पिछला पृष्ठ",
+    "mobile.next-page": "अगला पृष्ठ",
+    "mobile.history": "इतिहास",
+    "mobile.history-empty": "अभी कोई पाठ नहीं पढ़ा गया है।",
+    "mobile.settings": "सेटिंग",
+    "mobile.automatic": "स्वचालित",
+    "mobile.read-text": "यह पाठ पढ़ें",
+    "mobile.scan": "स्कैन",
+    "mobile.no-card": "इस शब्द की जानकारी उपलब्ध नहीं है।"
 }

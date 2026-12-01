@@ -471,5 +471,16 @@
     "grammar.ditransitive": "দ্বিকর্মক",
     "grammar.of-word": "{word}-এর {analysis}",
     "grammar.of": "{analysis} —",
-    "grammar.or": "অথবা"
+    "grammar.or": "অথবা",
+    "mobile.back": "ফিরে যান",
+    "mobile.reading-controls": "পড়ার নিয়ন্ত্রণ",
+    "mobile.previous-page": "আগের পৃষ্ঠা",
+    "mobile.next-page": "পরের পৃষ্ঠা",
+    "mobile.history": "ইতিহাস",
+    "mobile.history-empty": "এখনও কোনো পাঠ পড়া হয়নি।",
+    "mobile.settings": "সেটিংস",
+    "mobile.automatic": "স্বয়ংক্রিয়",
+    "mobile.read-text": "এই পাঠ পড়ুন",
+    "mobile.scan": "স্ক্যান",
+    "mobile.no-card": "এই শব্দের কোনো তথ্য পাওয়া যায়নি।"
 }

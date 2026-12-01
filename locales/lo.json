@@ -467,5 +467,16 @@
     "grammar.ditransitive": "ditrans",
     "grammar.of-word": "{analysis} ຂອງ {word}",
     "grammar.of": "{analysis} ຂອງ",
-    "grammar.or": "ຫຼື"
+    "grammar.or": "ຫຼື",
+    "mobile.back": "ກັບຄືນ",
+    "mobile.reading-controls": "ຕົວຄວບຄຸມການອ່ານ",
+    "mobile.previous-page": "ໜ້າກ່ອນ",
+    "mobile.next-page": "ໜ້າຖັດໄປ",
+    "mobile.history": "ປະຫວັດ",
+    "mobile.history-empty": "ຍັງບໍ່ມີບົດອ່ານໃນປະຫວັດ.",
+    "mobile.settings": "ການຕັ້ງຄ່າ",
+    "mobile.automatic": "ອັດຕະໂນມັດ",
+    "mobile.read-text": "ອ່ານບົດນີ້",
+    "mobile.scan": "ສະແກນ",
+    "mobile.no-card": "ບໍ່ມີຂໍ້ມູນສຳລັບຄຳນີ້."
 }

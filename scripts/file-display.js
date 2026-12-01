@@ -67,6 +67,8 @@ const paliLang = script => SCRIPT_SUBTAGS.has(script) ? `pi-${SCRIPT_SUBTAGS.get
 export class FileDisplay {
     constructor(elem, appTabs, fileId, collObj, highlight) {
         this.root = elem;
+        this.scrollRoot = elem.closest('.mobile-reader-scroll') || elem;
+        this.mobile = this.scrollRoot !== elem;
         this.fileId = fileId;
         this.root.setAttribute('file-id', fileId); // for the reports from the popups (report-dialog.js)
         this.collection = new Collection(collObj, this, appTabs);
@@ -171,6 +173,7 @@ export class FileDisplay {
             if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) scrolled();
         });
         on(root, 'click', '[tt] .line-text', (e, el) => {
+            if (this.mobile) return; // mobile reads continuously, including across headings
             const div = el.parentNode;
             this.openTitleDiv(div, true);
             this.scrollToDiv(div);
@@ -185,18 +188,19 @@ export class FileDisplay {
                 this.readOffset = offset;
             }, 300);
         });
-        on(root, 'mouseenter', 'w.collated, .collated-gap', (e, el) => apparatusPopup.hover(el, apparatusData.get(el), this.script));
-        on(root, 'mouseleave', 'w.collated, .collated-gap', () => apparatusPopup.leave());
-        on(root, 'mouseenter', 'w', (_e, word) => { if (!byTouch()) grammarCard.hover(word); });
-        on(root, 'mouseleave', 'w', () => { if (!byTouch()) grammarCard.leave(); });
+        on(root, 'mouseenter', 'w.collated, .collated-gap', (e, el) => { if (!this.mobile) apparatusPopup.hover(el, apparatusData.get(el), this.script); });
+        on(root, 'mouseleave', 'w.collated, .collated-gap', () => { if (!this.mobile) apparatusPopup.leave(); });
+        on(root, 'mouseenter', 'w', (_e, word) => { if (!this.mobile && !byTouch()) grammarCard.hover(word); });
+        on(root, 'mouseleave', 'w', () => { if (!this.mobile && !byTouch()) grammarCard.leave(); });
         // Every tap can open the card, even if the browser leaves its synthetic mouse over the word.
         on(root, 'click', 'div[line-ind]:not([tt]) w', (_e, word) => {
-            if (byTouch()) grammarCard.hover(word, true);
+            if (!this.mobile && byTouch()) grammarCard.hover(word, true);
         });
         // from the keyboard: a word selected (by double click, or with Shift and the arrows in caret
         // browsing) and Enter open its apparatus, or its grammar card, as the mouse would; no word
         // needs to be a stop of Tab, which would make hundreds of them in a text
-        document.addEventListener('keydown', e => {
+        this.wordKeydown = e => {
+            if (this.mobile) return;
             if (e.key != 'Enter' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
             // only when the focus is on no control or widget of the page (a tab, the tree, a menu):
             // on the page itself, or in this text but not on a control inside it
@@ -212,7 +216,8 @@ export class FileDisplay {
             const entries = word.classList.contains('collated') && apparatusData.get(word);
             if (entries && entries.length && !document.body.classList.contains('apparatus-hidden')) apparatusPopup.hover(word, entries, this.script, true);
             else grammarCard.hover(word, true);
-        });
+        };
+        if (!this.mobile) document.addEventListener('keydown', this.wordKeydown);
         /*.scroll(e => { // auto hide the navbar on scroll down
             const curPos = e.currentTarget.scrollTop;
             const shift = curPos - this.prevScrollPos;
@@ -252,9 +257,10 @@ export class FileDisplay {
     // The first visible line and how far the reader has scrolled into it.
     readingPosition() {
         if (!this.loaded || !isVisible(this.root)) return { line: this.readLine, offset: this.readOffset };
-        const top = this.root.getBoundingClientRect().top;
+        const top = this.scrollRoot.getBoundingClientRect().top;
         const div = childrenOf(this.root, 'div[line-ind]').find(d => d.getClientRects().length && d.getBoundingClientRect().bottom > top);
-        return div ? { line: Number(div.getAttribute('line-ind')), offset: Math.max(0, -position(div).top) }
+        return div ? { line: Number(div.getAttribute('line-ind')), offset: Math.max(0,
+            this.mobile ? top - div.getBoundingClientRect().top : -position(div).top) }
             : { line: 0, offset: 0 };
     }
     lineBeingRead() {
@@ -275,7 +281,7 @@ export class FileDisplay {
         if (!div) return;
         cancelAnimationFrame(this.placing);
         this.finishPlacement?.();
-        const target = div, root = this.root;
+        const target = div, root = this.scrollRoot;
         this.userScrolled = false; // the placement owns the scroll until the reader scrolls it again
         if (offset !== undefined) {
             // While restoring an exact position, let the target lay out and keep the browser
@@ -290,8 +296,9 @@ export class FileDisplay {
         }
         const place = () => {
             const withinLine = offset ? Math.min(offset, Math.max(0, target.getBoundingClientRect().height - 1)) : 0;
-            root.scrollTop = root.scrollTop + position(div).top + withinLine;
-            return [root.scrollTop, position(div).top];
+            const top = this.mobile ? div.getBoundingClientRect().top - root.getBoundingClientRect().top : position(div).top;
+            root.scrollTop = root.scrollTop + top + withinLine;
+            return [root.scrollTop, this.mobile ? div.getBoundingClientRect().top - root.getBoundingClientRect().top : position(div).top];
         };
         let [scrolled, top] = place(), frames = 600, settled = 0;
         // the lines that come near the view are laid out only in the next frames (content-visibility),
@@ -305,7 +312,8 @@ export class FileDisplay {
                 this.finishPlacement?.();
                 return;
             }
-            if (Math.abs(position(div).top - top) >= 1) {
+            const currentTop = this.mobile ? div.getBoundingClientRect().top - root.getBoundingClientRect().top : position(div).top;
+            if (Math.abs(currentTop - top) >= 1) {
                 [scrolled, top] = place();
                 settled = 0;
             } else if (++settled >= 10 && !this.buildQueue.length) {
@@ -370,7 +378,7 @@ export class FileDisplay {
     // the reader sees is complete at once; then the rest of the section.
     buildProgressively(title, divs) {
         const pending = divs.filter(div => !this.rendered[div.getAttribute('line-ind') - 1]);
-        const enough = this.root.clientHeight * 2;
+        const enough = this.scrollRoot.clientHeight * 2;
         const titleTop = title.getBoundingClientRect().top;
         let k = 0;
         while (k < pending.length) {
@@ -395,6 +403,16 @@ export class FileDisplay {
     // resolves when no line is waiting to be built
     whenBuilt() {
         return this.buildTimer ? new Promise(resolve => this.built.push(resolve)) : Promise.resolve();
+    }
+
+    dispose() {
+        document.removeEventListener('keydown', this.wordKeydown);
+        clearTimeout(this.buildTimer);
+        clearTimeout(this.readTimer);
+        cancelAnimationFrame(this.placing);
+        this.finishPlacement?.();
+        this.built.forEach(resolve => resolve());
+        this.built = [];
     }
 
     // builds the text of the line divs given that do not have it yet

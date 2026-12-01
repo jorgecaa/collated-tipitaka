@@ -63,7 +63,7 @@
     "menu.faq": "Preguntas frecuentes",
     "menu.rights": "Derechos y licencias",
     "menu.help": "Ayuda",
-    "tree.pali-canon": "Canon pali",
+    "tree.pali-canon": "Canon Pali",
     "tree.commentary": "Comentario",
     "tree.subcommentary": "Subcomentario",
     "tree.headings-failed": "No se pudieron cargar los títulos. Haga clic de nuevo para reintentar.",
@@ -471,5 +471,16 @@
     "grammar.ditransitive": "ditransitivo",
     "grammar.of-word": "{analysis} de {word}",
     "grammar.of": "{analysis} de",
-    "grammar.or": "o"
+    "grammar.or": "o",
+    "mobile.back": "Volver",
+    "mobile.reading-controls": "Controles de lectura",
+    "mobile.previous-page": "Página anterior",
+    "mobile.next-page": "Página siguiente",
+    "mobile.history": "Historial",
+    "mobile.history-empty": "Todavía no hay textos en el historial.",
+    "mobile.settings": "Configuración",
+    "mobile.automatic": "Automático",
+    "mobile.read-text": "Leer este texto",
+    "mobile.scan": "Escaneo",
+    "mobile.no-card": "No hay información disponible para esta palabra."
 }

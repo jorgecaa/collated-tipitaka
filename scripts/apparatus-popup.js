@@ -381,8 +381,7 @@ class ApparatusPopup {
         this.hideNow();
     }
 
-    show(word, entries, script, section) {
-        if (this.pinned) return;
+    buildSections(entries, script) {
         // the lemmas at the top, the grammar card in the middle, the readings by edition
         // at the foot; with several entries each block of readings carries the number of its entry
         const heads = create('div', { class: 'ap-heads' }), variants = create('div', { class: 'ap-variants' });
@@ -481,6 +480,12 @@ class ApparatusPopup {
                 ));
             }
         }
+        return { heads, variants };
+    }
+
+    show(word, entries, script, section) {
+        if (this.pinned) return;
+        const { heads, variants } = this.buildSections(entries, script);
         clearTimeout(this.hideTimer);   // the hide of the word left must not take the new popup away
         editionScan.hidePreview();
         this.word = word;
