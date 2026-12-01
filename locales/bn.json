@@ -190,7 +190,7 @@
     "edition-scan.citation-no-author": "{title} ({year})।",
     "edition-scan.citation-no-year": "{title}, {author}।",
     "edition-scan.citation-title": "{title}।",
-    "edition-scan.se-citation": "থাই রাজকীয় সংস্করণ (Syāmaraṭṭha, 1925–28), খণ্ড {volume}।",
+    "edition-scan.se-citation": "থাই রাজকীয় সংস্করণ (Syāmaraṭṭha, 1926–28), খণ্ড {volume}।",
     "scan.previous-page": "আগের পৃষ্ঠা",
     "scan.next-page": "পরের পৃষ্ঠা",
     "scan.zoom-out": "ছোট করুন",

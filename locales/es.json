@@ -190,7 +190,7 @@
     "edition-scan.citation-no-author": "{title} ({year}).",
     "edition-scan.citation-no-year": "{title}, {author}.",
     "edition-scan.citation-title": "{title}.",
-    "edition-scan.se-citation": "Edición real tailandesa (Syāmaraṭṭha, 1925–28), volumen {volume}.",
+    "edition-scan.se-citation": "Edición real tailandesa (Syāmaraṭṭha, 1926–28), volumen {volume}.",
     "scan.previous-page": "Página anterior",
     "scan.next-page": "Página siguiente",
     "scan.zoom-out": "Alejar",

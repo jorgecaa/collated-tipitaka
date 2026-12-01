@@ -186,7 +186,7 @@
     "edition-scan.citation-no-author": "{title} ({year})။",
     "edition-scan.citation-no-year": "{title}၊ {author}။",
     "edition-scan.citation-title": "{title}။",
-    "edition-scan.se-citation": "ထိုင်းတော်ဝင်မူ (Syāmaraṭṭha၊ ၁၉၂၅–၂၈)၊ အတွဲ {volume}။",
+    "edition-scan.se-citation": "ထိုင်းတော်ဝင်မူ (Syāmaraṭṭha၊ ၁၉၂၆–၂၈)၊ အတွဲ {volume}။",
     "scan.previous-page": "ယခင်စာမျက်နှာ",
     "scan.next-page": "နောက်စာမျက်နှာ",
     "scan.zoom-out": "ချုံ့ရန်",

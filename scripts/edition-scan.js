@@ -20,6 +20,8 @@ import { frameKept, makePopupFrame, markDragHandle, popupButtons, resetFrame, se
 import { escapeLayer, LAYER } from './layers.js';
 import { editionReadingSpans, paliIn } from './reading-diff.js';
 import ptsMedia from '../server/editionscans/pts-media.json';
+import bjtBooks from './edition-bjt-books.json';
+import { copyReference } from './edition-reference.js';
 
 const FRAME = { width: 470, height: 710 };   // px; smaller in proportion when the window is
 const MARGIN = 8;
@@ -30,7 +32,7 @@ export const SCAN_TRANSITION_DELAY = 350;   // time to cross between the apparat
 // the PTS volumes the apparatus cites (editors and years from the volumes, as foureditions has
 // them); a volume issued in parts has the year of each part, by the first page of the part
 const PTS_BOOKS = {
-    Vin: { title: 'The Vinaya Piṭakaṃ', volumes: {
+    Vin: { title: 'The Vinaya Piṭakaṃ', publisher: 'Williams and Norgate', volumes: {
         I: { editor: 'Hermann Oldenberg', years: [[1, 1879]] },
         II: { editor: 'Hermann Oldenberg', years: [[1, 1880]] },
         III: { editor: 'Hermann Oldenberg', years: [[1, 1881]] },
@@ -63,6 +65,29 @@ const PTS_BOOKS = {
     Dhātuk: { title: 'The Dhātukathā', volumes: { 0: { editor: 'Edmund R. Gooneratne', years: [[1, 1987]] } } },
     Pp: { title: 'The Puggala-paññatti', volumes: { 0: { editor: 'Richard Morris', years: [[1, 1883]] } } },
     Kv: { title: 'Kathāvatthu', volumes: { 0: { editor: 'Arnold C. Taylor', years: [[1, 1979]] } } },
+    Khp: { title: 'The Khuddakapāṭha', volumes: { 0: { editor: 'Helmer Smith', years: [[1, 1915]] } } },
+    Dhp: { title: 'Dhammapada', volumes: { 0: { editor: 'Oskar von Hinüber & K. R. Norman', years: [[1, 1995]] } } },
+    Ud: { title: 'Udānaṃ', volumes: { 0: { editor: 'Paul Steinthal', years: [[1, 1885]] } } },
+    Iti: { title: 'Itivuttaka', volumes: { 0: { editor: 'Ernst Windisch', years: [[1, 1889]] } } },
+    Snp: { title: 'Sutta-Nipāta', volumes: { 0: { editor: 'Dines Andersen & Helmer Smith', years: [[1, 1913]] } } },
+    Vv: { title: 'Vimānavatthu and Petavatthu', volumes: { 0: { editor: 'N. A. Jayawickrama', years: [[1, 1977]] } } },
+    Pv: { title: 'Vimānavatthu and Petavatthu', volumes: { 0: { editor: 'N. A. Jayawickrama', years: [[1, 1977]] } } },
+    Thag: { title: 'The Thera- and Therī-gāthā', volumes: { 0: { editor: 'Hermann Oldenberg & Richard Pischel', years: [[1, 1883]] } } },
+    Thig: { title: 'The Thera- and Therī-gāthā', volumes: { 0: { editor: 'Hermann Oldenberg & Richard Pischel', years: [[1, 1883]] } } },
+    Ja: { title: 'The Jātaka together with its commentary', publisher: 'Trübner & Co.', volumes: {
+        I: { editor: 'V. Fausböll', years: [[1, 1877]] }, II: { editor: 'V. Fausböll', years: [[1, 1879]] },
+        III: { editor: 'V. Fausböll', years: [[1, 1883]] }, IV: { editor: 'V. Fausböll', years: [[1, 1887]] },
+        V: { editor: 'V. Fausböll', years: [[1, 1891]] }, VI: { editor: 'V. Fausböll', years: [[1, 1896]] } } },
+    Nidd: { title: 'Mahāniddesa', volumes: { I: { editor: 'L. de la Vallée Poussin & E. J. Thomas', years: [[1, 1978]] } } },
+    Ps: { title: 'The Paṭisambhidāmagga', volumes: {
+        I: { editor: 'Arnold C. Taylor', years: [[1, 1905]] }, II: { editor: 'Arnold C. Taylor', years: [[1, 1907]] } } },
+    'Tha-ap': { title: 'The Apadāna of the Khuddaka Nikāya', volumes: {
+        I: { editor: 'Mary E. Lilley', years: [[1, 1925]] }, II: { editor: 'Mary E. Lilley', years: [[1, 1927]] } } },
+    Bv: { title: 'Buddhavaṃsa and Cariyāpiṭaka', volumes: { 0: { editor: 'N. A. Jayawickrama', years: [[1, 1974]] } } },
+    Cp: { title: 'Buddhavaṃsa and Cariyāpiṭaka', volumes: { 0: { editor: 'N. A. Jayawickrama', years: [[1, 1974]] } } },
+    Mil: { title: 'The Milindapañho', publisher: 'Williams and Norgate', volumes: { 0: { editor: 'V. Trenckner', years: [[1, 1880]] } } },
+    Nett: { title: 'The Nettippakaraṇa', volumes: { 0: { editor: 'E. Hardy', years: [[1, 1902]] } } },
+    Peṭ: { title: 'Peṭakopadesa', volumes: { 0: { editor: 'Arabinda Barua', years: [[1, 1949]] } } },
 };
 
 // the BJT volumes the apparatus cites, as their title pages on pitaka.lk give them (title, volume
@@ -130,10 +155,11 @@ function citation(title, year, author) {
 // the book a BJT file is in: its editor, or else its translator, as author; the series alone
 // when the volume is not known
 function bjtCitation(file) {
-    // the Vinaya and the Abhidhamma: their volumes not read, the series' first year
-    if (/^(vp|ap)-/.test(file)) return citation(BJT_SERIES, '1956-');
     const v = BJT_VOLUMES[bjtVolume(file)];
-    if (!v) return BJT_SERIES;
+    if (!v) {
+        const details = BJT_EXTRA[bjtBooks[file]];
+        return details ? citation(details[0], details[2]) : BJT_SERIES;
+    }
     return citation(v.title, v.year, v.editor || v.translator);
 }
 
@@ -203,74 +229,94 @@ const KE_VOLUMES = [null,
 ];
 const keCitation = volume => citation(KE_VOLUMES[+volume] ? `${KE_SERIES}, ${+volume}: ${KE_VOLUMES[+volume]}` : KE_SERIES);
 
-// ---------- the APA reference copied by the button at the foot ----------
-// The scan pane cites the page of the printed edition; the text pane cites the digital source of
-// its transcription when the reader has one (GRETIL for Eᵉ, SuttaCentral for Mᵉ) and the printed
-// edition otherwise. Names are inverted only where the edition prints a personal name in
-// given-family order; monastic names and corporate authors stay as the edition has them, and a
-// missing year is "n.d." (APA 7).
-const APA_NAMES = {
-    'Hermann Oldenberg': 'Oldenberg, H.',
-    'T. W. Rhys Davids': 'Rhys Davids, T. W.',
-    'J. Estlin Carpenter': 'Carpenter, J. E.',
-    'V. Trenckner': 'Trenckner, V.',
-    'Robert Chalmers': 'Chalmers, R.',
-    'M. Léon Feer': 'Feer, L.',
-    'Richard Morris': 'Morris, R.',
-    'E. Hardy': 'Hardy, E.',
-    'Edward Müller': 'Müller, E.',
-    'C. A. F. Rhys Davids': 'Rhys Davids, C. A. F.',
-    'Edmund R. Gooneratne': 'Gooneratne, E. R.',
-    'Arnold C. Taylor': 'Taylor, A. C.',
+// Bibliographic data for the PTS scans and the exact GRETIL files used for the text.
+// The GRETIL date is the version date in the file, when stated, rather than the
+// copyright notice common to the collection. A missing version date stays undated.
+const GRETIL_BASE = 'https://gretil.sub.uni-goettingen.de/gretil/2_pali/1_tipit/';
+const GRETIL_FILES = {
+    Vin: { I: ['1_vin/vin1maou', '2014'], II: ['1_vin/vin2cuou', '2015'],
+        III: ['1_vin/vin3s1ou', '2015'], IV: ['1_vin/vin4s2ou', '2015'], V: ['1_vin/vin5paou', '2015'] },
+    DN: { I: ['2_sut/1_digh/dighn1ou', '2014'], II: ['2_sut/1_digh/dighn2ou', '2014'], III: ['2_sut/1_digh/dighn3ou', '2014'] },
+    MN: { I: ['2_sut/2_majjh/majjn1ou', '2014'], II: ['2_sut/2_majjh/majjn2ou', '2014'], III: ['2_sut/2_majjh/majjn3ou', '2014'] },
+    SN: { I: ['2_sut/3_samyu/samyu1ou'], II: ['2_sut/3_samyu/samyu2ou'], III: ['2_sut/3_samyu/samyu3ou'],
+        IV: ['2_sut/3_samyu/samyu4ou'], V: ['2_sut/3_samyu/samyu5ou'] },
+    AN: { I: ['2_sut/4_angu/angut1ou'], II: ['2_sut/4_angu/angut2ou'], III: ['2_sut/4_angu/angut3ou'],
+        IV: ['2_sut/4_angu/angut4ou'], V: ['2_sut/4_angu/angut5ou', '2014'] },
+    Khp: { 0: ['2_sut/5_khudd/khudp_ou', '2016'] }, Dhp: { 0: ['2_sut/5_khudd/dhampdou'] },
+    Ud: { 0: ['2_sut/5_khudd/udana_ou', '2015'] }, Iti: { 0: ['2_sut/5_khudd/itivutou', '2015'] },
+    Snp: { 0: ['2_sut/5_khudd/sutnipou', '2015'] }, Vv: { 0: ['2_sut/5_khudd/vimvatou', '2015'] },
+    Pv: { 0: ['2_sut/5_khudd/petvatou', '2015'] }, Thag: { 0: ['2_sut/5_khudd/theragou', '2015'] },
+    Thig: { 0: ['2_sut/5_khudd/therigou', '2015'] },
+    Ja: { I: ['2_sut/5_khudd/jatak1ou', '2015'], II: ['2_sut/5_khudd/jatak2ou', '2015'],
+        III: ['2_sut/5_khudd/jatak3ou', '2015'], IV: ['2_sut/5_khudd/jatak4ou', '2015'],
+        V: ['2_sut/5_khudd/jatak5ou', '2015'], VI: ['2_sut/5_khudd/jatak6ou', '2015'] },
+    Nidd: { I: ['2_sut/5_khudd/nidde1ou', '2015'] },
+    Ps: { I: ['2_sut/5_khudd/patis1ou', '2015'], II: ['2_sut/5_khudd/patis2ou', '2015'] },
+    'Tha-ap': { I: ['2_sut/5_khudd/apadanou'], II: ['2_sut/5_khudd/apadanou'] },
+    Bv: { 0: ['2_sut/5_khudd/budvmsou'] }, Cp: { 0: ['2_sut/5_khudd/carpitou', '2015'] },
+    Mil: { 0: ['../2_parcan/milindou', '2014'] }, Dhs: { 0: ['3_abh/dhamsgou', '2016'] },
+    Vibh: { 0: ['3_abh/vibhanou', '2015'] }, Dhātuk: { 0: ['3_abh/dhatukou', '2015'] },
+    Pp: { 0: ['3_abh/pugpan_ou', '2016'] }, Kv: { 0: ['3_abh/kathavou', '2015'] },
 };
-const GRETIL_URL = 'https://gretil.sub.uni-goettingen.de/gretilbk.htm';
-const SUTTACENTRAL_URL = 'https://suttacentral.net/';
-
-function apaNames(names) {
-    return (names || '').replace(/^the /, '').split(' & ')
-        .map(name => APA_NAMES[name] || name).join(', & ');
+const GRETIL_TITLES = { Vv: 'Vimānavatthu', Pv: 'Petavatthu', Thag: 'Theragāthā', Thig: 'Therīgāthā',
+    Bv: 'Buddhavaṃsa', Cp: 'Cariyāpiṭaka', 'Tha-ap': 'Apadāna' };
+// Years on the title pages of the Chula DigiVerse volumes (B.E. 2469–2471).
+const SIAM_1926 = [12, 25, 29, 31, 35, 36, 37, 40];
+const SIAM_1928 = [20, 21, 22, 23, 24];
+const APA_NAMES = {
+    'Hermann Oldenberg': 'Oldenberg, H.', 'T. W. Rhys Davids': 'Rhys Davids, T. W.',
+    'J. Estlin Carpenter': 'Carpenter, J. E.', 'V. Trenckner': 'Trenckner, V.',
+    'Robert Chalmers': 'Chalmers, R.', 'M. Léon Feer': 'Feer, L.', 'Richard Morris': 'Morris, R.',
+    'E. Hardy': 'Hardy, E.', 'Edward Müller': 'Müller, E.', 'C. A. F. Rhys Davids': 'Rhys Davids, C. A. F.',
+    'Edmund R. Gooneratne': 'Gooneratne, E. R.', 'Arnold C. Taylor': 'Taylor, A. C.',
+    'Helmer Smith': 'Smith, H.', 'Oskar von Hinüber': 'von Hinüber, O.', 'K. R. Norman': 'Norman, K. R.',
+    'Paul Steinthal': 'Steinthal, P.', 'Ernst Windisch': 'Windisch, E.', 'Dines Andersen': 'Andersen, D.',
+    'N. A. Jayawickrama': 'Jayawickrama, N. A.', 'Richard Pischel': 'Pischel, R.',
+    'V. Fausböll': 'Fausböll, V.', 'L. de la Vallée Poussin': 'de la Vallée Poussin, L.',
+    'E. J. Thomas': 'Thomas, E. J.', 'Mary E. Lilley': 'Lilley, M. E.', 'Arabinda Barua': 'Barua, A.',
+};
+function apaEditor(names) {
+    if (!names) return {};
+    const authors = names.replace(/^the /, '').split(' & ').map(name => APA_NAMES[name] || name);
+    return { authors: authors.join(', & '), shortAuthor: authors.map(name => name.split(',')[0]).join(' & '),
+        role: authors.length > 1 ? 'Eds.' : 'Ed.' };
 }
 
-// the role of the names in the reference: PTS volumes are edited, BJT volumes translated or edited
-function apaRole(names, editor) {
-    if (!names) return '';
-    return editor ? (names.includes(' & ') ? 'Eds.' : 'Ed.') : 'Trans.';
-}
-
-function apaLocator(volume, page) {
-    const parts = [];
-    if (volume) parts.push(`Vol. ${volume}`);
-    if (page) parts.push(`p. ${page}`);
-    return parts.length ? ` (${parts.join(', ')})` : '';
-}
-
-function apaReference(reference) {
-    if (!reference || !reference.title) return '';
-    const locator = apaLocator(reference.volume, reference.page);
-    const title = `${reference.title}${locator}${reference.medium ? ` [${reference.medium}]` : ''}`;
-    const publisher = reference.publisher ? ` ${reference.publisher}.` : '';
-    const url = reference.url ? ` ${reference.url}` : '';
-    if (reference.authors) {
-        const authors = `${reference.authors}${reference.role ? ` (${reference.role})` : ''}.`;
-        return `${authors} (${reference.year || 'n.d.'}). ${title}.${publisher}${url}`;
-    }
-    return `${title}. (${reference.year || 'n.d.'}).${publisher}${url}`;
-}
-
-function copyToClipboard(text) {
-    if (!text) return;
-    const fallback = () => {
-        const area = create('textarea', { readonly: '', style: 'position: fixed; top: 0; left: -9999px;' });
-        area.value = text;
-        document.body.appendChild(area);
-        area.focus();
-        area.select();
-        try { document.execCommand('copy'); } catch (e) { /* the browser refused */ }
-        document.body.removeChild(area);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).catch(fallback);
-    } else fallback();
+// The file-to-volume table follows the same source manifest as bjt.json. The
+// dates are read from the title pages served by pitaka.lk; omitted dates are
+// absent from the available title pages. Series volume numbers come from the
+// title pages, including the parts of volumes 2, 5, 6, 35, 37 and 49.
+const BJT_EXTRA = {
+    1: ['Pārājikapāḷi', '1', '1959'], 2: ['Pācittiyapāḷi', '2, pt. 1', '1981'],
+    3: ['Pācittiyapāḷi', '2, pt. 2', '1981'], 4: ['Mahāvaggapāḷi', '3'],
+    5: ['Mahāvaggapāḷi', '4', '1957'], 6: ['Cullavaggapāḷi', '5, pt. 1', '1977'],
+    7: ['Cullavaggapāḷi', '5, pt. 2'], 8: ['Parivārapāḷi', '6, pt. 1', '1977'],
+    9: ['Parivārapāḷi', '6, pt. 2', '1979'],
+    28: ['Khuddakapāṭha, Dhammapada, Udāna and Itivuttaka', '24', '1960'],
+    29: ['Suttanipāta', '25'], 30: ['Vimānavatthu and Petavatthu', '26–27'],
+    31: ['Theragāthā and Therīgāthā', '28–29', '1972'], 32: ['Jātaka, Part I', '30'],
+    33: ['Jātaka, Part II', '31'], 34: ['Jātaka, Part III', '32'],
+    35: ['Mahāniddesa', '33', '1961'], 36: ['Cūḷaniddesa', '34'],
+    37: ['Paṭisambhidāmagga, Part I', '35, pt. 1', '1971'], 38: ['Paṭisambhidāmagga, Part II', '35, pt. 2', '1971'],
+    39: ['Apadāna, Part I', '36', '1961'], 40: ['Apadāna, Part II', '37, pt. 1', '1977'],
+    41: ['Apadāna, Part II', '37, pt. 2', '1983'], 42: ['Buddhavaṃsa and Cariyāpiṭaka', '38', '1977'],
+    43: ['Nettippakaraṇa', '39', '1980'], 44: ['Peṭakopadesa', '40', '1989'],
+    45: ['Dhammasaṅgaṇippakaraṇa', '41'], 46: ['Vibhaṅgappakaraṇa, Part I', '42', '1975'],
+    47: ['Vibhaṅgappakaraṇa, Part II', '43', '1975'], 48: ['Kathāvatthuppakaraṇa, Part I', '44', '1967'],
+    49: ['Kathāvatthuppakaraṇa, Part II', '45', '1968'], 50: ['Kathāvatthuppakaraṇa, Part III', '46', '1969'],
+    51: ['Dhātukathā and Puggalapaññatti', '47', '1976'], 52: ['Yamakappakaraṇa, Part I', '48', '1985'],
+    53: ['Yamakappakaraṇa, Part II', '49, pt. 1'], 54: ['Yamakappakaraṇa, Part II', '49, pt. 2', '1988'],
+    55: ['Paṭṭhānappakaraṇa, Part I', '50'], 56: ['Paṭṭhānappakaraṇa, Part II', '51'],
+    57: ['Paṭṭhānappakaraṇa, Part III', '52'],
+};
+function bjtExtraReference(file, page) {
+    const details = BJT_EXTRA[bjtBooks[file]];
+    if (!details) return { title: BJT_SERIES, page };
+    const [title, volume, year] = details;
+    const publisher = !year ? '' : +year <= 1972 ? 'Government of Ceylon'
+        : +year <= 1977 ? 'Republic of Sri Lanka' : 'Government of Sri Lanka';
+    return { title, year, volume: `${BJT_SERIES}, ${volume.includes('–') ? 'Vols.' : 'Vol.'} ${volume}`,
+        page, publisher };
 }
 
 export function pageMedia(key) {
@@ -290,22 +336,27 @@ function scanOf(key) {
     if (ms) {
         const [, unit] = ms;
         return { text: `/edition-scans/text/ms/${unit}.txt`, ref: unit,
-            apa: { authors: 'SuttaCentral', title: 'Mahāsaṅgīti Tipiṭaka', medium: 'Pāli text',
-                url: `${SUTTACENTRAL_URL}${unit}` } };
+            apa: { title: `Mahāsaṅgīti Tipiṭaka: ${unit}`, publisher: 'SuttaCentral',
+                url: `https://suttacentral.net/${unit}/pli/ms` } };
     }
     const se = /^se:(\d+):(\d+)(?=#|\.\.|$)/.exec(key || '');
     if (se) {
         const [, volume, page] = se;
+        const year = SIAM_1926.includes(+volume) ? '1926' : SIAM_1928.includes(+volume) ? '1928' : '1927';
         return { url: `/edition-scans/se/${volume}/${page}.jpg`, text: `/edition-scans/text/se/${volume}/${page}.txt`, ref: `${volume} · ${page}`,
             citation: t('edition-scan.se-citation', { volume }),
-            apa: { year: '1925–1928', title: 'Syāmaraṭṭha Tipiṭaka', volume, page } };
+            apa: { year, title: 'Syāmaraṭṭhassa Tepiṭakaṃ', volume: `Vol. ${volume}`, page,
+                publisher: 'Mahamakut Buddhist University',
+                url: 'https://digiverse.chula.ac.th/Info/item/dc:3225' } };
     }
     const ke = /^ke:(\d+):(\d+)(\?)?$/.exec(key || '');
     if (ke) {
         const [, volume, page, inferred] = ke;
         return { url: `/edition-scans/ke/${volume}/${page}.png`, text: `/edition-scans/text/ke/${volume}/${page}.txt`, ref: `${volume} · ${page}`
             + (inferred ? ` (${t('edition-scan.ke-page-inferred')})` : ''), citation: keCitation(volume),
-            apa: { title: KE_SERIES, volume, page } };
+            apa: { title: KE_VOLUMES[+volume] ? `${KE_SERIES}: ${KE_VOLUMES[+volume]}` : KE_SERIES,
+                year: +volume === 33 ? '' : '2010', publisher: +volume === 33 ? '' : 'Bour Kry',
+                volume: `Vol. ${volume}`, page: inferred ? `${page}?` : page } };
     }
     const [kind, ...parts] = (key || '').split(':');
     if (kind == 'pts' && parts.length == 3) {
@@ -313,13 +364,14 @@ function scanOf(key) {
         const media = pageMedia(key);
         if (!media.scan && !media.text) return null;
         const b = PTS_BOOKS[book], v = b && b.volumes[volume];
-        const year = v ? v.years.filter(([first]) => first <= +page).pop()[1] : '';
-        const volumeRef = volume == '0' ? '' : volume;
-        const apa = v ? { authors: apaNames(v.editor), role: apaRole(v.editor, true), year,
-            title: b.title, volume: volumeRef, page, publisher: 'Pali Text Society' } : null;
-        const textApa = v ? { authors: 'Pali Text Society & Dhammakaya Foundation', year: '2015',
-            title: b.title, volume: volumeRef, page, publisher: 'GRETIL', medium: 'Digital text',
-            url: GRETIL_URL } : apa;
+        const year = v ? (v.years.filter(([first]) => first <= +page).pop() || [])[1] : '';
+        const volumeRef = volume == '0' ? '' : `Vol. ${volume}`;
+        const apa = { ...apaEditor(v?.editor), year, title: b?.title || book, volume: volumeRef, page,
+            publisher: b ? b.publisher || 'Pali Text Society' : '' };
+        const gretil = GRETIL_FILES[book]?.[volume];
+        const textApa = gretil ? { ...apaEditor(v?.editor), year: gretil[1],
+            title: GRETIL_TITLES[book] || b?.title || book, volume: volumeRef, page, publisher: 'GRETIL',
+            url: new URL(`${gretil[0]}.htm`, GRETIL_BASE).href } : apa;
         return { url: media.scan ? `/edition-scans/pts/${book}/${volume}/${page}.jpg` : null,
             text: media.text ? `/edition-scans/text/pts/${book}/${volume}/${page}.txt` : null,
             ref: `${book} ${volume == '0' ? '' : volume + ' '}${page}`,
@@ -329,10 +381,9 @@ function scanOf(key) {
         const [file, page] = parts;
         const path = `${encodeURIComponent(file)}/${page}`;
         const v = BJT_VOLUMES[bjtVolume(file)];
-        const names = v ? (v.editor || v.translator) : '';
-        const apa = { authors: apaNames(names), role: v ? apaRole(names, !!v.editor) : '',
-            year: v ? v.year || '' : '1956–', title: v ? v.title : BJT_SERIES,
-            volume: v ? v.volume || '' : '', page, publisher: v ? BJT_SERIES : '' };
+        const apa = v ? { ...apaEditor(v.editor), year: v.year, title: v.title,
+            volume: v.volume ? `${BJT_SERIES}, Vol. ${v.volume}` : '', page,
+            publisher: (v.patron || '').replace(/^the /, '') } : bjtExtraReference(file, page);
         return { url: `/edition-scans/bjt/${path}`, text: `/edition-scans/text/bjt/${path}.txt`,
             ref: `${file} · ${page}`, citation: bjtCitation(file), apa };
     }
@@ -557,7 +608,7 @@ class EditionScan {
     // the reference of what the pane shows, copied in APA form by the button at the foot
     copyApa() {
         const text = this.textButton.getAttribute('aria-pressed') === 'true';
-        copyToClipboard(apaReference(text ? this.textApa : this.scanApa));
+        copyReference(text ? this.textApa : this.scanApa);
     }
 
     setMode(mode) {

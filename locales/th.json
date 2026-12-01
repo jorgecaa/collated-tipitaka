@@ -186,7 +186,7 @@
     "edition-scan.citation-no-author": "{title} ({year})",
     "edition-scan.citation-no-year": "{title}, {author}",
     "edition-scan.citation-title": "{title}",
-    "edition-scan.se-citation": "ฉบับหลวงไทย (สยามรัฐ พ.ศ. 2468–2471 / 1925–28) เล่มที่ {volume}",
+    "edition-scan.se-citation": "ฉบับหลวงไทย (สยามรัฐ พ.ศ. 2469–2471 / 1926–28) เล่มที่ {volume}",
     "scan.previous-page": "หน้าก่อนหน้า",
     "scan.next-page": "หน้าถัดไป",
     "scan.zoom-out": "ย่อ",

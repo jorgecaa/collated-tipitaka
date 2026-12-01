@@ -1,4 +1,4 @@
 {
-  "blockedScans": ["Dhp:0", "Nett:0", "Peṭ:0", "Tha-ap:I", "Tha-ap:II", "Bv:0", "Cp:0"],
+  "blockedScans": ["Dhp:0", "Khp:0", "Snp:0", "Vv:0", "Pv:0", "Nidd:I", "Nett:0", "Peṭ:0", "Tha-ap:I", "Tha-ap:II", "Bv:0", "Cp:0"],
   "blockedText": ["Nett:0", "Peṭ:0"]
 }

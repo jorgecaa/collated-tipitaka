@@ -186,7 +186,7 @@
     "edition-scan.citation-no-author": "{title} ({year}).",
     "edition-scan.citation-no-year": "{title}, {author}.",
     "edition-scan.citation-title": "{title}.",
-    "edition-scan.se-citation": "ສະບັບຫຼວງໄທ (Syāmaraṭṭha, 1925–28), ເຫຼັ້ມ {volume}.",
+    "edition-scan.se-citation": "ສະບັບຫຼວງໄທ (Syāmaraṭṭha, 1926–28), ເຫຼັ້ມ {volume}.",
     "scan.previous-page": "ໜ້າກ່ອນ",
     "scan.next-page": "ໜ້າຕໍ່ໄປ",
     "scan.zoom-out": "ຫຍໍ້",
