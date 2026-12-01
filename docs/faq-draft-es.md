@@ -101,9 +101,6 @@ la política editorial indica la fecha del estado del cotejo.
 | Siam Rath | Chula DigiVerse, Universidad de Chulalongkorn (uso educativo y de investigación) |
 | Edición camboyana | Copias PDF de la edición impresa y donada por The Corporate Body of the Buddha Educational Foundation, Taipéi (distribución gratuita) |
 
-En algunos casos las condiciones de reutilización están pendientes de verificación; la sección «Derechos
-y licencias» de la ayuda indica cuáles.
-
 ### ¿Puedo reutilizar el material?
 
 Depende de cada parte. El código original del lector y las aportaciones editoriales propias se ofrecen
