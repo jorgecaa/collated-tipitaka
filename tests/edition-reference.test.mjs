@@ -2,24 +2,43 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { apaReference } from '../scripts/edition-reference.js';
 
-test('an edited volume includes a separate page citation and an italic title', () => {
-    const reference = apaReference({
+test('an edited volume produces one in-text citation with a volume and page', () => {
+    const citation = apaReference({
         authors: 'Rhys Davids, T. W., & Carpenter, J. E.', shortAuthor: 'Rhys Davids & Carpenter',
         role: 'Eds.', year: '1890', title: 'The Dīgha Nikāya', volume: 'Vol. I', page: '12',
         publisher: 'Pali Text Society',
     });
-    assert.equal(reference.text,
-        'Rhys Davids, T. W., & Carpenter, J. E. (Eds.). (1890). The Dīgha Nikāya (Vol. I). Pali Text Society.\n\n' +
-        '(Rhys Davids & Carpenter, 1890, p. 12)');
-    assert.match(reference.html, /<i>The Dīgha Nikāya<\/i> \(Vol\. I\)/);
-    assert.doesNotMatch(reference.text.split('\n')[0], /p\. 12/);
+    assert.equal(citation.text, '(Rhys Davids & Carpenter, 1890, vol. 1, p. 12)');
+    assert.equal(citation.html, '<p>(Rhys Davids &amp; Carpenter, 1890, vol. 1, p. 12)</p>');
 });
 
-test('an undated work without an author starts with its title and escapes HTML', () => {
-    const reference = apaReference({ title: 'A < B & C', volume: 'Vol. 2', page: '4',
+test('an anonymous Cambodian volume keeps its title, year, volume and page', () => {
+    const citation = apaReference({
+        title: 'Cambodian Tipiṭaka: Majjhimanikāya Majjhimapaṇṇāsaka Catutthabhāga',
+        year: '2010', volume: 'Vol. 23', page: '64', publisher: 'Bour Kry',
+    });
+    assert.equal(citation.text,
+        '(Cambodian Tipiṭaka: Majjhimanikāya Majjhimapaṇṇāsaka Catutthabhāga, 2010, vol. 23, p. 64)');
+    assert.equal(citation.html,
+        '<p>(<i>Cambodian Tipiṭaka: Majjhimanikāya Majjhimapaṇṇāsaka Catutthabhāga</i>, 2010, vol. 23, p. 64)</p>');
+});
+
+test('an undated work without an author italicizes its title and escapes HTML', () => {
+    const citation = apaReference({ title: 'A < B & C', volume: 'Vol. 2', page: '4?',
         publisher: 'Publisher', url: 'https://example.com/book' });
-    assert.equal(reference.text,
-        'A < B & C (Vol. 2). (n.d.). Publisher. https://example.com/book\n\n(A < B & C, n.d., p. 4)');
-    assert.match(reference.html, /<i>A &lt; B &amp; C<\/i>/);
-    assert.doesNotMatch(reference.html, /< B/);
+    assert.equal(citation.text, '(A < B & C, n.d., vol. 2, p. 4?)');
+    assert.equal(citation.html, '<p>(<i>A &lt; B &amp; C</i>, n.d., vol. 2, p. 4?)</p>');
+});
+
+test('a series volume and part use concise locator information', () => {
+    const citation = apaReference({ title: 'Pācittiyapāḷi', year: 1981,
+        volume: 'Buddha Jayanti Tripiṭaka Series, Vol. 2, pt. 1', page: 6 });
+    assert.equal(citation.text, '(Pācittiyapāḷi, 1981, vol. 2, pt. 1, p. 6)');
+});
+
+test('a digital work without page or date has no invented locator', () => {
+    const citation = apaReference({ title: 'Mahāsaṅgīti Tipiṭaka: dn1', publisher: 'SuttaCentral',
+        url: 'https://suttacentral.net/dn1/pli/ms' });
+    assert.equal(citation.text, '(Mahāsaṅgīti Tipiṭaka: dn1, n.d.)');
+    assert.equal(apaReference(null), null);
 });

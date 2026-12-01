@@ -6,30 +6,35 @@ function escapeHtml(text) {
     })[character]);
 }
 
-// Return a reference-list entry followed by the page-specific in-text citation.
-// The HTML version retains the italic title when pasted into a rich-text editor.
+// Include the volume as a locator, without the series name used in the full reference.
+function volumeLocator(volume) {
+    const match = /\b(Vols?)\.\s*(.+)$/i.exec(volume || '');
+    if (!match) return '';
+    const digits = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+    const number = match[2].replace(/\b[IVXLCDM]+\b/g, roman => {
+        let value = 0;
+        for (let i = 0; i < roman.length; i++) {
+            const digit = digits[roman[i]];
+            value += digit < (digits[roman[i + 1]] || 0) ? -digit : digit;
+        }
+        return value;
+    });
+    return `, ${match[1].toLowerCase()}. ${number}`;
+}
+
+// Return a single in-text citation. The HTML version retains an italic book title
+// when pasted into a rich-text editor.
 export function apaReference(reference) {
     if (!reference || !reference.title) return null;
     const year = reference.year || 'n.d.';
-    const volume = reference.volume ? ` (${reference.volume})` : '';
-    const role = reference.authors && reference.role ? ` (${reference.role})` : '';
-    const author = reference.authors ? `${reference.authors}${role}. ` : '';
-    const publisher = reference.publisher ? ` ${reference.publisher}.` : '';
-    const url = reference.url ? ` ${reference.url}` : '';
-    const title = `${reference.title}${volume}`;
-    const first = reference.authors
-        ? `${author}(${year}). ${title}.${publisher}${url}`
-        : `${title}. (${year}).${publisher}${url}`;
     const citeName = reference.shortAuthor || reference.title;
+    const volume = volumeLocator(reference.volume);
     const page = reference.page ? `, p. ${reference.page}` : '';
-    const citation = `(${citeName}, ${year}${page})`;
-    const htmlTitle = `<i>${escapeHtml(reference.title)}</i>${escapeHtml(volume)}`;
-    const htmlFirst = reference.authors
-        ? `${escapeHtml(author)}(${escapeHtml(year)}). ${htmlTitle}.${escapeHtml(publisher + url)}`
-        : `${htmlTitle}. (${escapeHtml(year)}).${escapeHtml(publisher + url)}`;
     const htmlCiteName = reference.shortAuthor ? escapeHtml(citeName) : `<i>${escapeHtml(citeName)}</i>`;
-    const htmlCitation = `(${htmlCiteName}, ${escapeHtml(year + page)})`;
-    return { text: `${first}\n\n${citation}`, html: `<p>${htmlFirst}</p><p>${htmlCitation}</p>` };
+    return {
+        text: `(${citeName}, ${year}${volume}${page})`,
+        html: `<p>(${htmlCiteName}, ${escapeHtml(year + volume + page)})</p>`,
+    };
 }
 
 export function copyReference(reference) {
