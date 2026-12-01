@@ -99,7 +99,8 @@ func HandleConfig(c *fiber.Ctx) error {
 // Relay answers every request whose host is the relay's, and passes the others on. It goes before
 // the security headers of the reader, which would forbid the frame.
 func Relay(c *fiber.Ctx) error {
-	if relayHost == "" || requestHost(c.Hostname()) != relayHost {
+	// Route by the Host sent by the front proxy, never by X-Forwarded-Host.
+	if relayHost == "" || requestHost(string(c.Request().Header.Host())) != relayHost {
 		return c.Next()
 	}
 	switch c.Path() {
@@ -162,6 +163,9 @@ func acquire() (release func(), err error) {
 
 // fetch asks the CPD for uri, at the pace above
 func fetch(uri, accept string) (*answer, error) {
+	if !strings.HasPrefix(uri, "/") {
+		return nil, fmt.Errorf("expected a path on the dictionary origin")
+	}
 	release, err := acquire()
 	if err != nil {
 		return nil, err

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The reader is a single-page app: the texts are read through / (links like
+     /?a=1a1-1), so only the reader itself and its help pages are listed here. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url><loc>https://collated-tipitaka.net/</loc><priority>1.0</priority></url>
+    <url><loc>https://collated-tipitaka.net/help-en.html</loc><priority>0.5</priority></url>
+    <url><loc>https://collated-tipitaka.net/help-es.html</loc><priority>0.5</priority></url>
+    <url><loc>https://collated-tipitaka.net/help-bn.html</loc><priority>0.5</priority></url>
+    <url><loc>https://collated-tipitaka.net/help-hi.html</loc><priority>0.5</priority></url>
+    <url><loc>https://collated-tipitaka.net/help-km.html</loc><priority>0.5</priority></url>
+    <url><loc>https://collated-tipitaka.net/help-lo.html</loc><priority>0.5</priority></url>
+    <url><loc>https://collated-tipitaka.net/help-my.html</loc><priority>0.5</priority></url>
+    <url><loc>https://collated-tipitaka.net/help-si.html</loc><priority>0.5</priority></url>
+    <url><loc>https://collated-tipitaka.net/help-th.html</loc><priority>0.5</priority></url>
+</urlset>

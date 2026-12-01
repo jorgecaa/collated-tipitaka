@@ -1,0 +1,43 @@
+# A Collated Tipiṭaka
+
+> Collated-edition reader of the Chaṭṭha Saṅgāyana Tipiṭaka (CST, the Pāli canon of the Sixth
+> Council): critical apparatus of six editions, page scans, full-text search and dictionaries.
+> Crawling, indexing and automated access are welcome. The reader is a static single-page app;
+> the corpus itself is plain text and JSON, served as static files without login or cookies.
+
+## Licence
+
+- Reader code and editorial contributions: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/);
+  third-party materials keep their own terms.
+- Sources and terms of the corpus, the facsimiles and the dictionaries:
+  [Rights and licences](https://collated-tipitaka.net/help-en.html#rights-and-licenses).
+
+## Corpus
+
+- [Pāli texts](https://collated-tipitaka.net/text/1a1.txt): one UTF-8 file per book at
+  `/text/<fileId>.txt` (2,662 files, e.g. `1a1.txt`), stored in Sinhala script. Each line begins
+  with a type prefix (`cen:`, `nik:`, `boo:`, `cha:`, `bod:<para>:` …) and carries inline tags:
+  `<pb T=1.1/>` page breaks of the editions, `<n>…</n>` variant-reading footnotes. The file ids
+  are listed in the [pitaka tree](https://collated-tipitaka.net/json/full-tree.json).
+- [Pitaka tree](https://collated-tipitaka.net/json/full-tree.json): the whole canon as JSON, with
+  the headings of every file.
+- [Critical apparatus](https://collated-tipitaka.net/json/apparatus-files.json): the apparatus of
+  a text with one is `/apparatus/<fileId>.json`; the list of those files is `apparatus-files.json`.
+
+## Services
+
+- Full-text search over the whole corpus (words, wildcards `*` and `?`, or one regular expression
+  per word): `POST /search` with a JSON body, e.g. `{"q": "dhammo", "mode": "words", "fold": true,
+  "size": 20}`. Fields: `q`; `mode` (`words`, default, or `regex`); `fold` (ignore diacritics);
+  `exact`; `phrase`; `order`; `distance`; `filter` (collections: the beginnings of the file ids);
+  `sort` (`book`, `left`, `right`); `page`, `size`, `context`, `para`; `layer` (`text`, default,
+  `readings`, `both`); `wit` (`Ce`, `Ee`, `Se`, `Ms`); `equiv` (`bv`, `pb`, `retro`, `gem`);
+  `pair`. At most 30 queries per minute per address, 2 s each: keep automated use polite.
+- [Sixth Council page scans](https://collated-tipitaka.net/scan-ref?file=aa1&m=1.1):
+  `GET /scan-ref?file=<fileId>&m=<volume.page>` (volume.page as in the `<pb T=…/>` marks; `file`
+  as in the [scan index](https://collated-tipitaka.net/scans/vri_index.json)) answers the folder
+  and page; the PNG is at `/scans/<folder>/<page>.png`.
+- Paragraph translations by language (E-Piṭaka, AI-assisted, a reference only):
+  `/translations/<language>/<fileId>.json`, when built on the install.
+- Reader links to a passage: `/?a=<fileId>-<line>` (optionally `-<script>`), fileId as in the tree
+  (e.g. `/?a=1a1-1`).

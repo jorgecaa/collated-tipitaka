@@ -31,7 +31,8 @@ import { dopPage } from './dop.js';
 import { cpdPage } from './cpd.js';
 import { renderAnswer, suggestionsHtml } from './dpd-entry.js';
 import { localizeDpdTables } from './dpd-tables.js';
-import { qs, qsa, create, append, fromHtml, setHtml, empty, remove, show, hide, toggle, isVisible, position } from './dom.js';
+import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle, isVisible, position } from './dom.js';
+import { setDictionaryHtml } from './dictionary-html.js';
 
 const HISTORY_SIZE = 50;
 const MIN_WIDTH = 340;          // px, on windows at least MIN_WIDTH_FROM wide
@@ -744,7 +745,8 @@ class DpdPanel {
         const results = create('div', { class: 'ped-results' }, create('div', { class: 'dpd-crosscheck' }, t('dpd.ped-verify-mw')));
         // not the word nor its lemmas: headwords spelt alike, which may be other words
         if (alike) results.appendChild(create('div', { class: 'ped-alike' }, t('dpd.ped-alike', { word })));
-        entries.forEach(e => results.appendChild(setHtml(create('div', { class: 'ped-entry' }), e.d)));
+        entries.forEach(e => results.appendChild(setDictionaryHtml(create('div', { class: 'ped-entry' }), e.d)));
+        externalLinks(results, 'noopener');
         this.setContent(results);
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.ped-credit'), ' · ',
             create('a', { href: 'https://buddhadust.net/backmatter/indexes/idx_downloads.htm', target: '_blank', rel: 'noopener' },
@@ -758,7 +760,7 @@ class DpdPanel {
         this.setStatus('');
         const results = create('div', { class: 'mw-results' }, create('div', { class: 'dpd-crosscheck' }, t('dpd.mw-verify-ped')));
         if (sanskrit) results.appendChild(create('div', { class: 'mw-sanskrit' }, t('dpd.mw-sanskrit', { sanskrit })));
-        entries.forEach(e => results.appendChild(setHtml(create('div', { class: 'mw-entry' }), e.html)));
+        entries.forEach(e => results.appendChild(setDictionaryHtml(create('div', { class: 'mw-entry' }), e.html)));
         externalLinks(results, 'noopener');
         this.setContent(results);
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.mw-credit') + ' ',
@@ -811,13 +813,14 @@ class DpdPanel {
             create('a', { href: DPD_LICENSE, target: '_blank', rel: 'license noopener' }, DPD_LICENSE));
         if (!found) {
             this.setStatus(t('dpd.no-results', { word: answer.query }));
-            append(empty(this.content), setHtml(create('div', { class: 'dpd-results' }), suggestionsHtml(answer.query, answer.suggestions)));
+            append(empty(this.content), setDictionaryHtml(create('div', { class: 'dpd-results' }), suggestionsHtml(answer.query, answer.suggestions)));
             hide(empty(this.license));
             return;
         }
         this.setStatus('');
-        const summary = setHtml(create('div', { class: 'dpd-summary-results' }), found.summary + RULE);
-        const results = setHtml(create('div', { class: 'dpd-results' }), found.results);
+        const summary = setDictionaryHtml(create('div', { class: 'dpd-summary-results' }), found.summary + RULE);
+        const results = setDictionaryHtml(create('div', { class: 'dpd-results' }), found.results);
+        externalLinks(results, 'noopener');
         markApostrophes(summary);
         markApostrophes(results);
         this.setLicense(credit);
@@ -847,7 +850,7 @@ class DpdPanel {
         section.setAttribute('data-loaded', 'loading');
         append(empty(section), create('p', { class: 'dpd-part-loading' }, t('dpd.loading')));
         Promise.all(address.split('|').map(a => this.part(a))).then(parts => {
-            const box = setHtml(create('div'), parts.join(''));
+            const box = setDictionaryHtml(create('div'), parts.join(''));
             localizeDpdTables(box);
             markApostrophes(box);
             externalLinks(box, 'noopener');
@@ -863,7 +866,7 @@ class DpdPanel {
     }
 
     render(html) {
-        const box = setHtml(create('div'), html);
+        const box = setDictionaryHtml(create('div'), html);
         localizeDpdTables(box);
         markApostrophes(box);
         // the summary is what comes before the first rule; the entries, the rest
@@ -874,14 +877,8 @@ class DpdPanel {
             summary.appendChild(split[0]);
             results.appendChild(split[1]);
         } else {
-            const parts = box.innerHTML.split(RULE);
-            if (parts.length > 1) {
-                setHtml(summary, parts[0] + RULE);
-                setHtml(results, parts.slice(1).join(RULE));
-            } else {
-                hide(summary);
-                setHtml(results, parts[0]);
-            }
+            hide(summary);
+            while (box.firstChild) results.appendChild(box.firstChild);
         }
         qsa('a.dpd-button.play', results).forEach(remove);
         externalLinks(results, 'noopener');
@@ -914,13 +911,15 @@ class DpdPanel {
         const href = link.getAttribute('href') || '';
         if (href[0] == '#') { // a summary line: to its entry, inside the panel (the address stays as it is)
             e.preventDefault();
-            const target = href.length > 1 && document.getElementById(decodeURIComponent(href.slice(1)));
-            if (target && this.content.contains(target)) target.scrollIntoView();
+            let id;
+            try { id = decodeURIComponent(href.slice(1)); } catch (_) { return; }
+            const target = dictionaryTarget(this.content, id);
+            if (target) target.scrollIntoView();
         }
     }
 
     toggleSection(button) {
-        const section = qs(`[id="${button.getAttribute('data-target').replace(/"/g, '\\"')}"]`, this.content);
+        const section = dictionaryTarget(this.content, button.getAttribute('data-target'));
         if (!section) return;
         if (this.options.oneButton) {
             qsa('.dpd-button[data-target]', this.content).filter(b => b !== button).forEach(b => b.classList.remove('active'));
@@ -1125,6 +1124,10 @@ class DpdPanel {
 // the sort order of a column header of the grammar dictionary: 'asc', 'desc' or '' (as it came)
 const sortOrder = new WeakMap();
 
+function dictionaryTarget(root, id) {
+    return id && qsa('[id]', root).find(element => element.id === id);
+}
+
 // the links of root that leave the reader open in another window
 function externalLinks(root, rel) {
     qsa('a[href^="http"]', root).forEach(a => { a.setAttribute('target', '_blank'); a.setAttribute('rel', rel); });
@@ -1147,13 +1150,10 @@ function eachText(root, fn) {
 const RULE = '<hr class="dpd">';   // between DPD's summary and its entries
 
 // root's nodes in two fragments, up to its first rule (included) and after it, when the rule is
-// one of root's children: what splitting root's HTML at its first rule gives. null otherwise
-// (no rule, a rule inside an element, or the rule's text in a comment), for the split by text
+// one of root's children. Otherwise keep the sanitized content in one pane.
 function splitAtRule(root) {
-    const rule = Array.prototype.find.call(root.getElementsByTagName('hr'), hr => hr.outerHTML == RULE);
+    const rule = Array.prototype.find.call(root.children, child => child.matches('hr.dpd'));
     if (!rule || rule.parentNode != root) return null;
-    const comments = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
-    while (comments.nextNode()) if (comments.currentNode.nodeValue.indexOf('hr class="dpd"') >= 0) return null;
     const before = document.createDocumentFragment(), after = document.createDocumentFragment();
     while (root.firstChild != rule) before.appendChild(root.firstChild);
     before.appendChild(rule);

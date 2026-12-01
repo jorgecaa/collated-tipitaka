@@ -530,6 +530,8 @@ func HandlePart(c *fiber.Ctx) error {
 	if err != nil {
 		return errorAnswer(c, fiber.StatusInternalServerError, err.Error(), "dpd-panel-failed", nil)
 	}
-	c.Set(fiber.HeaderContentType, fiber.MIMETextHTMLCharsetUTF8)
+	// The panel fetches this as text and sanitizes it before rendering.
+	// Direct navigation must not create a document on the reader's origin.
+	c.Set(fiber.HeaderContentType, fiber.MIMETextPlainCharsetUTF8)
 	return c.Send(html)
 }

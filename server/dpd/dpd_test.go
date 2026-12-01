@@ -36,7 +36,7 @@ func TestSearchSelectsSpanishUpstreamOnlyForSpanish(t *testing.T) {
 		lookupCount[host]++
 		return &http.Response{
 			StatusCode: http.StatusOK,
-			Header:     http.Header{"Content-Type": {"application/json"}},
+			Header:     http.Header{"Content-Type": {"text/html"}},
 			Body:       io.NopCloser(strings.NewReader(`{"dpd_html":"` + host + `"}`)),
 		}, nil
 	})}
@@ -57,6 +57,9 @@ func TestSearchSelectsSpanishUpstreamOnlyForSpanish(t *testing.T) {
 		res.Body.Close()
 		if err != nil || res.StatusCode != http.StatusOK || !strings.Contains(string(body), tc.host) {
 			t.Fatalf("%s returned %d %s (%v), want %s", tc.query, res.StatusCode, body, err, tc.host)
+		}
+		if got := res.Header.Get("Content-Type"); !strings.HasPrefix(got, "application/json") {
+			t.Errorf("%s returned content type %q, want JSON", tc.query, got)
 		}
 	}
 	if lookupCount["standard.test"] != 1 || lookupCount["spanish.test"] != 1 {

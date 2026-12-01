@@ -1,0 +1,10 @@
+# Everything on this site may be crawled, indexed, quoted and used by automatic
+# tools: search engines, AI assistants and models, research crawlers and web
+# archives. No path is disallowed and no user agent is turned away. The raw
+# content (texts, apparatus, tree, search API) is served without a browser;
+# llms.txt is the machine-readable guide to it.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://collated-tipitaka.net/sitemap.xml

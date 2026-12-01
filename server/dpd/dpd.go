@@ -113,8 +113,7 @@ func relay(c *fiber.Ctx, upstream, path string) error {
 		if err != nil {
 			return nil, nil, &failure{err.Error(), "dpd-unreachable", nil}
 		}
-		return &relaycache.Answer{Status: http.StatusOK,
-			Header: map[string]string{"Content-Type": resp.Header.Get("Content-Type")}, Body: body}, nil, nil
+		return &relaycache.Answer{Status: http.StatusOK, Body: body}, nil, nil
 	})
 	if err != nil {
 		var f *failure
@@ -129,7 +128,9 @@ func relay(c *fiber.Ctx, upstream, path string) error {
 // sendAnswer answers with DPD's entries; DPD is revised monthly, and an hour in the browser is
 // short enough to follow it
 func sendAnswer(c *fiber.Ctx, a *relaycache.Answer, hit bool) error {
-	c.Set(fiber.HeaderContentType, a.Header["Content-Type"])
+	// This endpoint transports JSON, even if the dictionary origin sends a
+	// different content type. It must never become a reader-origin HTML page.
+	c.Set(fiber.HeaderContentType, fiber.MIMEApplicationJSONCharsetUTF8)
 	c.Set(fiber.HeaderCacheControl, "public, max-age=3600")
 	if hit {
 		c.Set("X-Relay-Cache", "hit")

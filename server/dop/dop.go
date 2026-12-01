@@ -92,7 +92,8 @@ func HandleConfig(c *fiber.Ctx) error {
 // Relay answers every request whose host is the relay's, and passes the others on. It goes before
 // the security headers of the reader, which would forbid the frame.
 func Relay(c *fiber.Ctx) error {
-	if relayHost == "" || requestHost(c.Hostname()) != relayHost {
+	// Route by the Host sent by the front proxy, never by X-Forwarded-Host.
+	if relayHost == "" || requestHost(string(c.Request().Header.Host())) != relayHost {
 		return c.Next()
 	}
 	switch c.Path() {
@@ -129,6 +130,9 @@ func Relay(c *fiber.Ctx) error {
 
 // fetch asks gandhari.org for uri with the request's headers: its answer and the cookies it sets
 func fetch(ctx context.Context, c *fiber.Ctx, uri string) (*answer, []string, error) {
+	if !strings.HasPrefix(uri, "/") {
+		return nil, nil, fmt.Errorf("expected a path on the dictionary origin")
+	}
 	var body io.Reader
 	if len(c.Body()) > 0 {
 		body = bytes.NewReader(append([]byte(nil), c.Body()...))

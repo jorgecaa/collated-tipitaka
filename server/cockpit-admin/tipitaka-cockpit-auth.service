@@ -1,0 +1,30 @@
+[Unit]
+Description=Authentication gateway for the Tipitaka Cockpit panel
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=tipitaka-cockpit-auth
+UMask=0077
+LoadCredential=configuration.json:/etc/tipitaka/cockpit-auth/config.json
+LoadCredential=users.yml:/etc/tipitaka/cockpit-auth/users.yml
+Environment=AUTHELIA_AUTHENTICATION_BACKEND_FILE_PATH=%d/users.yml
+ExecStart=/usr/local/libexec/tipitaka-cockpit-auth/authelia --config %d/configuration.json
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
