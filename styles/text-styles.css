@@ -293,7 +293,8 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
     border: solid currentColor; border-width: 0 1px 1px 0; vertical-align: 0.15em; transform: rotate(45deg); }
 .gc-grammar-toggle[aria-expanded="true"]::after { vertical-align: -0.05em; transform: rotate(225deg); }
 .gc-grammar-toggle:hover { text-decoration: underline; }
-.gc-meaning td:last-child, .gc-meaning-en td:last-child, .gc-ncped td:last-child, .gc-pali-spanish td:last-child { font-style: italic; color: var(--meaning-color); }
+.gc-meaning td:last-child, .gc-ncped td:last-child, .gc-pali-spanish td:last-child { font-style: italic; color: var(--meaning-color); }
+.gc-meaning-en td:last-child { font-style: italic; }
 .gc-definition { line-height: 1.35; overflow-wrap: break-word; }
 .gc-definition:not(.expanded) { max-height: 4.05em; overflow: hidden; }
 .gc-definition-toggle { font-size: 0.85em; font-style: normal; color: var(--link-color); }
