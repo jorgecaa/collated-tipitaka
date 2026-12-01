@@ -72,7 +72,8 @@ const ROWS = [
     ['card.grammar', e => {
         const parts = String(e.grammar || '').split(', ').filter(Boolean);
         if (parts[0] == e.pos && e.forms && e.forms.length) parts.shift();
-        return [...parts, e.neg, e.verb, e.trans].filter(Boolean).map(grammarNotation).join(', ');
+        return [...parts, e.neg, e.verb, e.trans].filter(Boolean).map(grammarNotation).join(', ')
+            + (e.plus_case ? ` (${grammarCase(e.plus_case)})` : '');
     }],
 ];
 
@@ -455,8 +456,8 @@ class GrammarCard {
                     rows += `<tr class="gc-meaning-en"><td>DPD en inglés</td><td lang="en">${definitionHtml(dpdHtml(e.meaning_en))}</td></tr>`;
                 }
             });
-            panes.push(`<div class="gc-entry${active}"><div class="gc-head"><span><span class="gc-lemma">${escapeHtml(e.lemma)}</span>${zoom}</span>`
-                + `<span class="gc-pos">${escapeHtml(grammarNotation(e.pos))}</span></div><table class="gc-rows">${rows}</table></div>`);
+            panes.push(`<div class="gc-entry${active}"><div class="gc-head"><span><span class="gc-lemma">${escapeHtml(e.lemma)}</span>${zoom}</span></div>`
+                + `<table class="gc-rows">${rows}</table></div>`);
         });
         // the entries are stacked: the card keeps the size of the largest whichever is shown
         return fromHtml(`<div class="gc-card" form="${escapeAttr(form)}" title="${escapeAttr(t('card.open-panel'))}">`
