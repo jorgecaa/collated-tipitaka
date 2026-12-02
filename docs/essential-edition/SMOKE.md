@@ -47,9 +47,10 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] The popup shows lemma, entry number, readings, editions and M/V/P/T pages.
 - [ ] Apparatus entries are rendered as notes according to the footnote format.
 - [ ] Scan panel opens from the toolbar.
-- [ ] Scan follows the reading position.
-- [ ] Previous/next page, zoom in/out and close work.
-- [ ] Page dividers appear while the scan panel is open.
+- [ ] Scan follows the reading position, scrolling within the page as the text scrolls.
+- [ ] Manual scrolling or zooming pauses within-page follow until the page changes or Fit width / Fit page is pressed.
+- [ ] Previous/next page, zoom in/out, pin and close work.
+- [ ] Page dividers appear while the scan panel is open, and layout changes (resize, Tab/Columns, returning from mobile) keep the scan on the current page without scrolling.
 - [ ] VRI errata and missing-page messages behave correctly.
 
 ## Dictionary panel
