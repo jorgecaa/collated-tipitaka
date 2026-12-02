@@ -4,7 +4,8 @@ Contents:
   files:   {id: {"volumes": {"<M volume>": folder}, "marks": [page of every <pb M>, in order]}}
             "<M volume>" is the number before the dot in the mark ("" when there is none).
   errata:  {id: {position: corrected page}}  VRI marks that break the sequence and can be
-            corrected unambiguously (the previous and the next mark fix the value).
+            corrected unambiguously (the previous and the next mark fix the value), plus
+            verified manual entries in MANUAL_ERRATA.
   folders: {folder: {"missing": [...], "lastPage": n}}  numbers with no image in the scan and
             the last numbered page of the volume.
 
@@ -74,6 +75,11 @@ def errata(marks):
     return out
 
 
+# Verified VRI mark errors that sequence checks alone cannot catch:
+# file → {0-based mark position: corrected page}.
+MANUAL_ERRATA = {}
+
+
 def main():
     idx = {"files": {}, "errata": {}, "folders": {}}
     for f in root_files():
@@ -87,8 +93,15 @@ def main():
             raise SystemExit(f"{f}: volume mark {set(unknown)} not expected in {volumes}")
         idx["files"][f] = {"volumes": volumes, "marks": [f"{v}.{n}" for v, n in marks]}
         e = errata(marks)
+        for i, n in MANUAL_ERRATA.get(f, {}).items():
+            if not (0 <= i < len(marks)):
+                raise SystemExit(f"{f}: manual erratum position {i} out of range (0..{len(marks) - 1})")
+            e[i] = n
         if e:
-            idx["errata"][f] = {str(i): n for i, n in e.items()}
+            idx["errata"][f] = {str(i): n for i, n in sorted(e.items())}
+    unknown_errata = set(MANUAL_ERRATA) - set(idx["files"])
+    if unknown_errata:
+        raise SystemExit(f"manual errata for unknown files: {sorted(unknown_errata)}")
     for c in sorted({c for t in VOLUMES.values() for c in t.values()}):
         rec = json.load(open(os.path.join(HERE, c, "_pages.json")))
         numbered = [int(k[:4]) for k in rec["pages"] if k[:4].isdigit()]
