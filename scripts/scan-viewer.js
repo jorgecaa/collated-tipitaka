@@ -1,9 +1,11 @@
 import { t } from './i18n.js';
 import { append, create, insertBefore, on } from './dom.js';
+import { anchorScrollTop } from './scan-anchor.js';
 
 const ZOOM_LEVELS = [100, 125, 150, 200, 250, 300, 400];
 const WHOLE_PAGE = [0, 0, 1, 1];
 const CLICK_SLOP = 4;   // px the pointer may move between press and release for a click
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
 export function scanButton(icon, key) {
     const label = t(key);
@@ -25,6 +27,8 @@ export class ScanViewer {
         this.zoom = 100;
         this.hand = true;
         this.contrast = false;
+        this.anchor = null;
+        this.moved = false;
 
         const toolbar = create('div', { class: 'scan-image-tools' });
         insertBefore(toolbar, view);
@@ -68,6 +72,11 @@ export class ScanViewer {
             this.down = { x: e.clientX, y: e.clientY };
             this.startDrag(e);
         });
+        // manual movement pauses automatic scrolling until the page changes or the view is reset
+        view.addEventListener('wheel', () => { this.moved = true; }, { passive: true });
+        view.addEventListener('touchmove', () => { this.moved = true; }, { passive: true });
+        view.addEventListener('keydown', e => { if (SCROLL_KEYS.has(e.key)) this.moved = true; });
+        view.addEventListener('mousedown', e => { if (e.target === view) this.moved = true; });
         const handleResize = () => {
             this.resize();
             if (this.onResize && this.view.offsetWidth > 0 && this.view.offsetHeight > 0) this.onResize();
@@ -84,8 +93,9 @@ export class ScanViewer {
         if (this.onInteract) this.onInteract();
     }
 
-    load(url, alt, { loading, failure, zone } = {}) {
+    load(url, alt, { loading, failure, zone, anchor = null } = {}) {
         this.clear();
+        this.anchor = anchor;
         if (loading) append(this.view, loading);
         this.region = WHOLE_PAGE;
         const image = this.image = new Image();
@@ -114,15 +124,30 @@ export class ScanViewer {
         this.stopDrag();
         this.image = this.stage = null;
         this.zoom = 100;
+        this.anchor = null;
+        this.moved = false;
         this.view.textContent = '';
         this.updateControls();
+    }
+
+    setAnchor(fraction) {
+        this.anchor = fraction;
+        this.applyAnchor();
+    }
+
+    applyAnchor() {
+        if (this.anchor == null || this.moved || this.zoom !== 100 || !this.stage) return;
+        const lead = Math.min(48, Math.round(this.view.clientHeight / 12));
+        this.view.scrollTop = anchorScrollTop(this.anchor, this.view.scrollHeight, this.view.clientHeight, lead);
     }
 
     reset(fit = this.fit) {
         this.zoom = 100;
         this.fit = fit;
+        this.moved = false;
         this.resize();
-        this.view.scrollLeft = this.view.scrollTop = 0;
+        this.view.scrollLeft = 0;
+        if (this.anchor == null) this.view.scrollTop = 0;
     }
 
     step(direction) {
@@ -169,6 +194,7 @@ export class ScanViewer {
         // In fit-width mode a vertical scrollbar takes some of the usable width.
         if (this.fit === 'width' && this.zoom === 100 && view.clientWidth < view.offsetWidth) sizePage(view.clientWidth);
         this.updateControls();
+        this.applyAnchor();
     }
 
     updateControls() {
@@ -200,6 +226,9 @@ export class ScanViewer {
         this.drag = { x: e.clientX, y: e.clientY, left: this.view.scrollLeft, top: this.view.scrollTop };
         this.view.classList.add('scan-image-dragging');
         this.move = event => {
+            if (Math.abs(event.clientX - this.drag.x) > CLICK_SLOP || Math.abs(event.clientY - this.drag.y) > CLICK_SLOP) {
+                this.moved = true;
+            }
             this.view.scrollLeft = this.drag.left + this.drag.x - event.clientX;
             this.view.scrollTop = this.drag.top + this.drag.y - event.clientY;
         };

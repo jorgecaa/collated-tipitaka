@@ -11,6 +11,7 @@ import { appSettings } from './settings.js';
 import { t, UT, serverMessage } from './i18n.js';
 import { rightsLink, vManager } from './util.js';
 import { ScanViewer, scanButton } from './scan-viewer.js';
+import { pageFraction } from './scan-anchor.js';
 import { qs, fromHtml, create, toggle } from './dom.js';
 import { pageDividers } from './note-tag.js';
 import { keepReading } from './reading-anchor.js';
@@ -26,6 +27,8 @@ class ScanPanel {
         this.page = null;         // page shown
         this.textPage = null;     // "folder|page" matching the current reading position
         this.pending = null;
+        this.anchorRaf = null;
+        this.range = null;        // {fd, start, end} dividers bounding the page being followed
         this.pageText = null;     // the text (FileDisplay) whose page is shown
         this.pinned = false;      // the pin: the page stays, the text no longer moves it
     }
@@ -129,9 +132,24 @@ class ScanPanel {
     onTextScroll(fd) {
         if (!document.documentElement.contains(fd.root)) return;
         this.lastText = fd;
-        if (!this.visible || this.pending) return;
+        if (!this.visible) return;
+        if (!this.anchorRaf && !this.pinned && !this.heldMark && this.range && this.range.fd === fd) {
+            this.anchorRaf = requestAnimationFrame(() => this.updateAnchor());
+        }
+        if (this.pending) return;
         const wait = Math.max(0, (this.lastFollow || 0) + FOLLOW_INTERVAL - Date.now());
         this.pending = setTimeout(() => requestAnimationFrame(() => this.follow()), wait);
+    }
+
+    updateAnchor() {
+        this.anchorRaf = null;
+        if (!this.visible || this.pinned || this.heldMark || !this.range) return;
+        const { fd, start, end } = this.range;
+        if (fd !== this.lastText || !start.isConnected || !end.isConnected
+            || !start.getClientRects().length || !end.getClientRects().length) return;
+        const limit = fd.scrollRoot.getBoundingClientRect().top + READING_MARGIN;
+        const f = pageFraction(limit, start.getBoundingClientRect().top, end.getBoundingClientRect().top);
+        if (f !== null) this.viewer.setAnchor(f);
     }
 
     follow() {
@@ -181,7 +199,7 @@ class ScanPanel {
         return false;
     }
 
-    // The last M mark before the reading point (top edge of the text), as {m, i} (FileDisplay.pageMarkOf).
+    // The last M mark before the reading point (top edge of the text), as {m, i, f, start, end}.
     // Marks inside collapsed sections have no position: they count if they come before the first
     // div visible on screen; those of the lines whose text is not built yet are known from the
     // text (FileDisplay.pageMarkBefore).
@@ -195,9 +213,11 @@ class ScanPanel {
         const topLine = children[top];
         // every mark in the lines before the first visible div counts: the last of them
         let current = topLine && topLine.hasAttribute('line-ind') ? fd.pageMarkBefore(Number(topLine.getAttribute('line-ind')) - 1) : null;
+        let start = null, end = null;
         // then the marks on screen above the reading point, from that div on (all of them when no
         // line is below the reading point)
-        for (let k = topLine ? top : 0; k < children.length; k++) {
+        let k = topLine ? top : 0;
+        for (; k < children.length; k++) {
             const line = children[k];
             // a text line below the reading point: so are all the ones after it (not the A/T buttons,
             // which stay at the top)
@@ -205,13 +225,41 @@ class ScanPanel {
             const marks = line.querySelectorAll('pb[M]');
             for (let j = 0; j < marks.length; j++) {
                 // a page starts at its divider (one word before the mark), when there is one
-                const divider = pageDividers.get(marks[j]), start = divider || marks[j];
-                if (!start.getClientRects().length) continue; // collapsed, after the first visible div
-                if (start.getBoundingClientRect().top > limit) return current || fd.pageMarkAt(0);
+                const divider = pageDividers.get(marks[j]), el = divider || marks[j];
+                if (!el.getClientRects().length) continue; // collapsed, after the first visible div
+                if (el.getBoundingClientRect().top > limit) {
+                    const mark = current || fd.pageMarkAt(0);
+                    if (current && fd.pageMarkOf(marks[j]).i === mark.i + 1) end = el;
+                    return this.withAnchor(fd, mark, limit, start, end, top, !!current);
+                }
                 current = fd.pageMarkOf(marks[j]);
+                start = el;
             }
         }
-        return current || fd.pageMarkAt(0);
+        const mark = current || fd.pageMarkAt(0);
+        if (current && mark.i + 1 < fd.pageMarkCount()) end = this.findMarkElement(fd, k, +1, mark.i + 1);
+        return this.withAnchor(fd, mark, limit, start, end, top, !!current);
+    }
+
+    findMarkElement(fd, from, step, target) {
+        const children = fd.root.children;
+        for (let k = from; k >= 0 && k < children.length; k += step) {
+            const marks = children[k].querySelectorAll('pb[M]');
+            for (let j = step > 0 ? 0 : marks.length - 1; j >= 0 && j < marks.length; j += step) {
+                const pb = marks[j], el = pageDividers.get(pb) || pb;
+                if (!el.getClientRects().length) continue;
+                const i = fd.pageMarkOf(pb).i;
+                if (i === target) return el;
+                if (step > 0 ? i > target : i < target) return null;
+            }
+        }
+        return null;
+    }
+
+    withAnchor(fd, mark, limit, start, end, top, hasCurrent) {
+        if (hasCurrent && !start && top > 0) start = this.findMarkElement(fd, top - 1, -1, mark.i);
+        const f = start && end ? pageFraction(limit, start.getBoundingClientRect().top, end.getBoundingClientRect().top) : null;
+        return { m: mark.m, i: mark.i, f, start, end };
     }
 
     // Clicking the ¶ of an M mark: opens the panel at that page.
@@ -222,11 +270,13 @@ class ScanPanel {
         // Opening the panel narrows the text and fires a scroll; keep the clicked page until
         // the reading moves to another mark.
         this.heldMark = this.markBeingRead(fd);
-        this.showMark(fd, fd.pageMarkOf(pb), true);
+        this.range = null;
+        this.showMark(fd, fd.pageMarkOf(pb), true, 0);
     }
 
-    // mark: {m, i} (FileDisplay.pageMarkOf)
-    async showMark(fd, { m, i }, force) {
+    // mark: {m, i, f?, start?, end?}
+    async showMark(fd, mark, force, anchor) {
+        const { m, i } = mark;
         const seq = this.markSeq = (this.markSeq || 0) + 1;
         let r;
         try {
@@ -238,12 +288,17 @@ class ScanPanel {
         if (seq != this.markSeq) return; // a later request has been made: its page wins
         this.pageText = fd;
         const key = `${r.folder}|${r.page}`;
-        if (!force && key == this.textPage) { // same page: do not move the panel, only take away a message kept over it
+        if (!force && key == this.textPage) { // same page: update position within it when it is still shown
             this.message('');
+            if (this.volume && `${this.volume.folder}|${this.page}` === key) {
+                this.range = mark.start && mark.end ? { fd, start: mark.start, end: mark.end } : null;
+                if (mark.f != null) this.viewer.setAnchor(mark.f);
+            }
             return;
         }
         this.textPage = key;
-        this.goTo(r, r.page);
+        this.range = !force && mark.start && mark.end ? { fd, start: mark.start, end: mark.end } : null;
+        this.goTo(r, r.page, undefined, anchor !== undefined ? anchor : (mark.f ?? 0));
     }
 
     async query(file, m, i) {
@@ -265,7 +320,7 @@ class ScanPanel {
 
     // ---------- the page ----------
 
-    goTo(r, page, note) {
+    goTo(r, page, note, anchor = 0) {
         this.message('');
         if (!this.volume || this.volume.folder != r.folder) {
             this.volume = { folder: r.folder, lastPage: r.lastPage, missing: new Set(r.missing || []),
@@ -282,7 +337,8 @@ class ScanPanel {
             this.viewer.load(`/scans/${this.volume.folder}/${name}.png`, t('scan.page-label', { volume, page }), {
                 loading: (loading => { loading.classList.add('scan-image-message'); return loading; })(UT('dpd.loading')),
                 failure: this.missingPage(page),
-                zone: this.volume.zones.then(zones => zones[name])
+                zone: this.volume.zones.then(zones => zones[name]),
+                anchor,
             });
             this.preload(page + 1);
         }
@@ -301,7 +357,10 @@ class ScanPanel {
     goRelative(d) {
         if (!this.volume) return;
         const p = Math.min(this.volume.lastPage, Math.max(1, this.page + d));
-        if (p != this.page) this.goTo({ folder: this.volume.folder }, p, '');
+        if (p != this.page) {
+            this.range = null;
+            this.goTo({ folder: this.volume.folder }, p, '', 0);
+        }
     }
 
     showLabel(p, note) {
@@ -325,6 +384,7 @@ class ScanPanel {
         toggle(this.view, !key || keep);
         if (key && !keep) {
             this.pageText = null;
+            this.range = null;
             this.viewer.clear();
             this.volume = null;
             this.textPage = null;
