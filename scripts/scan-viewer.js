@@ -13,7 +13,7 @@ export function scanButton(icon, key) {
 
 export class ScanViewer {
     // view: the element the page is shown in; the toolbar is put before it
-    constructor(view, { fit, onInteract }) {
+    constructor(view, { fit, onInteract, onResize }) {
         view.classList.add('scan-image-view');
         view.setAttribute('tabindex', '0');
         view.setAttribute('role', 'region');
@@ -21,6 +21,7 @@ export class ScanViewer {
         this.view = view;
         this.fit = fit;
         this.onInteract = onInteract;
+        this.onResize = onResize;
         this.zoom = 100;
         this.hand = true;
         this.contrast = false;
@@ -67,11 +68,15 @@ export class ScanViewer {
             this.down = { x: e.clientX, y: e.clientY };
             this.startDrag(e);
         });
+        const handleResize = () => {
+            this.resize();
+            if (this.onResize && this.view.offsetWidth > 0 && this.view.offsetHeight > 0) this.onResize();
+        };
         if (window.ResizeObserver) {
-            const observer = new ResizeObserver(() => this.resize());
+            const observer = new ResizeObserver(handleResize);
             observer.observe(this.view);
         } else {
-            window.addEventListener('resize', () => this.resize());
+            window.addEventListener('resize', handleResize);
         }
     }
 

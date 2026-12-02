@@ -61,7 +61,10 @@ class ScanPanel {
         this.setPinned(false);
         tool('icon-x', 'scan.close', 'scan-close', () => this.setVisible(false));
         this.view = qs('.scan-view', this.root);
-        this.viewer = new ScanViewer(this.view, { fit: 'width' });
+        this.viewer = new ScanViewer(this.view, {
+            fit: 'width',
+            onResize: () => { if (this.lastText) this.onTextScroll(this.lastText); },
+        });
         // the interface language changed without a reload: the message and the label, in the new one
         // (the warning and the fixed texts are re-translated by translateStatic, the panel is in the document)
         document.addEventListener('ui-language-change', () => {

@@ -769,6 +769,9 @@ export class PitakaTabs {
             .forEach(el => el.setAttribute('view', this.curTCView));
         fitPanels();   // columns share the room with the panels
         this.keepActiveInSight();
+        if (this.files.has(this.activeTabId)) {
+            scanPanel.onTextScroll(this.related?.leftCommentary?.display || this.files.get(this.activeTabId));
+        }
     }
     /*getNewTabId() { // if multi view is disabled replace the active tab
         return this.curTCView == 'disabled' ? this.activeTabId : `id-${Math.floor(Math.random() * 1000000)}`;
