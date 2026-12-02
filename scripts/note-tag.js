@@ -79,7 +79,7 @@ export class PageTag {
             if (pb.hasAttribute('M')) scanPanel.openAtMark(fd, pb); // Myanmar edition: show the scan
             else PageTag.showPageTagBox(pb);
         });
-        on(fd.root, 'click', '.page-divider', (e, divider) => scanPanel.openAtMark(fd, dividerMarks.get(divider)));
+        on(fd.root, 'click', '.page-divider', (e, divider) => scanPanel.scrollToDivider(fd, divider, dividerMarks.get(divider)));
     }
     // span: a line span, or an array of them
     static render(span) {

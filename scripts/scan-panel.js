@@ -274,6 +274,32 @@ class ScanPanel {
         this.showMark(fd, fd.pageMarkOf(pb), true, 0);
     }
 
+    // Clicking a page divider bar: scroll it to the top of the text pane so the scan aligns
+    // automatically with the start of that page.
+    scrollToDivider(fd, divider, pb) {
+        if (this.blocked || !pb) return;
+        if (!this.visible) this.setVisible(true);
+        this.lastText = fd;
+        fd.userScrolled = true; // stop any pending initial placement (scrollToDiv) from overriding the jump
+        const scrollRoot = fd.scrollRoot;
+        scrollRoot.scrollTop += divider.getBoundingClientRect().top - scrollRoot.getBoundingClientRect().top;
+        const aligned = divider.getBoundingClientRect().top <= scrollRoot.getBoundingClientRect().top + READING_MARGIN;
+        if (aligned) {
+            this.heldMark = null;
+            this.viewer.moved = false;
+            const mark = this.markBeingRead(fd);
+            if (mark) {
+                if (!this.volume || `${this.volume.folder}|${this.page}` !== this.textPage) this.textPage = null;
+                this.showMark(fd, mark, false, 0);
+            }
+        } else {
+            // Near the end of the file the divider cannot reach the top: open and hold its page.
+            this.heldMark = this.markBeingRead(fd);
+            this.range = null;
+            this.showMark(fd, fd.pageMarkOf(pb), true, 0);
+        }
+    }
+
     // mark: {m, i, f?, start?, end?}
     async showMark(fd, mark, force, anchor) {
         const { m, i } = mark;

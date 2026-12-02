@@ -458,15 +458,17 @@ pb.click.highlighted { color: var(--paper); border-color: var(--ink); background
 /* a button left pressed, as everything chosen or under the mouse: the brown accent */
 #scan-toggle.active, #pagetag-toggle.active, #apparatus-toggle.active, #translation-toggle.active, #commentary-toggle.active { background-color: var(--accent-bg); color: var(--accent-text); }
 pb.silent { cursor: default; }
-/* page divider where each Myanmar page starts: a full-width rule with the page number, in the colour of the
-   paragraph numbers; only while the scan panel is open */
+/* page divider where each Myanmar page starts: a full-width clickable rule with the page number,
+   in the scan link blue (--scan-link-color); only while the scan panel is open */
 .page-divider { display: none; }
 .tab-contents.with-scan .page-divider {
     display: flex; align-items: center; width: 100%; margin: 0.5em 0;
-    color: var(--special-color); font-weight: bold; font-size: 0.9em; text-indent: 0;
+    color: var(--scan-link-color); font-weight: bold; font-size: 0.9em; text-indent: 0;
+    cursor: pointer; user-select: none;
 }
+.tab-contents.with-scan .page-divider:hover { opacity: 0.7; }
 .tab-contents.with-scan .page-divider::before,
-.tab-contents.with-scan .page-divider::after { content: ''; flex: 1 1 0; border-top: 1px solid var(--special-color); }
+.tab-contents.with-scan .page-divider::after { content: ''; flex: 1 1 0; border-top: 1px solid var(--scan-link-color); }
 .tab-contents.with-scan .page-divider::before { margin-right: 0.8em; }
 .tab-contents.with-scan .page-divider::after { margin-left: 0.8em; }
 .tab-contents.with-scan pb.silent { cursor: pointer; }
