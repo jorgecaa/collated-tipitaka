@@ -49,8 +49,13 @@ const SIGLA = { Ce: 'Cᵉ', Ee: 'Eᵉ', Se: 'Sᵉ', Ms: 'Mᵉ' };
 // letters taken as the same (server/search/equiv.go), with their letter in the address
 const EQUIVALENCES = { bv: 'v', pb: 'b', gem: 'g', long: 'l', retro: 't' };
 
-const defaults = { mode: 'words', exact: true, phrase: true, order: true, distance: 10, sort: 'book',
-    wit: WITNESSES, equiv: [], pair: ['', ''] };
+// exact: false, the search by the start of the word, as the Digital Pali Reader: a word in the corpus
+// is found typed by its stem (karaṇīya finds karaṇīyaṃ, karaṇīyanti…); whole word on request
+// OPTIONS_VERSION is raised when one of these defaults changes: options saved before it take the
+// new default once, and keep the rest
+const OPTIONS_VERSION = 2;
+const defaults = { version: OPTIONS_VERSION, mode: 'words', exact: false, phrase: true, order: true,
+    distance: 10, sort: 'book', wit: WITNESSES, equiv: [], pair: ['', ''] };
 
 class SearchClient {
     init(appTree, appTabs) {
@@ -60,7 +65,9 @@ class SearchClient {
         this.sidebar = qs('#pitaka-tree-panel');
         this.input = qs('#search-query', this.root);
         this.buildResults();
-        this.options = Object.assign({}, defaults, appSettings.get('search-options') || {});
+        const saved = Object.assign({}, appSettings.get('search-options') || {});
+        if (saved.version !== OPTIONS_VERSION) delete saved.exact; // saved with an older default
+        this.options = Object.assign({}, defaults, saved);
         this.timer = 0;
         this.sent = '';      // the last request sent, to send it once
         this.answer = null;
