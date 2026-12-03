@@ -34,13 +34,14 @@ COMMIT defaults to the one below; give another to update the copy.
 writes the files again from the copy already in public/ped/ (for a change of their layout),
 without downloading it.
 """
-import gzip, html, json, os, re, sys, urllib.parse, urllib.request
+import argparse, gzip, html, ipaddress, json, os, pathlib, re, socket, urllib.parse, urllib.request
 from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "public", "ped")
 REPO = "bhaddacak/bhaddacak.github.io"
 COMMIT = "9cb8e927d0fe98c7d4fa80c3746505402fcac931"   # main on 2026-10-30
+HOSTS = {"api.github.com", "raw.githubusercontent.com"}   # the only hosts the copy is downloaded from
 
 # the texts the PED refers to: a definition ends where a reference to them begins
 TEXTS = ("Ja A S D Vin Pv-a Snp Dhp-a Miln M Vism Pj Vv-a Sv Dhp Pv It Pp Thag As Nidd Saddh Vv Dhs Mhv "
@@ -210,6 +211,14 @@ def clean(text):
 
 
 def get(url):
+    """The body at url: only from HOSTS, over http or https, and from a public address."""
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname or ""
+    if parts.scheme not in ("http", "https") or host not in HOSTS:
+        raise ValueError(f"not a host of the copy: {url}")
+    for info in socket.getaddrinfo(host, parts.port or 443):
+        if not ipaddress.ip_address(info[4][0]).is_global:   # loopback, private and reserved addresses are refused
+            raise ValueError(f"{host} is not at a public address: {info[4][0]}")
     with urllib.request.urlopen(url, timeout=60) as resp:
         return resp.read()
 
@@ -234,11 +243,9 @@ def write_copy(entries, commit):
     written = {"index.json", "source.json"}
     for n, chunk in enumerate(chunks):
         name = f"entries-{n}.json"
-        with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
-            f.write(compact(chunk))
+        pathlib.Path(OUT, name).write_text(compact(chunk), encoding="utf-8")
         written.add(name)
-    with open(os.path.join(OUT, "index.json"), "w", encoding="utf-8") as f:
-        f.write(compact([list(dict.fromkeys(e["t"] for e in chunk)) for chunk in chunks]))
+    pathlib.Path(OUT, "index.json").write_text(compact([list(dict.fromkeys(e["t"] for e in chunk)) for chunk in chunks]), encoding="utf-8")
     for name in os.listdir(OUT):   # the files of an earlier layout
         if name.endswith(".json") and name not in written:
             os.remove(os.path.join(OUT, name))
@@ -251,9 +258,7 @@ def write_copy(entries, commit):
         "source": f"https://github.com/{REPO}/tree/{commit}/assets/ptsped",
         "chunks": len(chunks),
     }
-    with open(os.path.join(OUT, "source.json"), "w", encoding="utf-8") as f:
-        json.dump(source, f, ensure_ascii=False, indent=1)
-        f.write("\n")
+    pathlib.Path(OUT, "source.json").write_text(json.dumps(source, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{len(entries)} entries in {len(chunks)} files → {os.path.normpath(OUT)}")
 
 
@@ -281,7 +286,12 @@ def relayout():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--relayout"]:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("commit", nargs="?", default=COMMIT, help="another commit updates the copy")
+    parser.add_argument("--relayout", action="store_true",
+                        help="write the files again from the copy already in public/ped/, without downloading it")
+    args = parser.parse_args()
+    if args.relayout:
         relayout()
     else:
-        main(sys.argv[1] if len(sys.argv) > 1 else COMMIT)
+        main(args.commit)

@@ -19,7 +19,7 @@ records "fixes_applied".
 
 Usage: python3 fix_pages.py [folder…]   (no folders = all with fixes); then run vri_index.py
 """
-import json, os, sys
+import json, os, pathlib, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAN = json.load(open(os.path.join(HERE, "manifest.json")))
@@ -59,9 +59,9 @@ def apply(folder):
     record["missing_numbers"] = [n for n in range(1, max(numbered) + 1) if n not in numbered]
     record["pages"] = dict(sorted(record["pages"].items()))
     record["fixes_applied"] = fixes
-    json.dump(record, open(pages_path, "w"), ensure_ascii=False, indent=1)
+    pathlib.Path(pages_path).write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
     if zones:
-        json.dump(dict(sorted(zones.items())), open(zones_path, "w"))
+        pathlib.Path(zones_path).write_text(json.dumps(dict(sorted(zones.items()))), encoding="utf-8")
     print(f"{folder}: fixes applied, missing: {record['missing_numbers']}")
 
 

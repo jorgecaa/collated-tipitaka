@@ -19,7 +19,7 @@ Usage:
   python3 update_texts.py VRI_DEVA_DIR [--write]
 Without --write it only reports what would change.
 """
-import collections, difflib, json, os, subprocess, sys, tempfile
+import collections, difflib, json, os, pathlib, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(HERE, "..", "..", "public")
@@ -120,8 +120,7 @@ def main():
             report.append((b, len(fids), n_old, len(new_lines), changed))
             if write:
                 for f, lines in parts.items():
-                    with open(os.path.join(TEXT, f"{f}.txt"), "w", encoding="utf-8", newline="\n") as out:
-                        out.write("\n".join(lines) + "\n")
+                    pathlib.Path(TEXT, f"{f}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
                     written += 1
     by_cat = collections.Counter(cat[f] for fs in groups.values() for f in fs)
     print(f"{len(groups)} VRI books → {sum(by_cat.values())} app files {dict(by_cat)}")

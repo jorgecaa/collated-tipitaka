@@ -34,7 +34,7 @@ The full fonts are kept in tools/fonts/source/. Run again after adding an icon o
   python3 tools/fonts/build.py
 Needs fontTools with brotli (pip install fonttools brotli).
 """
-import glob, json, os, re, shutil, sys
+import glob, json, os, pathlib, re, shutil, sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
@@ -145,8 +145,7 @@ def write_rules(begin, end_marker, rules, path=CSS_PATH):
     start, end = css.find(begin), css.find(end_marker)
     if start < 0 or end < 0:
         sys.exit(f"{path}: the markers {begin!r} and {end_marker!r} are missing")
-    with open(path, "w", encoding="utf8") as f:
-        f.write(css[:start] + "\n".join(rules) + css[end + len(end_marker):])
+    pathlib.Path(path).write_text(css[:start] + "\n".join(rules) + css[end + len(end_marker):], encoding="utf8")
 
 
 def own_fonts():

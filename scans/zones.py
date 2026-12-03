@@ -16,7 +16,7 @@ in fractions of the sheet (0–1) and the image size in pixels.
 
 Usage: python3 zones.py [folder…]
 """
-import glob, json, os, re, sys
+import glob, json, os, pathlib, re, sys
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
@@ -71,12 +71,14 @@ def folders():
 
 if __name__ == "__main__":
     for c in sys.argv[1:] or folders():
+        if os.path.basename(c) != c or c in (".", ".."):   # a folder of scans/, not a path out of it
+            raise SystemExit(f"{c}: not a folder of scans/")
         files = sorted(glob.glob(os.path.join(HERE, c, "[0-9][0-9][0-9][0-9].png")))
         with ProcessPoolExecutor(4) as ex:
             res = list(ex.map(_one, files, chunksize=8))
         zones = {re.search(r"(\d{4})\.png$", p).group(1): z for p, z in res if isinstance(z, list)}
         uncropped = [(os.path.basename(p), z) for p, z in res if not isinstance(z, list)]
-        json.dump(zones, open(os.path.join(HERE, c, "_zones.json"), "w"))
+        pathlib.Path(HERE, c, "_zones.json").write_text(json.dumps(zones), encoding="utf-8")
         widths = [z[2] - z[0] for z in zones.values()]
         heights = [z[3] - z[1] for z in zones.values()]
         print(f"{c}: {len(zones)} zones | printed width median {np.median(widths):.2f} (min {min(widths):.2f}, max {max(widths):.2f})"

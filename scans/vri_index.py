@@ -14,7 +14,7 @@ right Myanmar page number in the page dividers.
 
 Usage: python3 vri_index.py   (reads public/json/full-tree.json and public/text/)
 """
-import json, os, re
+import json, os, pathlib, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUB = os.path.join(HERE, "..", "public")
@@ -106,9 +106,9 @@ def main():
         rec = json.load(open(os.path.join(HERE, c, "_pages.json")))
         numbered = [int(k[:4]) for k in rec["pages"] if k[:4].isdigit()]
         idx["folders"][c] = {"missing": rec["missing_numbers"], "lastPage": max(numbered)}
-    json.dump(idx, open(os.path.join(HERE, "vri_index.json"), "w"), ensure_ascii=False)
+    pathlib.Path(HERE, "vri_index.json").write_text(json.dumps(idx, ensure_ascii=False), encoding="utf-8")
     # the errata alone, small, for the reader (page dividers next to the M marks)
-    json.dump(idx["errata"], open(os.path.join(HERE, "vri_errata.json"), "w"))
+    pathlib.Path(HERE, "vri_errata.json").write_text(json.dumps(idx["errata"]), encoding="utf-8")
     print(len(idx["files"]), "files; errata:", idx["errata"])
 
 

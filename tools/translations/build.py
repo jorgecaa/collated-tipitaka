@@ -25,7 +25,7 @@ reader's server as /translations/<lang>/<fileId>.json. OUT is server-data/transl
 Usage:
   python3 tools/translations/build.py EPITAKA_DIR LANG [LANG …] [--out OUT]
 """
-import argparse, collections, difflib, json, os, re, sqlite3, subprocess, sys
+import argparse, collections, difflib, json, os, pathlib, re, sqlite3, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(HERE, "..", "..")
@@ -150,8 +150,7 @@ def main():
                 if os.path.exists(path):
                     os.remove(path)
                 continue
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(got, f, ensure_ascii=False, separators=(",", ":"))
+            pathlib.Path(path).write_text(json.dumps(got, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             files_written += 1
             lines_written += len(got)
         size = sum(os.path.getsize(os.path.join(out_dir, f)) for f in os.listdir(out_dir))

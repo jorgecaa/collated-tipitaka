@@ -4,10 +4,10 @@ Run with dpd-db-es as the working directory and on PYTHONPATH, using its Python
 environment. Pass the destination dpd-card-es.db as the only argument.
 """
 
+import argparse
 import hashlib
 import os
 import sqlite3
-import sys
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -59,6 +59,8 @@ def current(path: Path, version: str, digest: str) -> bool:
 
 
 def main(path: Path) -> None:
+    if path.suffix != ".db" or not path.parent.is_dir():
+        raise ValueError(f"{path}: pass the path of the dpd-card-es.db to write, in a directory that exists")
     if not spanish.is_active() or not spanish.load():
         raise ValueError("Enable the dpd-db-es overlay and build dpd_es.db first")
     with spanish.SIDECAR_PATH.open("rb") as sidecar:
@@ -90,4 +92,6 @@ def main(path: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve())
+    parser = argparse.ArgumentParser(description="Build the Spanish grammar-card extraction, dpd-card-es.db.")
+    parser.add_argument("destination", type=Path, help="the dpd-card-es.db to write, in a directory that exists")
+    main(parser.parse_args().destination.resolve())

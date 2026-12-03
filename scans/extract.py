@@ -18,7 +18,7 @@ Usage:
   python3 extract.py plan [folder…]       (dry run of 'name')
   python3 extract.py name [folder…]
 """
-import collections, glob, json, os, re, shutil, subprocess, sys
+import collections, glob, json, os, pathlib, re, shutil, subprocess, sys
 from concurrent.futures import ProcessPoolExecutor
 
 import glyphs
@@ -115,7 +115,7 @@ def read(folder):
             "pdf": seg["pdf"], "pages": len(files), "first_pdf": min(readings), "last_pdf": max(readings),
             "read": sum(1 for n in readings.values() if n), "discarded_unconfirmed": discarded,
             "segments": segs, "readings": readings})
-    json.dump(report, open(os.path.join(base, "_reading.json"), "w"), ensure_ascii=False, indent=1)
+    pathlib.Path(base, "_reading.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     for k, a in enumerate(report["pdf_segments"]):
         segs = " | ".join(f"pdf {s['from']}–{s['to']} offset {s['offset']} ({s['support']})"
                           for s in a["segments"])
@@ -270,7 +270,7 @@ def name(folder):
             os.makedirs(disc, exist_ok=True)
             os.rename(f, os.path.join(disc, source))
             record["discarded"][source] = reason
-    json.dump(record, open(os.path.join(base, "_pages.json"), "w"), ensure_ascii=False, indent=1)
+    pathlib.Path(base, "_pages.json").write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
     raw = os.path.join(base, "_raw")
     if os.path.isdir(raw) and not os.listdir(raw):
         os.rmdir(raw)
