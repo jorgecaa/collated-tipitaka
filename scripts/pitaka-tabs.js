@@ -6,7 +6,6 @@ import { FileDisplay } from './file-display.js';
 import { Util, vManager } from './util.js';
 import { qs, qsa, create, append, empty, remove, insertBefore, insertAfter, on, isVisible, hide, show, toggle, offset } from './dom.js';
 import { scanPanel } from './scan-panel.js';
-import { dpdPanel } from './dpd-panel.js';
 import { keepReading } from './reading-anchor.js';
 import { escapeLayer, LAYER } from './layers.js';
 import { fitPanels } from './reading-width.js';
@@ -231,7 +230,6 @@ export class PitakaTabs {
         hide(this.subcommentaryButton);
         this.renderRelatedTitle(this.relatedTitle, related, title);
         keepReading(() => {
-            if (!current) dpdPanel.foldForParallelReading(this.contents.clientHeight);
             if (leftCommentary) {
                 // Remember the mūla even if the panes are resized while it is hidden.
                 const { line, offset } = main.readingPosition();
@@ -317,7 +315,6 @@ export class PitakaTabs {
             this.revealMainText();
             hide(this.relatedPanel);
             this.contents.classList.remove('with-related');
-            dpdPanel.restoreAfterParallelReading();
             fitPanels();
         });
         const active = this.files.get(this.activeTabId);

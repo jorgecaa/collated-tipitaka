@@ -12,7 +12,10 @@ import { titleStorage, TSE } from './search-common.js';
 import { Util } from './util.js';
 import { corpusFileSequences } from './corpus-order.js';
 
-const BREAKPOINT = '(max-width: 64em), (pointer: coarse) and (max-width: 85.375em)';
+// The docked panels (the dictionary) need a window wide enough for them, so below 64em the
+// single-window reader replaces the desktop layout. A coarse pointer does not make a phone by
+// itself: a touch laptop or a tablet wider than 64em keeps the desktop layout and its panels.
+const BREAKPOINT = '(max-width: 64em)';
 const PRESS_MS = 400;
 const HISTORY_KEY = 'mobileReadingHistory';
 const MAX_HISTORY = 100;
@@ -91,6 +94,11 @@ export class MobileReader {
         if (this.media.addEventListener) this.media.addEventListener('change', this.onResize);
         else this.media.addListener(this.onResize);
         this.setActive(this.media.matches);
+        // Ctrl+Shift+P, where the panel cannot be docked: its screen in the mobile reader
+        document.addEventListener('dpd-show', () => {
+            if (!this.active || this.current().type === 'dictionary') return;
+            this.openDictionary();
+        });
         document.addEventListener('ui-language-change', () => {
             PT_REFRESH(this.root);
             this.updateHeader();

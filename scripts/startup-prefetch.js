@@ -11,7 +11,7 @@
     var startup = window.tipitakaStartup = { texts: {} };
     // Apply the mobile layout before the first paint. The small static home in index.html remains
     // visible until the interactive reader takes over, with no flash of the desktop interface.
-    var mobile = window.matchMedia && window.matchMedia('(max-width: 64em), (pointer: coarse) and (max-width: 85.375em)').matches;
+    var mobile = window.matchMedia && window.matchMedia('(max-width: 64em)').matches;
     if (mobile) document.documentElement.classList.add('mobile-starting');
     if (!window.fetch || !window.Promise) return;
     var withApparatus = {};

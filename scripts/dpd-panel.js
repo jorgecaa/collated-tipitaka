@@ -31,7 +31,7 @@ import { dopPage } from './dop.js';
 import { cpdPage } from './cpd.js';
 import { renderAnswer, suggestionsHtml } from './dpd-entry.js';
 import { localizeDpdTables } from './dpd-tables.js';
-import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle, isVisible, position } from './dom.js';
+import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle, position } from './dom.js';
 import { setDictionaryHtml } from './dictionary-html.js';
 
 const HISTORY_SIZE = 50;
@@ -251,6 +251,14 @@ class DpdPanel {
         qs('.dpd-hide-button', this.root).addEventListener('click', () => this.setVisible(false));
         qs('.dpd-power-button', this.root).addEventListener('click', () => this.enabled ? this.confirmDisable() : this.setEnabled(true));
         this.rail.addEventListener('click', () => this.setVisible(true));
+        // Ctrl+Shift+P (P or p) brings the dictionary up even when it was hidden: the panel beside
+        // the text, or its screen where the panel cannot be docked (the mobile reader listens for it)
+        document.addEventListener('keydown', e => {
+            if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return;
+            if (String(e.key).toLowerCase() != 'p' && e.code != 'KeyP') return;
+            e.preventDefault();
+            this.show();
+        });
         qs('.dpd-search-go', this.root).addEventListener('click', () => this.searchTyped());
         this.input.addEventListener('input', () => { this.input.value = velthuis(this.input.value); });
         this.input.addEventListener('keydown', e => { e.stopPropagation(); if (e.key == 'Enter') this.searchTyped(); });
@@ -262,7 +270,7 @@ class DpdPanel {
         // in the window's own orientation change too (some phones send no resize for it at once)
         window.addEventListener('orientationchange', () => setTimeout(() => this.applyWidth(), 300));
 
-        watchSelections(this.root, text => this.enabled && isVisible(this.root) && this.search(text));
+        watchSelections(this.root, text => this.enabled && this.canShow() && this.search(text));
 
         this.applyTheme();
         this.applyOptions();
@@ -298,10 +306,7 @@ class DpdPanel {
     }
 
     setVisible(v, remember = true) {        this.visible = v;
-        if (remember) {
-            this.foldedForParallelReading = false;
-            appSettings.set('dpdPanel', v);
-        }
+        if (remember) appSettings.set('dpdPanel', v);
         document.body.classList.toggle('dpd-open', v);
         document.body.classList.toggle('dpd-hidden', !v);
         if (!v) {
@@ -315,17 +320,17 @@ class DpdPanel {
         if (!this.history.length && !this.content.children.length) this.showInfo(); // a first look
     }
 
-    // Leave room for both text panes on phones without changing the stored preference.
-    foldForParallelReading(readingHeight) {
-        if (!this.visible || !this.atBottom() || readingHeight >= 20 * rem()) return;
-        this.foldedForParallelReading = true;
-        this.setVisible(false, false);
+    // The panel is docked beside the text in the desktop layout only: the mobile reader shows the
+    // dictionary as a screen of its own (mobile-reader.js) and hides the docked one.
+    canShow() {
+        return !document.body.classList.contains('mobile-ui');
     }
 
-    restoreAfterParallelReading() {
-        if (!this.foldedForParallelReading) return;
-        this.foldedForParallelReading = false;
-        this.setVisible(true, false);
+    // Ctrl+Shift+P: bring the dictionary up, docked beside the text or, where the layout cannot
+    // dock it (the mobile reader), as a screen of its own
+    show() {
+        if (this.canShow()) return this.setVisible(true);
+        document.dispatchEvent(new CustomEvent('dpd-show'));
     }
 
     // the red button at the top of the panel disables it: words double-clicked or selected on the
@@ -637,6 +642,7 @@ class DpdPanel {
     search(text) {
         const word = cleanWord(toRoman(cleanWord(text)));
         if (!word) return;
+        if (!this.visible && this.canShow()) this.setVisible(true); // a lookup opens it again
         this.input.value = word;
         this.history = this.history.slice(0, this.historyIndex + 1);
         this.history.push({ query: word });   // its DPD answer, PED and MW entries and DoP page are kept there once they come
