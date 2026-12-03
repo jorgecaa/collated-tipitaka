@@ -37,8 +37,8 @@ aṭṭhakathā, ṭīkā, anuṭīkā और añña पाठ, टिप्प�
 
 ### पूर्वापेक्षाएँ
 
-- Node.js 22 और npm।
-- Go 1.25 या नया (`server/go.mod` में दिया संस्करण), CGO सक्षम और एक C कंपाइलर के साथ,
+- Node.js 22.12 और npm।
+- Go 1.26 या नया (`server/go.mod` में दिया संस्करण), CGO सक्षम और एक C कंपाइलर के साथ,
   `mattn/go-sqlite3` के लिए।
 - Git LFS, केवल छठी संगीति के स्कैन के लिए।
 - Python 3, केवल वैकल्पिक डेटा के लिए।
@@ -85,7 +85,8 @@ git lfs pull --include="scans/**"
 
 ```bash
 cd server
-go run main.go -root-path=../
+go build -o tipitaka_server .
+./tipitaka_server -root-path=../
 ```
 
 `-root-path=../` सर्वर को बताता है कि `dist` और `server-data` को बाइनरी की निर्देशिका के

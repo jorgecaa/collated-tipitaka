@@ -37,7 +37,7 @@ Frontend (repo root):
 - `node --test tests/*.test.mjs` - the unit tests (the tools and the pure modules; the files must be named, the directory alone is not run).
 
 Go server (`server/`, Go 1.22+, CGO required for `mattn/go-sqlite3`):
-- `go run main.go -root-path=../` - run locally; `-root-path` is resolved relative to the **binary's** directory and must contain `dist/` and `server-data/`.
+- `go build -o tipitaka_server . && ./tipitaka_server -root-path=../` - run locally (not `go run`, whose binary is in a temporary directory); `-root-path` is resolved relative to the **binary's** directory and must contain `dist/` and `server-data/`.
 - `go build -o tipitaka_server` - single build.
 
 ## Architecture

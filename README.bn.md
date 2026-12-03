@@ -37,8 +37,8 @@ aṭṭhakathā, ṭīkā, anuṭīkā ও añña পাঠ, সঙ্গে ট
 
 ### পূর্বশর্ত
 
-- Node.js 22 ও npm।
-- Go 1.25 বা নতুন (`server/go.mod`-এ উল্লিখিত সংস্করণ), CGO চালু ও একটি C
+- Node.js 22.12 ও npm।
+- Go 1.26 বা নতুন (`server/go.mod`-এ উল্লিখিত সংস্করণ), CGO চালু ও একটি C
   কম্পাইলারসহ, `mattn/go-sqlite3`-এর জন্য।
 - Git LFS, কেবল ষষ্ঠ সঙ্গীতির স্ক্যানের জন্য।
 - Python 3, কেবল ঐচ্ছিক ডেটার জন্য।
@@ -85,7 +85,8 @@ git lfs pull --include="scans/**"
 
 ```bash
 cd server
-go run main.go -root-path=../
+go build -o tipitaka_server .
+./tipitaka_server -root-path=../
 ```
 
 `-root-path=../` সার্ভারকে বলে `dist` ও `server-data` খুঁজতে বাইনারির ডিরেক্টরির

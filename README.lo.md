@@ -39,8 +39,8 @@ catalog ຂອງສ່ວນຕິດຕໍ່, ຟອນ, NCPED ແລະ PED 
 
 ### ສິ່ງທີ່ຕ້ອງມີກ່ອນ
 
-- Node.js 22 ແລະ npm.
-- Go 1.25 ຫຼື ໃໝ່ກວ່າ (ລຸ້ນໃນ `server/go.mod`) ພ້ອມເປີດ CGO ແລະ ມີ C
+- Node.js 22.12 ແລະ npm.
+- Go 1.26 ຫຼື ໃໝ່ກວ່າ (ລຸ້ນໃນ `server/go.mod`) ພ້ອມເປີດ CGO ແລະ ມີ C
   compiler ສຳລັບ `mattn/go-sqlite3`.
 - Git LFS ສະເພາະສຳລັບພາບສະແກນສັງຄາຍະນາຄັ້ງທີ 6.
 - Python 3 ສະເພາະສຳລັບຂໍ້ມູນທາງເລືອກ.
@@ -87,7 +87,8 @@ git lfs pull --include="scans/**"
 
 ```bash
 cd server
-go run main.go -root-path=../
+go build -o tipitaka_server .
+./tipitaka_server -root-path=../
 ```
 
 `-root-path=../` ບອກເຊີບເວີໃຫ້ຊອກຫາ `dist` ແລະ `server-data` ທຽບກັບ

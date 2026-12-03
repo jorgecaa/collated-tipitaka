@@ -38,8 +38,8 @@ Mahāsaṅgīti ภาพสแกน Sixth Council ของพม่า อั
 
 ### สิ่งที่ต้องมีก่อน
 
-- Node.js 22 และ npm
-- Go 1.25 หรือใหม่กว่า (เวอร์ชันใน `server/go.mod`) โดยเปิดใช้ CGO และมีตัวคอมไพล์ C
+- Node.js 22.12 และ npm
+- Go 1.26 หรือใหม่กว่า (เวอร์ชันใน `server/go.mod`) โดยเปิดใช้ CGO และมีตัวคอมไพล์ C
   สำหรับ `mattn/go-sqlite3`
 - Git LFS เฉพาะสำหรับภาพสแกน Sixth Council
 - Python 3 เฉพาะสำหรับข้อมูลเสริม
@@ -86,7 +86,8 @@ git lfs pull --include="scans/**"
 
 ```bash
 cd server
-go run main.go -root-path=../
+go build -o tipitaka_server .
+./tipitaka_server -root-path=../
 ```
 
 `-root-path=../` บอกเซิร์ฟเวอร์ให้มองหา `dist` และ `server-data` โดยเทียบกับไดเรกทอรี

@@ -44,8 +44,8 @@ escaneos de las ediciones nacionales) vienen de fuera y son opcionales (véase
 
 ### Requisitos previos
 
-- Node.js 22 y npm.
-- Go 1.25 o posterior (la versión de `server/go.mod`), con CGO habilitado y un
+- Node.js 22.12 o posterior, con npm.
+- Go 1.26 o posterior (la versión de `server/go.mod`), con CGO habilitado y un
   compilador de C, para `mattn/go-sqlite3`.
 - Git LFS, solo para los escaneos del Sexto Concilio.
 - Python 3, solo para los datos opcionales.
@@ -94,7 +94,8 @@ git lfs pull --include="scans/**"
 
 ```bash
 cd server
-go run main.go -root-path=../
+go build -o tipitaka_server .
+./tipitaka_server -root-path=../
 ```
 
 `-root-path=../` indica al servidor que busque `dist` y `server-data` en relación

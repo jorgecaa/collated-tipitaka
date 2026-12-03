@@ -39,8 +39,8 @@
 
 ### តម្រូវការជាមុន
 
-- Node.js 22 និង npm។
-- Go 1.25 ឬថ្មីជាងនេះ (កំណែក្នុង `server/go.mod`) ដោយបើក CGO និងមានកម្មវិធីបកប្រែ C
+- Node.js 22.12 និង npm។
+- Go 1.26 ឬថ្មីជាងនេះ (កំណែក្នុង `server/go.mod`) ដោយបើក CGO និងមានកម្មវិធីបកប្រែ C
   សម្រាប់ `mattn/go-sqlite3`។
 - Git LFS សម្រាប់តែរូបស្កេននៃសង្គាយនាលើកទីប្រាំមួយប៉ុណ្ណោះ។
 - Python 3 សម្រាប់តែទិន្នន័យស្រេចចិត្តប៉ុណ្ណោះ។
@@ -87,7 +87,8 @@ git lfs pull --include="scans/**"
 
 ```bash
 cd server
-go run main.go -root-path=../
+go build -o tipitaka_server .
+./tipitaka_server -root-path=../
 ```
 
 `-root-path=../` ប្រាប់ម៉ាស៊ីនមេឱ្យរក `dist` និង `server-data` ធៀបនឹងថតរបស់

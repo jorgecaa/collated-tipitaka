@@ -37,8 +37,8 @@ anuṭīkā සහ añña පාඨ, සටහන්, පිටු ලකුණ�
 
 ### පූර්ව අවශ්‍යතා
 
-- Node.js 22 සහ npm.
-- Go 1.25 හෝ ඊට වැඩි (`server/go.mod` හි අනුවාදය), CGO සක්‍රීයව සහ `mattn/go-sqlite3` සඳහා C
+- Node.js 22.12 සහ npm.
+- Go 1.26 හෝ ඊට වැඩි (`server/go.mod` හි අනුවාදය), CGO සක්‍රීයව සහ `mattn/go-sqlite3` සඳහා C
   compiler එකක් සමඟ.
 - Git LFS, ඡට්ඨ සංගායනා ඡායා පිටපත් සඳහා පමණි.
 - Python 3, විකල්ප දත්ත සඳහා පමණි.
@@ -85,7 +85,8 @@ git lfs pull --include="scans/**"
 
 ```bash
 cd server
-go run main.go -root-path=../
+go build -o tipitaka_server .
+./tipitaka_server -root-path=../
 ```
 
 `-root-path=../` මඟින් සේවාදායකයට `dist` සහ `server-data` සොයන්නේ binary එකේ නාමාවලියට සාපේක්ෂව

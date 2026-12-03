@@ -39,8 +39,8 @@ repository ထဲတွင် ပါဝင်သည်။ စာသားအပ�
 
 ### လိုအပ်ချက်များ
 
-- Node.js 22 နှင့် npm။
-- Go 1.25 သို့မဟုတ် ပိုမြင့်သည် (`server/go.mod` ရှိ ဗားရှင်း)၊ CGO ဖွင့်ထားပြီး C
+- Node.js 22.12 နှင့် npm။
+- Go 1.26 သို့မဟုတ် ပိုမြင့်သည် (`server/go.mod` ရှိ ဗားရှင်း)၊ CGO ဖွင့်ထားပြီး C
   compiler ပါရမည်၊ `mattn/go-sqlite3` အတွက်။
 - Git LFS၊ ဆဋ္ဌသင်္ဂါယနာ စကင်န်ဖတ်ပုံများအတွက်သာ။
 - Python 3၊ ရွေးချယ်နိုင်သော ဒေတာအတွက်သာ။
@@ -87,7 +87,8 @@ git lfs pull --include="scans/**"
 
 ```bash
 cd server
-go run main.go -root-path=../
+go build -o tipitaka_server .
+./tipitaka_server -root-path=../
 ```
 
 `-root-path=../` သည် `dist` နှင့် `server-data` ကို binary ရှိရာ directory နှင့် နှိုင်းယှဉ်၍

@@ -40,8 +40,8 @@ are optional (see [Optional data](#optional-data)).
 
 ### Prerequisites
 
-- Node.js 22 and npm.
-- Go 1.25 or newer (the version in `server/go.mod`), with CGO enabled and a C
+- Node.js 22.12 or newer, with npm.
+- Go 1.26 or newer (the version in `server/go.mod`), with CGO enabled and a C
   compiler, for `mattn/go-sqlite3`.
 - Git LFS, only for the Sixth Council scans.
 - Python 3, only for the optional data.
@@ -88,7 +88,8 @@ git lfs pull --include="scans/**"
 
 ```bash
 cd server
-go run main.go -root-path=../
+go build -o tipitaka_server .
+./tipitaka_server -root-path=../
 ```
 
 `-root-path=../` tells the server to look for `dist` and `server-data` relative
