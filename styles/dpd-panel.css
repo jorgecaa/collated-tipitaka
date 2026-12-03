@@ -29,19 +29,20 @@
 @media screen and (max-width: 100em) { :root { --dpd-width: 298px; } }
 @media screen and (max-width: 1019px) { :root { --dpd-width: 260px; } }
 body.dpd-open { padding-right: var(--dpd-width); box-sizing: border-box; }
-/* hidden: a strip on the right edge, with the dictionary icon, shows the panel again */
+/* hidden: a white strip on the right edge, with a blue « in the middle, shows the panel again */
 :root { --dpd-rail-width: 28px; }
-/* the dictionary tabs not shown and the buttons that hide and show the panel take the brown with
+/* the dictionary tabs not shown and the button that hides the panel take the brown with
    white text of the reader (common-styles.css), in every theme */
 :root { --dpd-fold-bg: var(--accent-bg); --dpd-fold-text: var(--accent-text); }
 body.dpd-hidden { padding-right: var(--dpd-rail-width); box-sizing: border-box; }
 #dpd-rail {
     display: none;
     position: fixed; top: 0; right: 0; bottom: 0; width: var(--dpd-rail-width); z-index: 900;
-    box-sizing: border-box; padding: 10px 0 0; border: 0; align-items: flex-start; justify-content: center; cursor: pointer;
-    border-left: 1px solid var(--border-color); background-color: var(--dpd-fold-bg); color: var(--dpd-fold-text);
+    box-sizing: border-box; padding: 0; border: 0; align-items: center; justify-content: center; cursor: pointer;
+    border-left: 1px solid var(--border-color); background-color: var(--paper); color: var(--scan-link-color, #0b57d0);
+    font-size: 36px; font-weight: bold; line-height: 1;
 }
-#dpd-rail:hover { background-color: var(--accent-bg); color: var(--accent-text); }
+#dpd-rail:hover { background-color: var(--scan-link-color, #0b57d0); color: var(--paper); }
 body.dpd-hidden #dpd-rail { display: flex; }
 
 #dpd-panel {
@@ -689,11 +690,12 @@ body.dpd-bottom #dpd-panel {
 }
 body.dpd-bottom.dpd-hidden #app { height: calc(100vh - var(--dpd-rail-width)); height: calc(100dvh - var(--dpd-rail-width)); }
 body.dpd-bottom #dpd-rail {
-    top: auto; left: 0; right: 0; width: auto; height: var(--dpd-rail-width); padding-top: 4px;
+    top: auto; left: 0; right: 0; width: auto; height: var(--dpd-rail-width);
     border-left: 0; border-top: 1px solid var(--border-color);
 }
-/* the arrow of the hide button points down */
-body.dpd-bottom #dpd-panel .dpd-hide-button > i { transform: rotate(90deg); }
+/* the arrows point down to hide and up to show */
+body.dpd-bottom #dpd-panel .dpd-hide-button > i,
+body.dpd-bottom #dpd-rail > span { transform: rotate(90deg); }
 /* the top edge is the handle: wide enough for a finger, with a grip in its middle */
 body.dpd-bottom #dpd-panel .dpd-resize {
     top: -12px; bottom: auto; left: 0; right: 0; width: auto; height: 24px; cursor: row-resize;

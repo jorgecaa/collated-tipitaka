@@ -215,7 +215,7 @@ class DpdPanel {
         </div>`);
         document.body.appendChild(this.root);
         // hidden, the panel leaves a strip on the right edge of the window that shows it again
-        this.rail = fromHtml(`<button type="button" id="dpd-rail"><i class="icon icon-book" aria-hidden="true"></i></button>`);
+        this.rail = fromHtml(`<button type="button" id="dpd-rail"><span aria-hidden="true">«</span></button>`);
         document.body.appendChild(this.rail);
         this.content = qs('.dpd-content', this.root);
         this.license = qs('.dpd-license', this.root);
