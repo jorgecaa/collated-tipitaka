@@ -26,7 +26,7 @@ Usage:
   python3 tools/mw/build.py PATH/TO/mw-gd.zip [OUT]
 OUT defaults to server-data/db/mw.db.
 """
-import datetime, gzip, io, os, re, sqlite3, struct, sys, zipfile, zlib
+import argparse, datetime, gzip, io, os, re, sqlite3, struct, sys, zipfile, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(HERE, "..", "..", "server-data", "db", "mw.db")
@@ -71,6 +71,11 @@ def clean(html):
 
 
 def build(zip_path, out):
+    """zip_path: mw-gd.zip, a file that exists; out: mw.db, in a directory that exists."""
+    if not os.path.isfile(zip_path):
+        sys.exit(f"{zip_path}: not a file")
+    if not os.path.isdir(os.path.dirname(out)):
+        sys.exit(f"{out}: no such directory")
     entries, synonyms = read(zip_path)
     tmp = out + ".tmp"
     if os.path.exists(tmp):
@@ -104,6 +109,8 @@ def build(zip_path, out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3):
-        sys.exit(__doc__)
-    build(sys.argv[1], os.path.abspath(sys.argv[2] if len(sys.argv) == 3 else DEFAULT_OUT))
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("zip", help="mw-gd.zip, the StarDict export of the dictionary")
+    parser.add_argument("out", nargs="?", default=DEFAULT_OUT, help="where mw.db is written (default: server-data/db/mw.db)")
+    args = parser.parse_args()
+    build(args.zip, os.path.abspath(args.out))

@@ -30,7 +30,7 @@ Usage:
   python3 tools/edition-scans/build.py FOUREDITIONS_DIR [OUT] [--se-scans SE_SCANS] [--ke-scans KE_SCANS]
 Omit a scan source to leave its files alone. Thai extraction requires PyMuPDF.
 """
-import argparse, glob, json, os, re, shutil, subprocess, tempfile
+import argparse, glob, json, os, pathlib, re, shutil, subprocess, tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from multiprocessing import get_context
 
@@ -199,8 +199,7 @@ def build(foureditions, out, se_scans=None, ke_scans=None):
     bjt_files = {key.split(":")[1] for key in keys["Ce"]}
     without_rule = sorted(bjt_files - set(books))
     os.makedirs(out, exist_ok=True)
-    with open(os.path.join(out, "bjt.json"), "w", encoding="utf-8") as f:
-        json.dump({"url": manifest["url_bjt"], "books": books}, f, ensure_ascii=False)
+    pathlib.Path(out, "bjt.json").write_text(json.dumps({"url": manifest["url_bjt"], "books": books}, ensure_ascii=False), encoding="utf-8")
     print(f"Ee: {len(keys['Ee'])} cited pages, {copied} copied or present, {missing} without a scan, {withheld} withheld")
     print(f"Ce: {len(keys['Ce'])} cited pages in {len(bjt_files)} files, rules for {len(books)} files"
           + (f", no rule for {', '.join(without_rule)}" if without_rule else ""))

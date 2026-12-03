@@ -18,7 +18,8 @@ each entry are kept compressed (zlib), the rest as DPD has it.
 
 Each file is written next to its place as <name>.tmp and checked before it replaces the one
 there: the columns read are named one by one, so a DPD release that renames one stops the build
-(nothing replaced); the rows of each table may differ by at most 5 % from the file it replaces;
+(nothing replaced), and so does a list of fields changed without the statement that names it
+(check_fields); the rows of each table may differ by at most 5 % from the file it replaces;
 and a few common words must have their entries. Exit status 1 when a check fails.
 
 The DPD data is licensed CC BY-NC-SA 4.0, unlike this repository (CC BY-SA): the extractions are
@@ -29,7 +30,7 @@ Usage:
   python3 tools/dpd/build.py PATH/TO/dpd.db [OUT_DIR]
 OUT_DIR defaults to server-data/db. --no-install writes and checks the .tmp files and leaves them.
 """
-import datetime, json, os, sqlite3, sys, zlib
+import datetime, json, os, re, sqlite3, sys, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(HERE, "..", "..", "server-data", "db")
@@ -76,11 +77,6 @@ PANEL_ROOT_FIELDS = ["root", "root_in_comps", "root_has_verb", "root_group", "ro
                      "dhatumala_root", "dhatumala_pali", "dhatumala_english",
                      "panini_root", "panini_sanskrit", "panini_english", "note", "root_info", "root_matrix"]
 
-# the families: kind → (table, its key column)
-FAMILIES = {"root": ("family_root", "root_family_key"), "word": ("family_word", "word_family"),
-            "compound": ("family_compound", "compound_family"), "idiom": ("family_idiom", "idiom"),
-            "set": ("family_set", '"set"')}
-
 
 def pack(text):
     """text compressed, None for none"""
@@ -93,22 +89,44 @@ def fresh(path):
     return sqlite3.connect(path)
 
 
+def check_fields(sql, fields):
+    """sql must name every field of the list, in the order of the list: a list changed without
+    its statement stops the build, before anything is written."""
+    if [w for w in re.findall(r"\w+", sql) if w in fields] != fields:
+        sys.exit(f"the statement does not name the fields of the list, in their order: {sql}")
+
+
+def positions(cursor, names):
+    """{name: where it is among the columns of the cursor}. A column the release does not have
+    stops the build."""
+    columns = [d[0] for d in cursor.description]
+    missing = [n for n in names if n not in columns]
+    if missing:
+        raise sqlite3.OperationalError(f"no such column: {', '.join(missing)}")
+    return {n: columns.index(n) for n in names}
+
+
 def write_info(dst, version):
-    dst.execute("CREATE TABLE info (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    dst.executescript("CREATE TABLE info (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     dst.executemany("INSERT INTO info VALUES (?, ?)", [
         ("dpd_release_version", version), ("source", SOURCE), ("license", LICENSE),
         ("built", datetime.date.today().isoformat())])
 
 
 def build_card(src, path, version):
+    create_headwords = "CREATE TABLE headwords (id INTEGER PRIMARY KEY, lemma_1 TEXT NOT NULL, pos TEXT NOT NULL, grammar TEXT NOT NULL, derived_from TEXT NOT NULL, neg TEXT NOT NULL, verb TEXT NOT NULL, trans TEXT NOT NULL, plus_case TEXT NOT NULL, meaning_1 TEXT NOT NULL, meaning_lit TEXT NOT NULL, meaning_2 TEXT NOT NULL, root_key TEXT NOT NULL, root_sign TEXT NOT NULL, root_base TEXT NOT NULL, construction TEXT NOT NULL, derivative TEXT NOT NULL, suffix TEXT NOT NULL, compound_type TEXT NOT NULL, compound_construction TEXT NOT NULL, antonym TEXT NOT NULL, synonym TEXT NOT NULL, variant TEXT NOT NULL, commentary TEXT NOT NULL, notes TEXT NOT NULL, sanskrit TEXT NOT NULL)"
+    create_roots = "CREATE TABLE roots (root TEXT PRIMARY KEY, root_group TEXT NOT NULL, root_meaning TEXT NOT NULL, sanskrit_root TEXT NOT NULL, sanskrit_root_class TEXT NOT NULL, sanskrit_root_meaning TEXT NOT NULL) WITHOUT ROWID"
+    check_fields(create_headwords, CARD_FIELDS)
+    check_fields(create_roots, CARD_ROOT_FIELDS)
     dst = fresh(path)
-    dst.execute("CREATE TABLE forms (form TEXT PRIMARY KEY, headwords TEXT NOT NULL, grammar TEXT NOT NULL) WITHOUT ROWID")
+    # the tables are created with executescript, one statement each
+    dst.executescript("CREATE TABLE forms (form TEXT PRIMARY KEY, headwords TEXT NOT NULL, grammar TEXT NOT NULL) WITHOUT ROWID")
     dst.executemany("INSERT INTO forms VALUES (?, ?, ?)", src.execute(
         "SELECT lookup_key, headwords, grammar FROM lookup WHERE headwords != ''"))
-    dst.execute(f"CREATE TABLE headwords (id INTEGER PRIMARY KEY, {', '.join(f + ' TEXT NOT NULL' for f in CARD_FIELDS)})")
+    dst.executescript(create_headwords)
     dst.executemany(f"INSERT INTO headwords VALUES ({', '.join('?' * (len(CARD_FIELDS) + 1))})", src.execute(
         f"SELECT id, {', '.join(f'coalesce({f}, {chr(39) * 2})' for f in CARD_FIELDS)} FROM dpd_headwords"))
-    dst.execute(f"CREATE TABLE roots (root TEXT PRIMARY KEY, {', '.join(f + ' TEXT NOT NULL' for f in CARD_ROOT_FIELDS)}) WITHOUT ROWID")
+    dst.executescript(create_roots)
     dst.executemany(f"INSERT INTO roots VALUES ({', '.join('?' * (len(CARD_ROOT_FIELDS) + 1))})", src.execute(
         f"SELECT root, {', '.join(f'coalesce({f}, {chr(39) * 2})' for f in CARD_ROOT_FIELDS)} FROM dpd_roots"))
     write_info(dst, version)
@@ -118,31 +136,41 @@ def build_card(src, path, version):
 
 
 def build_panel(src, path, version):
+    create_lookup = "CREATE TABLE lookup (key TEXT PRIMARY KEY, headwords TEXT, roots TEXT, deconstructor TEXT, variant TEXT, see TEXT, spelling TEXT, grammar TEXT, help TEXT, abbrev TEXT, abbrev_other TEXT, epd TEXT, rpd TEXT, other TEXT) WITHOUT ROWID"
+    check_fields(create_lookup, PANEL_LOOKUP)
     dst = fresh(path)
-    dst.execute(f"CREATE TABLE lookup (key TEXT PRIMARY KEY, {', '.join(c + ' TEXT' for c in PANEL_LOOKUP)}) WITHOUT ROWID")
+    dst.executescript(create_lookup)
     dst.executemany(f"INSERT INTO lookup VALUES ({', '.join('?' * (len(PANEL_LOOKUP) + 1))})",
         ([r[0]] + [v or None for v in r[1:]] for r in src.execute(
             f"SELECT lookup_key, {', '.join(PANEL_LOOKUP)} FROM lookup")))
     # lower case, for a word typed with capitals: only the keys that have any
-    dst.execute("CREATE TABLE lower (lower TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY (lower, key)) WITHOUT ROWID")
+    dst.executescript("CREATE TABLE lower (lower TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY (lower, key)) WITHOUT ROWID")
     dst.executemany("INSERT OR IGNORE INTO lower VALUES (?, ?)",
         ((k.lower(), k) for (k,) in src.execute("SELECT lookup_key FROM lookup") if k != k.lower()))
-    dst.execute("CREATE TABLE headwords (id INTEGER PRIMARY KEY, fields BLOB NOT NULL, inflections BLOB, frequency BLOB)")
+    dst.executescript("CREATE TABLE headwords (id INTEGER PRIMARY KEY, fields BLOB NOT NULL, inflections BLOB, frequency BLOB)")
+    # the entries and the roots are read by the name of their columns, whatever their order in DPD
+    rows = src.execute("SELECT * FROM dpd_headwords")
+    at = positions(rows, ["id"] + PANEL_FIELDS + ["inflections_html", "freq_html"])
     dst.executemany("INSERT INTO headwords VALUES (?, ?, ?, ?)",
-        ((r[0], pack(json.dumps({f: v for f, v in zip(PANEL_FIELDS, r[1:-2]) if v not in (None, '')}, ensure_ascii=False)),
-          pack(r[-2]), pack(r[-1]))
-         for r in src.execute(f"SELECT id, {', '.join(PANEL_FIELDS)}, inflections_html, freq_html FROM dpd_headwords")))
-    dst.execute("CREATE TABLE families (kind TEXT NOT NULL, key TEXT NOT NULL, root TEXT, html BLOB, "
-                "PRIMARY KEY (kind, key)) WITHOUT ROWID")
-    for kind, (table, key) in FAMILIES.items():
-        root = "root_key" if kind == "root" else "NULL"
-        dst.executemany("INSERT INTO families VALUES (?, ?, ?, ?)",
-            ((kind, r[0], r[1], pack(r[2])) for r in src.execute(f"SELECT {key}, {root}, html FROM {table}")))
-    dst.execute("CREATE INDEX families_of_root ON families (root) WHERE root IS NOT NULL")
-    dst.execute("CREATE TABLE roots (root TEXT PRIMARY KEY, fields BLOB NOT NULL) WITHOUT ROWID")
+        ((r[at["id"]], pack(json.dumps({f: r[at[f]] for f in PANEL_FIELDS if r[at[f]] not in (None, '')}, ensure_ascii=False)),
+          pack(r[at["inflections_html"]]), pack(r[at["freq_html"]]))
+         for r in rows))
+    dst.executescript("CREATE TABLE families (kind TEXT NOT NULL, key TEXT NOT NULL, root TEXT, html BLOB, PRIMARY KEY (kind, key)) WITHOUT ROWID")
+    # what DPD says of the members of a root, word, compound, idiom or set family: (key, root, HTML), each read from its table
+    def family(kind, rows):
+        dst.executemany("INSERT INTO families VALUES (?, ?, ?, ?)", ((kind, r[0], r[1], pack(r[2])) for r in rows))
+    family("root", src.execute("SELECT root_family_key, root_key, html FROM family_root"))
+    family("word", src.execute("SELECT word_family, NULL, html FROM family_word"))
+    family("compound", src.execute("SELECT compound_family, NULL, html FROM family_compound"))
+    family("idiom", src.execute("SELECT idiom, NULL, html FROM family_idiom"))
+    family("set", src.execute('SELECT "set", NULL, html FROM family_set'))
+    dst.executescript("CREATE INDEX families_of_root ON families (root) WHERE root IS NOT NULL")
+    dst.executescript("CREATE TABLE roots (root TEXT PRIMARY KEY, fields BLOB NOT NULL) WITHOUT ROWID")
+    rows = src.execute("SELECT * FROM dpd_roots")
+    at = positions(rows, PANEL_ROOT_FIELDS)
     dst.executemany("INSERT INTO roots VALUES (?, ?)",
-        ((r[0], pack(json.dumps({f: v for f, v in zip(PANEL_ROOT_FIELDS, r) if v not in (None, '')}, ensure_ascii=False)))
-         for r in src.execute(f"SELECT {', '.join(PANEL_ROOT_FIELDS)} FROM dpd_roots")))
+        ((r[at["root"]], pack(json.dumps({f: r[at[f]] for f in PANEL_ROOT_FIELDS if r[at[f]] not in (None, '')}, ensure_ascii=False)))
+         for r in rows))
     write_info(dst, version)
     dst.commit()
     dst.execute("VACUUM")
@@ -151,14 +179,18 @@ def build_panel(src, path, version):
 
 # ---------- the checks ----------
 
-TABLES = {"dpd-card.db": ["forms", "headwords", "roots"], "dpd-panel.db": ["lookup", "headwords", "families", "roots"]}
-WORDS = {"dpd-card.db": "SELECT headwords FROM forms WHERE form = ?", "dpd-panel.db": "SELECT headwords FROM lookup WHERE key = ?"}
-
 
 def counts(path, name):
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
-        return {t: db.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in TABLES[name]}
+        if name == "dpd-card.db":
+            return {"forms": db.execute("SELECT count(*) FROM forms").fetchone()[0],
+                    "headwords": db.execute("SELECT count(*) FROM headwords").fetchone()[0],
+                    "roots": db.execute("SELECT count(*) FROM roots").fetchone()[0]}
+        return {"lookup": db.execute("SELECT count(*) FROM lookup").fetchone()[0],
+                "headwords": db.execute("SELECT count(*) FROM headwords").fetchone()[0],
+                "families": db.execute("SELECT count(*) FROM families").fetchone()[0],
+                "roots": db.execute("SELECT count(*) FROM roots").fetchone()[0]}
     except sqlite3.Error:
         return None   # an older layout: nothing to compare with
     finally:
@@ -177,7 +209,10 @@ def check(new, old, name):
             problems.append(f"{name}: table {table} has {n} rows, {before[table]} before")
     db = sqlite3.connect(f"file:{new}?mode=ro", uri=True)
     for word in CHECK_WORDS:
-        row = db.execute(WORDS[name], (word,)).fetchone()
+        if name == "dpd-card.db":
+            row = db.execute("SELECT headwords FROM forms WHERE form = ?", (word,)).fetchone()
+        else:
+            row = db.execute("SELECT headwords FROM lookup WHERE key = ?", (word,)).fetchone()
         if not row or not json.loads(row[0] or "[]"):
             problems.append(f"{name}: no entries for {word}")
     db.close()

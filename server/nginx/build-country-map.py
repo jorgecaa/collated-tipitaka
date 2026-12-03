@@ -2,15 +2,26 @@
 
 import ipaddress
 import json
+import socket
+import urllib.parse
 from urllib.request import urlopen
 
 
 SOURCE = "https://raw.githubusercontent.com/ipverse/country-ip-blocks/master/country"
 COUNTRIES = ("BD", "ES", "IN", "KH", "LA", "LK", "MM", "TH")
+HOSTS = {"raw.githubusercontent.com"}   # the only host the prefix lists are read from
 
 
 def read_networks(country):
-    with urlopen(f"{SOURCE}/{country.lower()}/aggregated.json", timeout=20) as response:
+    url = f"{SOURCE}/{country.lower()}/aggregated.json"
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname or ""
+    if parts.scheme not in ("http", "https") or host not in HOSTS:
+        raise ValueError(f"Unexpected host in {url}")
+    for info in socket.getaddrinfo(host, parts.port or 443):
+        if not ipaddress.ip_address(info[4][0]).is_global:   # loopback, private and reserved addresses are refused
+            raise ValueError(f"{host} is not at a public address: {info[4][0]}")
+    with urlopen(url, timeout=20) as response:
         data = json.load(response)
     if data["countryCode"] != country:
         raise ValueError(f"Unexpected country in prefix list for {country}")
