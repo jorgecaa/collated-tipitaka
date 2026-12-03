@@ -180,7 +180,7 @@
     "edition-scan.text-missing": "ဤစာမျက်နှာ၏ စာသား မရှိပါ။",
     "edition-scan.ke-page-inferred": "စာမျက်နှာအမှတ်ကို ခန့်မှန်းတွက်ချက်ထားသည်",
     "edition-scan.bjt-source": "Path Nirvana မှ စကင်န်များကို ဖြင့် ရယူထားသည်-",
-    "edition-scan.pts-text-rights": "GRETIL မှ ဒစ်ဂျစ်တယ် စာသား၊ © Pali Text Society နှင့် Dhammakaya Foundation၊ ၂၀၁၅။ foureditions က ပြင်ဆင်ပြီး ပုံစံချထားသည်။",
+    "edition-scan.pts-text-rights": "GRETIL မှ ဒစ်ဂျစ်တယ် စာသား၊ © Pali Text Society နှင့် Dhammakaya Foundation၊ ၂၀၁၅။ tipitaka-collation-engine က ပြင်ဆင်ပြီး ပုံစံချထားသည်။",
     "edition-scan.ke-distribution": "{foundation}၊ တိုင်ပေမှ ပုံနှိပ်လှူဒါန်းသည်။ အခမဲ့ ဖြန့်ဝေရန်သာ။ ရောင်းချရန် မဟုတ်ပါ။",
     "edition-scan.se-use-notice": "Chulalongkorn University ၏ Chula DigiVerse မှ ဒစ်ဂျစ်တယ် စကင်န်များ။ ပညာရေးနှင့် သုတေသန ရည်ရွယ်ချက်များအတွက်သာ။",
     "edition-scan.distribution-notice": "မူရင်း မှတ်ချက်ကို ကြည့်ရန်",

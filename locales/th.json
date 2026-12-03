@@ -180,7 +180,7 @@
     "edition-scan.text-missing": "ไม่มีข้อความของหน้านี้",
     "edition-scan.ke-page-inferred": "อนุมานเลขหน้า",
     "edition-scan.bjt-source": "ภาพสแกนจาก Path Nirvana ผ่าน",
-    "edition-scan.pts-text-rights": "ข้อความดิจิทัลจาก GRETIL © Pali Text Society และ Dhammakaya Foundation, 2015 แก้ไขและจัดรูปแบบโดย foureditions",
+    "edition-scan.pts-text-rights": "ข้อความดิจิทัลจาก GRETIL © Pali Text Society และ Dhammakaya Foundation, 2015 แก้ไขและจัดรูปแบบโดย tipitaka-collation-engine",
     "edition-scan.ke-distribution": "พิมพ์และบริจาคโดย {foundation} กรุงไทเป แจกฟรีเท่านั้น ห้ามจำหน่าย",
     "edition-scan.se-use-notice": "ภาพสแกนดิจิทัลจาก Chula DigiVerse จุฬาลงกรณ์มหาวิทยาลัย สำหรับการศึกษาและวิจัยเท่านั้น",
     "edition-scan.distribution-notice": "ดูประกาศต้นฉบับ",
