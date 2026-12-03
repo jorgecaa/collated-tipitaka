@@ -15,7 +15,7 @@
 
 បញ្ជីបាឋផ្សេងរិះគន់ត្រូវបានបង្កើតដោយកម្មវិធីដាច់ដោយឡែកមួយ៖
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine)។
-វាជាសាធារណៈ ហើយមានប្រភពពីគម្រោង `foureditions`។
+វាជាសាធារណៈ។
 
 ## រចនាសម្ព័ន្ធឃ្លាំងកូដ
 
@@ -115,7 +115,7 @@ go build -o tipitaka_server
 | ផ្ទាំងវេយ្យាករណ៍ និងផ្ទាំង DPD | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db` ពីមូលដ្ឋានទិន្នន័យ DPD ពេញលេញ ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases))។ បើគ្មានវា ផ្ទាំងវេយ្យាករណ៍មិនលេចឡើង ហើយផ្ទាំង DPD សួរទៅ dpdict.net។ |
 | ផ្ទាំង Monier-Williams | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
 | ការបកប្រែក្រោមកថាខណ្ឌនីមួយៗ | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…` ពី `epitaka.db` និង `epitaka_<lang>.db` ដែលបានពន្លា ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
-| រូបស្កេននៃកំណែជាតិ | `server-data/edition-scans/` | `tools/edition-scans/build.py` ពី foureditions និងឯកសារ PDF របស់ Siam Rath និងកម្ពុជា (សូមមើល [ការដាក់ឱ្យប្រើប្រាស់](#ការដាក់ឱ្យប្រើប្រាស់)) |
+| រូបស្កេននៃកំណែជាតិ | `server-data/edition-scans/` | `tools/edition-scans/build.py` ពី tipitaka-collation-engine និងឯកសារ PDF របស់ Siam Rath និងកម្ពុជា (សូមមើល [ការដាក់ឱ្យប្រើប្រាស់](#ការដាក់ឱ្យប្រើប្រាស់)) |
 
 ផ្ទាំង DoP មិនត្រូវការទិន្នន័យទេ៖ ម៉ាស៊ីនមេបញ្ជូនបន្តពី gandhari.org ដូច្នេះវាត្រូវការ
 គេហទំព័រនោះអាចចូលប្រើបាន។
@@ -136,15 +136,17 @@ go build -o tipitaka_server
 ពាក្យបញ្ជាខាងក្រោមដោយមាន PyMuPDF, Pillow និង `pdftoppm` របស់ Poppler ដំឡើងរួច។
 
 ```bash
-python3 tools/edition-scans/build.py ../foureditions \
+python3 tools/edition-scans/build.py ../tipitaka-collation-engine \
   --se-scans /path/to/siam-rath \
   --ke-scans /path/to/bedok_downloads
 ```
 
+`tipitaka-collation-engine` មិនរួមបញ្ចូលរូបភាព PTS ទេ។ បើគ្មានរូបភាពទាំងនោះ ពាក្យបញ្ជានេះរំលងរូបស្កេនទាំងនោះ។
+
 ដើម្បីបន្ថែមអត្ថបទទំព័រជាអក្សររ៉ូម៉ាំង និងការមើលជាមុនជាអត្ថបទសុទ្ធនៃ Mahāsaṅgīti សូមដំណើរការ
 
 ```bash
-python3 tools/edition-scans/build-text.py ../foureditions
+python3 tools/edition-scans/build-text.py ../tipitaka-collation-engine
 ```
 
 ការមើលជាមុននៃ Mahāsaṅgīti ប្រើអត្ថបទបាលីពី SuttaCentral ហើយភ្ជាប់ទៅ
@@ -164,7 +166,7 @@ python3 tools/edition-scans/build-text.py ../foureditions
 កូដកម្មវិធីអានដើម និងស្នាដៃកែសម្រួលរបស់ Tipitaka.app មានក្រោម
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)។ សូមផ្តល់
 ឥណទានសមស្រប ភ្ជាប់ទៅអាជ្ញាបណ្ណ និងបង្ហាញការផ្លាស់ប្តូរណាមួយ។ បញ្ជីបាឋផ្សេង
-រិះគន់រួមបញ្ចូលទិន្នន័យផ្ទៀងផ្ទាត់ពី `foureditions` និងបាឋពី
+រិះគន់រួមបញ្ចូលទិន្នន័យផ្ទៀងផ្ទាត់ពី `tipitaka-collation-engine` និងបាឋពី
 កំណែដែលវាដកស្រង់។ ឯកសារភាគីទីបីរក្សាលក្ខខណ្ឌផ្ទាល់ខ្លួនរបស់ពួកគេ។
 
 [សេចក្តីជូនដំណឹងអំពីសិទ្ធិរបស់កម្មវិធីអាន](public/help-en.html#rights-and-licenses) ផ្តល់
@@ -219,5 +221,5 @@ Body of the Buddha Educational Foundation** ក្រុងតៃប៉ិ ដ�
 
 គោលការណ៍មេឌៀគ្រប់គ្រងភាពអាចរកបាននៃច្បាប់ចម្លងរូបថត និងអត្ថបទដោយឡែកពីគ្នា។ អត្ថបទ
 ឌីជីថលផ្អែកលើ GRETIL, © Pali Text Society និង
-Dhammakaya Foundation, 2015 ជាមួយការកែតម្រូវ និងការរៀបចំទម្រង់ដោយ `foureditions`។
+Dhammakaya Foundation, 2015 ជាមួយការកែតម្រូវ និងការរៀបចំទម្រង់ដោយ `tipitaka-collation-engine`។
 [ប្រភព GRETIL](https://gretil.sub.uni-goettingen.de/gretil.html) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

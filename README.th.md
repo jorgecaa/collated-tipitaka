@@ -14,7 +14,7 @@ Mahāsaṅgīti ภาพสแกน Sixth Council ของพม่า อั
 
 ปริจเฉทวิเคราะห์จัดทำโดยโปรแกรมแยกต่างหาก คือ
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine)
-ซึ่งเปิดเผยต่อสาธารณะ และมาจากโครงการ `foureditions`
+ซึ่งเปิดเผยต่อสาธารณะ
 
 ## โครงสร้างของคลัง
 
@@ -114,7 +114,7 @@ go build -o tipitaka_server
 | บัตรไวยากรณ์และแท็บ DPD | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db` จากฐานข้อมูล DPD ฉบับเต็ม ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)) หากไม่มี บัตรจะไม่ปรากฏ และแท็บ DPD จะสอบถาม dpdict.net |
 | แท็บ Monier-Williams | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
 | คำแปลใต้แต่ละย่อหน้า | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…` จาก `epitaka.db` และ `epitaka_<lang>.db` ที่แตกไฟล์แล้ว ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
-| ภาพสแกนของฉบับประจำชาติ | `server-data/edition-scans/` | `tools/edition-scans/build.py` จาก foureditions และ PDF ของ Siam Rath และฉบับกัมพูชา (ดู [การติดตั้งใช้งานจริง](#การติดตั้งใช้งานจริง)) |
+| ภาพสแกนของฉบับประจำชาติ | `server-data/edition-scans/` | `tools/edition-scans/build.py` จาก tipitaka-collation-engine และ PDF ของ Siam Rath และฉบับกัมพูชา (ดู [การติดตั้งใช้งานจริง](#การติดตั้งใช้งานจริง)) |
 
 แท็บ DoP ไม่ต้องมีข้อมูล: เซิร์ฟเวอร์ส่งต่อ gandhari.org จึงต้องเข้าถึงเว็บไซต์นั้นได้
 
@@ -134,15 +134,17 @@ go build -o tipitaka_server
 และ `pdftoppm` ของ Poppler ไว้
 
 ```bash
-python3 tools/edition-scans/build.py ../foureditions \
+python3 tools/edition-scans/build.py ../tipitaka-collation-engine \
   --se-scans /path/to/siam-rath \
   --ke-scans /path/to/bedok_downloads
 ```
 
+`tipitaka-collation-engine` ไม่มีภาพของ PTS หากไม่มีภาพเหล่านั้น คำสั่งจะข้ามภาพสแกนดังกล่าว
+
 หากต้องการเพิ่มข้อความหน้าในอักษรโรมันและภาพตัวอย่างเฉพาะข้อความของ Mahāsaṅgīti ให้รัน
 
 ```bash
-python3 tools/edition-scans/build-text.py ../foureditions
+python3 tools/edition-scans/build-text.py ../tipitaka-collation-engine
 ```
 
 ภาพตัวอย่างของ Mahāsaṅgīti ใช้ข้อความบาลีจาก SuttaCentral และเชื่อมโยงไปยัง
@@ -162,7 +164,7 @@ python3 tools/edition-scans/build-text.py ../foureditions
 โค้ดต้นฉบับของโปรแกรมอ่านและงานบรรณาธิกรณ์ของ Tipitaka.app เผยแพร่ภายใต้
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 โปรดให้เครดิตอย่างเหมาะสม ใส่ลิงก์ไปยังสัญญาอนุญาต และระบุการเปลี่ยนแปลงใด ๆ
-ปริจเฉทวิเคราะห์รวมข้อมูลการสอบทานจาก `foureditions` และปาฐะจากฉบับที่อ้างถึง
+ปริจเฉทวิเคราะห์รวมข้อมูลการสอบทานจาก `tipitaka-collation-engine` และปาฐะจากฉบับที่อ้างถึง
 วัสดุของบุคคลที่สามยังคงอยู่ภายใต้เงื่อนไขของตนเอง
 
 [ประกาศสิทธิของโปรแกรมอ่าน](public/help-en.html#rights-and-licenses) ระบุแหล่งที่มา
@@ -216,5 +218,5 @@ VRI มอบให้โครงการในปี 2018 VRI เปิดใ
 
 นโยบายสื่อควบคุมความพร้อมใช้งานของภาพจำลองและข้อความแยกจากกัน
 ข้อความดิจิทัลอิงจาก GRETIL, © Pali Text Society และ
-Dhammakaya Foundation, 2015 โดยมีการแก้ไขและจัดรูปแบบโดย `foureditions`
+Dhammakaya Foundation, 2015 โดยมีการแก้ไขและจัดรูปแบบโดย `tipitaka-collation-engine`
 [แหล่งที่มา GRETIL](https://gretil.sub.uni-goettingen.de/gretil.html) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

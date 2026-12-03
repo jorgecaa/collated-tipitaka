@@ -15,7 +15,7 @@ apparatus ຂອງສະບັບແຫ່ງຊາດຕ່າງໆ (Buddha J
 
 critical apparatus ຖືກສ້າງຂຶ້ນໂດຍໂປຣແກຣມແຍກຕ່າງຫາກ:
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine).
-ມັນເປີດເຜີຍຕໍ່ສາທາລະນະ ແລະ ມາຈາກໂຄງການ `foureditions`.
+ມັນເປີດເຜີຍຕໍ່ສາທາລະນະ.
 
 ## ໂຄງສ້າງຂອງ repository
 
@@ -115,7 +115,7 @@ go build -o tipitaka_server
 | ບັດໄວຍາກອນ ແລະ ແທັບ DPD | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, ຈາກຖານຂໍ້ມູນ DPD ເຕັມ ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)). ຖ້າບໍ່ມີ ບັດຈະບໍ່ປາກົດ ແລະ ແທັບ DPD ຈະຖາມ dpdict.net. |
 | ແທັບ Monier-Williams | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
 | ຄຳແປຢູ່ກ້ອງແຕ່ລະວັກ | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, ຈາກ `epitaka.db` ແລະ `epitaka_<lang>.db` ທີ່ແຕກໄຟລ໌ zip ແລ້ວ ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
-| ພາບສະແກນສະບັບແຫ່ງຊາດ | `server-data/edition-scans/` | `tools/edition-scans/build.py`, ຈາກ foureditions ແລະ PDF ຂອງ Siam Rath ແລະ ກຳປູເຈຍ (ເບິ່ງ [ການນຳໃຊ້ຈິງ](#ການນຳໃຊ້ຈິງ)) |
+| ພາບສະແກນສະບັບແຫ່ງຊາດ | `server-data/edition-scans/` | `tools/edition-scans/build.py`, ຈາກ tipitaka-collation-engine ແລະ PDF ຂອງ Siam Rath ແລະ ກຳປູເຈຍ (ເບິ່ງ [ການນຳໃຊ້ຈິງ](#ການນຳໃຊ້ຈິງ)) |
 
 ແທັບ DoP ບໍ່ຕ້ອງການຂໍ້ມູນ: ເຊີບເວີສົ່ງຕໍ່ gandhari.org ດັ່ງນັ້ນຈຶ່ງຕ້ອງການໃຫ້
 ເວັບໄຊນັ້ນເຂົ້າເຖິງໄດ້.
@@ -136,15 +136,17 @@ critical apparatus ໃນ `public/apparatus/` ລວມເຖິງສະບັ�
 ໂດຍຕິດຕັ້ງ PyMuPDF, Pillow ແລະ `pdftoppm` ຂອງ Poppler ໄວ້.
 
 ```bash
-python3 tools/edition-scans/build.py ../foureditions \
+python3 tools/edition-scans/build.py ../tipitaka-collation-engine \
   --se-scans /path/to/siam-rath \
   --ke-scans /path/to/bedok_downloads
 ```
 
+`tipitaka-collation-engine` ບໍ່ມີຮູບພາບ PTS. ຖ້າບໍ່ມີຮູບເຫຼົ່ານັ້ນ ຄຳສັ່ງຈະຂ້າມພາບສະແກນເຫຼົ່ານັ້ນ.
+
 ເພື່ອເພີ່ມຂໍ້ຄວາມໜ້າເປັນອັກສອນໂຣມັນ ແລະ ຕົວຢ່າງ Mahāsaṅgīti ທີ່ເປັນຂໍ້ຄວາມຢ່າງດຽວ ໃຫ້ແລ່ນ
 
 ```bash
-python3 tools/edition-scans/build-text.py ../foureditions
+python3 tools/edition-scans/build-text.py ../tipitaka-collation-engine
 ```
 
 ຕົວຢ່າງ Mahāsaṅgīti ໃຊ້ຂໍ້ຄວາມບາລີຈາກ SuttaCentral ແລະ ເຊື່ອມໂຍງໄປຍັງ
@@ -164,7 +166,7 @@ python3 tools/edition-scans/build-text.py ../foureditions
 ໂຄດຕົ້ນສະບັບຂອງຕົວອ່ານ Tipitaka.app ແລະ ການປະກອບສ່ວນດ້ານບັນນາທິການ ມີໃຫ້ພາຍໃຕ້
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). ໃຫ້ລະບຸ
 ແຫຼ່ງທີ່ມາຢ່າງເໝາະສົມ, ເຊື່ອມໂຍງໄປຍັງໃບອະນຸຍາດ ແລະ ລະບຸການປ່ຽນແປງໃດໆ. critical
-apparatus ລວມເອົາຂໍ້ມູນການປຽບທຽບຈາກ `foureditions` ແລະ ຄຳອ່ານຈາກ
+apparatus ລວມເອົາຂໍ້ມູນການປຽບທຽບຈາກ `tipitaka-collation-engine` ແລະ ຄຳອ່ານຈາກ
 ສະບັບທີ່ມັນອ້າງອີງ. ເອກະສານຂອງຜູ້ອື່ນຍັງຄົງຢູ່ພາຍໃຕ້ເງື່ອນໄຂຂອງຕົນເອງ.
 
 [ແຈ້ງການສິດຂອງຕົວອ່ານ](public/help-en.html#rights-and-licenses) ໃຫ້ແຫຼ່ງທີ່ມາ
@@ -218,5 +220,5 @@ Body of the Buddha Educational Foundation**, Taipei, ວ່າເປັນຜູ
 
 ນະໂຍບາຍສື່ຄວບຄຸມການມີຂອງພາບຖ່າຍສຳເນົາ ແລະ ຂໍ້ຄວາມແຍກຕ່າງຫາກ. ຂໍ້ຄວາມ
 ດິຈິຕອນອີງຕາມ GRETIL, © Pali Text Society ແລະ
-Dhammakaya Foundation, 2015, ພ້ອມການແກ້ໄຂ ແລະ ການຈັດຮູບແບບໂດຍ `foureditions`.
+Dhammakaya Foundation, 2015, ພ້ອມການແກ້ໄຂ ແລະ ການຈັດຮູບແບບໂດຍ `tipitaka-collation-engine`.
 [ແຫຼ່ງ GRETIL](https://gretil.sub.uni-goettingen.de/gretil.html) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

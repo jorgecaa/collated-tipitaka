@@ -14,7 +14,7 @@ anuṭīkā සහ añña පාඨ, සටහන්, පිටු ලකුණ�
 
 විචාරාත්මක උපකරණය නිපදවන්නේ වෙනම වැඩසටහනක් මගිනි:
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine).
-එය ප්‍රසිද්ධියේ ඇති අතර `foureditions` ව්‍යාපෘතියෙන් පැන නැගී ඇත.
+එය ප්‍රසිද්ධියේ ඇත.
 
 ## ගබඩාවේ ව්‍යුහය
 
@@ -113,7 +113,7 @@ go build -o tipitaka_server
 | ව්‍යාකරණ කාඩ්පත සහ DPD ටැබය | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, සම්පූර්ණ DPD දත්ත ගබඩාවකින් ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)). ඒවා නැතිව කාඩ්පත නොපෙනෙන අතර DPD ටැබය dpdict.net ගෙන් විමසයි. |
 | Monier-Williams ටැබය | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
 | සෑම ඡේදයක් යටින්ම පරිවර්තන | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, විවෘත කළ `epitaka.db` සහ `epitaka_<lang>.db` වලින් ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
-| ජාතික සංස්කරණවල ඡායා පිටපත් | `server-data/edition-scans/` | `tools/edition-scans/build.py`, foureditions සහ Siam Rath හා කාම්බෝජ PDF වලින් (බලන්න [යෙදවීම](#යෙදවීම)) |
+| ජාතික සංස්කරණවල ඡායා පිටපත් | `server-data/edition-scans/` | `tools/edition-scans/build.py`, tipitaka-collation-engine සහ Siam Rath හා කාම්බෝජ PDF වලින් (බලන්න [යෙදවීම](#යෙදවීම)) |
 
 DoP ටැබයට දත්ත අවශ්‍ය නැත: සේවාදායකය gandhari.org relay කරයි, එබැවින් එම අඩවියට ළඟා විය හැකි
 විය යුතුය.
@@ -132,15 +132,17 @@ DoP ටැබයට දත්ත අවශ්‍ය නැත: සේවාද�
 PyMuPDF, Pillow සහ Poppler හි `pdftoppm` ස්ථාපනය කර ඇති විට පහත විධානය ධාවනය කරන්න.
 
 ```bash
-python3 tools/edition-scans/build.py ../foureditions \
+python3 tools/edition-scans/build.py ../tipitaka-collation-engine \
   --se-scans /path/to/siam-rath \
   --ke-scans /path/to/bedok_downloads
 ```
 
+`tipitaka-collation-engine` හි PTS රූප ඇතුළත් නොවේ. ඒවා නොමැතිව විධානය එම ඡායා පිටපත් මඟ හරියි.
+
 රෝම අක්ෂර පාඨය සහ පාඨ පමණක් ඇති Mahāsaṅgīti පෙරදසුන් එකතු කිරීමට, ධාවනය කරන්න
 
 ```bash
-python3 tools/edition-scans/build-text.py ../foureditions
+python3 tools/edition-scans/build-text.py ../tipitaka-collation-engine
 ```
 
 Mahāsaṅgīti පෙරදසුන් SuttaCentral හි පාලි පාඨය භාවිත කරන අතර [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) වෙත සබැඳේ.
@@ -158,7 +160,7 @@ linter එකක් හෝ ස්වයංක්‍රීය බ්‍රවු�
 
 Tipitaka.app හි මුල් කියවන කේතය සහ සංස්කාරක දායකත්වයන් [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 යටතේ ලබා ගත හැකිය. නිසි ගෞරවය දක්වන්න, බලපත්‍රයට සබැඳියක් දෙන්න සහ කළ වෙනස්කම් සඳහන් කරන්න.
-විචාරාත්මක උපකරණයට `foureditions` වෙතින් ලත් සංසන්දන දත්ත සහ එය උපුටා දක්වන සංස්කරණවල පාඨාන්තර
+විචාරාත්මක උපකරණයට `tipitaka-collation-engine` වෙතින් ලත් සංසන්දන දත්ත සහ එය උපුටා දක්වන සංස්කරණවල පාඨාන්තර
 ඇතුළත් වේ. තෙවන පාර්ශ්වයේ ද්‍රව්‍ය තමන්ගේම කොන්දේසි රඳවා ගනී.
 
 [කියවනයේ හිමිකම් දැන්වීම](public/help-en.html#rights-and-licenses) පාඨ සංග්‍රහය, ඡායා පිටපත් සහ
@@ -208,6 +210,6 @@ Siam Rath ඡායා පිටපත් පැමිණෙන්නේ Chulalo
 ### Pali Text Society (Eᵉ)
 
 මාධ්‍ය ප්‍රතිපත්තිය ඡායා පිටපත් සහ පාඨ ලබා ගත හැකි බව වෙන් වෙන්ව පාලනය කරයි. ඩිජිටල් පාඨය GRETIL
-මත පදනම් වේ, © Pali Text Society සහ Dhammakaya Foundation, 2015, `foureditions` විසින් නිවැරදි කිරීම් සහ
+මත පදනම් වේ, © Pali Text Society සහ Dhammakaya Foundation, 2015, `tipitaka-collation-engine` විසින් නිවැරදි කිරීම් සහ
 හැඩගැන්වීම් සමඟ.
 [GRETIL මූලාශ්‍රය](https://gretil.sub.uni-goettingen.de/gretil.html) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

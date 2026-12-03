@@ -15,7 +15,7 @@ Cambodian နှင့် Mahāsaṅgīti) ၏ နှိုင်းယှဉ်
 
 Apparatus ကို သီးခြား ပရိုဂရမ်တစ်ခုက ထုတ်လုပ်သည် -
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine)။
-၎င်းကို အများသို့ ထုတ်ပြန်ထားပြီး `foureditions` စီမံကိန်းမှ ဆင်းသက်လာသည်။
+၎င်းကို အများသို့ ထုတ်ပြန်ထားသည်။
 
 ## Repository ဖွဲ့စည်းပုံ
 
@@ -115,7 +115,7 @@ go build -o tipitaka_server
 | သဒ္ဒါကတ်ပြားနှင့် DPD tab | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`၊ DPD ဒေတာဘေ့စ် အပြည့်အစုံမှ ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases))။ ၎င်းတို့မရှိလျှင် ကတ်ပြားမပေါ်ဘဲ DPD tab သည် dpdict.net ကို မေးမြန်းသည်။ |
 | Monier-Williams tab | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
 | စာပိုဒ်တိုင်းအောက်ရှိ ဘာသာပြန်များ | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`၊ unzip လုပ်ထားသော `epitaka.db` နှင့် `epitaka_<lang>.db` မှ ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
-| အမျိုးသားမူ စကင်န်ဖတ်ပုံများ | `server-data/edition-scans/` | `tools/edition-scans/build.py`၊ foureditions နှင့် Siam Rath နှင့် Cambodian PDF များမှ ([ဖြန့်ချိခြင်း](#ဖြန့်ချိခြင်း) ကို ကြည့်ပါ) |
+| အမျိုးသားမူ စကင်န်ဖတ်ပုံများ | `server-data/edition-scans/` | `tools/edition-scans/build.py`၊ tipitaka-collation-engine နှင့် Siam Rath နှင့် Cambodian PDF များမှ ([ဖြန့်ချိခြင်း](#ဖြန့်ချိခြင်း) ကို ကြည့်ပါ) |
 
 DoP tab သည် ဒေတာ မလိုအပ်ပါ။ ဆာဗာက gandhari.org ကို relay လုပ်ပေးသဖြင့် ထိုဆိုက်ကို
 ချိတ်ဆက်နိုင်ရန်သာ လိုသည်။
@@ -136,15 +136,17 @@ DoP tab သည် ဒေတာ မလိုအပ်ပါ။ ဆာဗာက ga
 `pdftoppm` တပ်ဆင်ထားပြီး အောက်ပါ command ကို run ပါ။
 
 ```bash
-python3 tools/edition-scans/build.py ../foureditions \
+python3 tools/edition-scans/build.py ../tipitaka-collation-engine \
   --se-scans /path/to/siam-rath \
   --ke-scans /path/to/bedok_downloads
 ```
 
+`tipitaka-collation-engine` တွင် PTS ပုံများ မပါဝင်ပါ။ ထိုပုံများ မရှိလျှင် command သည် ထိုစကင်န်များကို ချန်ထားသည်။
+
 Roman အက္ခရာ စာမျက်နှာ စာသားနှင့် စာသားသက်သက် Mahāsaṅgīti ကြိုကြည့်မှုများ ထပ်ထည့်ရန်၊ ဤ command ကို run ပါ
 
 ```bash
-python3 tools/edition-scans/build-text.py ../foureditions
+python3 tools/edition-scans/build-text.py ../tipitaka-collation-engine
 ```
 
 Mahāsaṅgīti ကြိုကြည့်မှုများသည် SuttaCentral မှ ပါဠိစာသားကို အသုံးပြုပြီး
@@ -164,7 +166,7 @@ linter သို့မဟုတ် အလိုအလျောက် browser စ
 Tipitaka.app ၏ မူလ ဖတ်ရှုကိရိယာ ကုဒ်နှင့် တည်းဖြတ်ရေး ပံ့ပိုးမှုများကို
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) အောက်တွင် ရရှိနိုင်သည်။
 သင့်လျော်စွာ ကိုးကားအသိအမှတ်ပြုပါ၊ လိုင်စင်သို့ ချိတ်ဆက်ပါ၊ ပြောင်းလဲမှုများကို ဖော်ပြပါ။
-Apparatus တွင် `foureditions` မှ နှိုင်းယှဉ်မှု ဒေတာနှင့် ၎င်းကိုးကားသော
+Apparatus တွင် `tipitaka-collation-engine` မှ နှိုင်းယှဉ်မှု ဒေတာနှင့် ၎င်းကိုးကားသော
 မူများမှ ပါဌ်များ ပါဝင်သည်။ ပြင်ပအစိတ်အပိုင်းများသည် ၎င်းတို့၏ ကိုယ်ပိုင်စည်းကမ်းများကို ဆက်လက်ထိန်းသိမ်းသည်။
 
 [ဖတ်ရှုကိရိယာ၏ အခွင့်အရေး သတိပေးချက်](public/help-en.html#rights-and-licenses) တွင်
@@ -218,5 +220,5 @@ University ၏ Office of Academic Resources ၏ ဒစ်ဂျစ်တယ် �
 
 မီဒီယာ မူဝါဒသည် facsimile နှင့် စာသား ရရှိနိုင်မှုကို သီးခြားစီ ထိန်းချုပ်သည်။
 ဒစ်ဂျစ်တယ်စာသားသည် GRETIL၊ © Pali Text Society နှင့်
-Dhammakaya Foundation, 2015 ကို အခြေခံပြီး `foureditions` ၏ ပြင်ဆင်ချက်များနှင့် ဖော်မတ်ချက်များ ပါဝင်သည်။
+Dhammakaya Foundation, 2015 ကို အခြေခံပြီး `tipitaka-collation-engine` ၏ ပြင်ဆင်ချက်များနှင့် ဖော်မတ်ချက်များ ပါဝင်သည်။
 [GRETIL ရင်းမြစ်](https://gretil.sub.uni-goettingen.de/gretil.html) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

@@ -17,7 +17,7 @@ escritorio o Android.
 
 El aparato crítico lo produce un programa aparte,
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine).
-Es público y procede del proyecto `foureditions`.
+Es público.
 
 ## Estructura del repositorio
 
@@ -123,7 +123,7 @@ demás, y el lector funciona sin ninguno de ellos.
 | Tarjeta gramatical y pestaña DPD | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, a partir de una base de datos completa de DPD ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)). Sin ellos la tarjeta no aparece y la pestaña DPD consulta dpdict.net. |
 | Pestaña Monier-Williams | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
 | Traducciones bajo cada párrafo | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, a partir de `epitaka.db` y `epitaka_<lang>.db` descomprimidos ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
-| Escaneos de las ediciones nacionales | `server-data/edition-scans/` | `tools/edition-scans/build.py`, a partir de foureditions y de los PDF de Siam Rath y de Camboya (véase [Despliegue](#despliegue)) |
+| Escaneos de las ediciones nacionales | `server-data/edition-scans/` | `tools/edition-scans/build.py`, a partir de tipitaka-collation-engine y de los PDF de Siam Rath y de Camboya (véase [Despliegue](#despliegue)) |
 
 La pestaña DoP no necesita datos: el servidor retransmite gandhari.org, por lo que
 necesita que ese sitio sea accesible.
@@ -145,16 +145,19 @@ la instalación. Para las ediciones Real Tailandesa y Camboyana, ejecute el
 siguiente comando con PyMuPDF, Pillow y `pdftoppm` de Poppler instalados.
 
 ```bash
-python3 tools/edition-scans/build.py ../foureditions \
+python3 tools/edition-scans/build.py ../tipitaka-collation-engine \
   --se-scans /path/to/siam-rath \
   --ke-scans /path/to/bedok_downloads
 ```
+
+`tipitaka-collation-engine` no incluye las imágenes de la PTS. Sin ellas, el comando
+deja fuera esos escaneos.
 
 Para añadir el texto de página en escritura romana y las vistas previas solo de
 texto de la Mahāsaṅgīti, ejecute
 
 ```bash
-python3 tools/edition-scans/build-text.py ../foureditions
+python3 tools/edition-scans/build-text.py ../tipitaka-collation-engine
 ```
 
 Las vistas previas de la Mahāsaṅgīti usan el texto pali de SuttaCentral y enlazan
@@ -176,7 +179,7 @@ navegador. Use la lista de comprobación manual de
 El código original del lector de Tipitaka.app y las contribuciones editoriales
 están disponibles bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 Dé el crédito correspondiente, enlace la licencia e indique los cambios. El aparato
-crítico incorpora datos de colación de `foureditions` y lecturas de las ediciones
+crítico incorpora datos de colación de `tipitaka-collation-engine` y lecturas de las ediciones
 que cita. Los materiales de terceros conservan sus propios términos.
 
 El [aviso de derechos del lector](public/help-en.html#rights-and-licenses) da las
@@ -231,5 +234,5 @@ volumen 1 muestra además una fecha de caducidad del 26 de diciembre de 2026.
 
 La política de medios controla por separado la disponibilidad de facsímiles y de
 texto. El texto digital se basa en GRETIL, © Pali Text Society y
-Dhammakaya Foundation, 2015, con correcciones y formato de `foureditions`.
+Dhammakaya Foundation, 2015, con correcciones y formato de `tipitaka-collation-engine`.
 [Fuente GRETIL](https://gretil.sub.uni-goettingen.de/gretil.html) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

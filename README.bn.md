@@ -14,7 +14,7 @@ aṭṭhakathā, ṭīkā, anuṭīkā ও añña পাঠ, সঙ্গে ট
 
 সমালোচনামূলক পাঠভেদ তালিকা তৈরি করে একটি আলাদা প্রোগ্রাম:
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine)।
-এটি সর্বজনীন এবং `foureditions` প্রকল্প থেকে এসেছে।
+এটি সর্বজনীন।
 
 ## রিপোজিটরির গঠন
 
@@ -112,7 +112,7 @@ go build -o tipitaka_server
 | ব্যাকরণ-কার্ড ও DPD ট্যাব | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, একটি সম্পূর্ণ DPD ডেটাবেস থেকে ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases))। এগুলো ছাড়া কার্ড দেখা যায় না এবং DPD ট্যাব dpdict.net-কে জিজ্ঞেস করে। |
 | Monier-Williams ট্যাব | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
 | প্রতিটি অনুচ্ছেদের নিচে অনুবাদ | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, আনজিপ করা `epitaka.db` ও `epitaka_<lang>.db` থেকে ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
-| জাতীয় সংস্করণগুলোর স্ক্যান | `server-data/edition-scans/` | `tools/edition-scans/build.py`, foureditions এবং Siam Rath ও কম্বোডীয় PDF থেকে ([ডিপ্লয়মেন্ট](#ডিপ্লয়মেন্ট) দেখুন) |
+| জাতীয় সংস্করণগুলোর স্ক্যান | `server-data/edition-scans/` | `tools/edition-scans/build.py`, tipitaka-collation-engine এবং Siam Rath ও কম্বোডীয় PDF থেকে ([ডিপ্লয়মেন্ট](#ডিপ্লয়মেন্ট) দেখুন) |
 
 DoP ট্যাবের কোনো ডেটা লাগে না: সার্ভার gandhari.org রিলে করে, তাই সেই সাইট পৌঁছানোযোগ্য
 থাকা দরকার।
@@ -133,15 +133,17 @@ DoP ট্যাবের কোনো ডেটা লাগে না: সা�
 ইনস্টল রেখে নিচের কমান্ডটি চালান।
 
 ```bash
-python3 tools/edition-scans/build.py ../foureditions \
+python3 tools/edition-scans/build.py ../tipitaka-collation-engine \
   --se-scans /path/to/siam-rath \
   --ke-scans /path/to/bedok_downloads
 ```
 
+`tipitaka-collation-engine`-এ PTS-এর ছবিগুলো নেই। সেগুলো ছাড়া কমান্ডটি ওই স্ক্যানগুলো বাদ দেয়।
+
 রোমান-লিপির পৃষ্ঠা-পাঠ ও কেবল-পাঠ Mahāsaṅgīti প্রিভিউ যোগ করতে চালান
 
 ```bash
-python3 tools/edition-scans/build-text.py ../foureditions
+python3 tools/edition-scans/build-text.py ../tipitaka-collation-engine
 ```
 
 Mahāsaṅgīti প্রিভিউগুলো SuttaCentral-এর পালি পাঠ ব্যবহার করে এবং
@@ -161,7 +163,7 @@ XML ইম্পোর্টারের রিগ্রেশন টেস্�
 Tipitaka.app-এর মূল পাঠক-অ্যাপ কোড ও সম্পাদকীয় অবদান
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)-এর অধীনে উপলব্ধ। যথাযথ
 কৃতজ্ঞতা স্বীকার করুন, লাইসেন্সের লিংক দিন এবং কোনো পরিবর্তন করা হলে তা জানান।
-সমালোচনামূলক পাঠভেদ তালিকায় `foureditions`-এর পাঠ-মিলান ডেটা এবং এর উদ্ধৃত
+সমালোচনামূলক পাঠভেদ তালিকায় `tipitaka-collation-engine`-এর পাঠ-মিলান ডেটা এবং এর উদ্ধৃত
 সংস্করণগুলোর পাঠভেদ অন্তর্ভুক্ত। তৃতীয় পক্ষের উপকরণ নিজ নিজ শর্ত বজায় রাখে।
 
 [পাঠক-অ্যাপের অধিকার-বিজ্ঞপ্তি](public/help-en.html#rights-and-licenses) পাঠভাণ্ডার,
@@ -214,6 +216,6 @@ Siam Rath স্ক্যানগুলো এসেছে Chulalongkorn Univer
 ### Pali Text Society (Eᵉ)
 
 মিডিয়া-নীতি প্রতিলিপি ও পাঠের প্রাপ্যতা আলাদাভাবে নিয়ন্ত্রণ করে। ডিজিটাল পাঠ GRETIL-এর
-ভিত্তিতে, © Pali Text Society ও Dhammakaya Foundation, 2015, `foureditions`-এর সংশোধন ও
+ভিত্তিতে, © Pali Text Society ও Dhammakaya Foundation, 2015, `tipitaka-collation-engine`-এর সংশোধন ও
 বিন্যাসসহ।
 [GRETIL উৎস](https://gretil.sub.uni-goettingen.de/gretil.html) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
