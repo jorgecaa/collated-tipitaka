@@ -15,9 +15,9 @@ escritorio o Android.
 
 ## El software de colación
 
-El aparato crítico lo produce un proyecto de colación aparte, `foureditions`, que
-las herramientas de este repositorio leen (`../foureditions`) pero que todavía no
-es público. Lo liberaré pronto, cuando lo haya puesto en orden.
+El aparato crítico lo produce un programa aparte,
+[`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine).
+Es público y procede del proyecto `foureditions`.
 
 ## Estructura del repositorio
 

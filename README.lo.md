@@ -13,9 +13,9 @@ apparatus ຂອງສະບັບແຫ່ງຊາດຕ່າງໆ (Buddha J
 
 ## ຊອບແວປຽບທຽບ
 
-critical apparatus ຖືກສ້າງຂຶ້ນໂດຍໂຄງການປຽບທຽບແຍກຕ່າງຫາກ
-`foureditions` ເຊິ່ງເຄື່ອງມືໃນນີ້ອ່ານຈາກ (`../foureditions`) ແຕ່ຍັງບໍ່ໄດ້ເປີດເຜີຍ
-ຕໍ່ສາທາລະນະ. ຂ້ານ້ອຍຈະປ່ອຍມັນໃນໄວໆນີ້ ເມື່ອຈັດລະບຽບມັນແລ້ວ.
+critical apparatus ຖືກສ້າງຂຶ້ນໂດຍໂປຣແກຣມແຍກຕ່າງຫາກ:
+[`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine).
+ມັນເປີດເຜີຍຕໍ່ສາທາລະນະ ແລະ ມາຈາກໂຄງການ `foureditions`.
 
 ## ໂຄງສ້າງຂອງ repository
 

@@ -14,9 +14,9 @@ edition.
 
 ## The collation software
 
-The critical apparatus is produced by a separate collation project,
-`foureditions`, which the tools here read (`../foureditions`) but which is not
-public yet. I will release it soon, once I have put it in order.
+The critical apparatus is produced by a separate program,
+[`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine).
+It is public and comes from the `foureditions` project.
 
 ## Repository layout
 
