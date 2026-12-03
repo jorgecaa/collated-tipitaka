@@ -360,8 +360,10 @@ class PitakaTree {
         li.classList.add('active');
         childrenOf(li, 'ul').forEach(ul => { if (animate) slide(ul, true); else show(ul); });
     }
-    collapse(animate = true) {
+    // keep: branches that stay open, those above the file whose branch is opened (openBranch)
+    collapse(animate = true, keep = []) {
         qsa('li.parent.active', this.root).forEach(li => {
+            if (keep.includes(li)) return; // open already: closed and opened again at once, it would end up closed
             li.classList.remove('active');
             childrenOf(li, 'ul').forEach(ul => { if (animate) slide(ul, false); else hide(ul); });
         });
@@ -404,8 +406,8 @@ class PitakaTree {
             up.classList.add('active');
             childrenOf(up, 'ul').forEach(ul => show(ul));
         }
-        const container = this.root.closest('.side-pane'); // the tree's own tab of the sidebar scrolls
-        if (!scroll || !container || !container.getClientRects().length) return; // the tree is hidden
+        const container = this.root; // the tree scrolls under the go-to box of its tab
+        if (!scroll || !container.getClientRects().length) return; // the tree is hidden
         const box = container.getBoundingClientRect(), item = childrenOf(li, 'a')[0].getBoundingClientRect();
         if (item.top < box.top || item.bottom > box.bottom) {
             container.scrollTop += item.top - box.top - (box.height - item.height) / 2; // in the middle
@@ -414,12 +416,15 @@ class PitakaTree {
     // animate: false at startup, where nobody asked for it: a sliding branch moves the tree on each
     // frame of its 200 ms (measured: some 20 layout shifts)
     openBranch(fileId, animate = true) {
-        this.collapse(animate); // collapse all other branches first
         const fileLi = qs(`li[file-id="${fileId}"]`, this.root);
         if (!fileLi) return;
+        // the branches above the file, from the one that holds it: they are not collapsed with the
+        // others (see collapse), and are shown below
+        const above = [];
+        for (let up = fileLi.parentElement; up; up = up.parentElement) if (up.tagName == 'LI') above.push(up);
+        this.collapse(animate, above); // collapse all other branches first
         unfoldGroup(fileLi);
-        for (let up = fileLi.parentElement; up; up = up.parentElement) if (up.tagName == 'LI') this.showBranch(up, animate);
-        //this.showBranch(bookLi);
+        for (const up of above) this.showBranch(up, animate);
     }
 }
 

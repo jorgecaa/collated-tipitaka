@@ -22,6 +22,7 @@ Run after each phase and before release. The search cases require the search ind
 
 - [ ] Tree loads with the four collections.
 - [ ] Opening a tree leaf opens the corresponding text; clicking a folder (also a file with headings or a heading with sub-headings) only unfolds or folds it, without opening a text.
+- [ ] Go to a reference: above the tree, `SN 22.59` (Enter or the arrow button) opens the text at the title of the sutta, with its branch unfolded and its item in view; `MN 10`, `DN 2`, `Dhp 1-20`, `Ja 1`, `Bv 3`, `Vin I.1`, `Vin IV.46` and `Mil 7.1` (a text without a title of its own: at its line) open the same way; `SN 48.85` opens at the note with which the VRI abbreviates the chapter, `Kv 1.69` at the title of its kathā, `AN 1.90` and `AN 5.305` at their own paragraph; `xyz 12` and `SN 99.999` say so under the box; Ctrl+Enter or Ctrl+click opens a tab of its own; the tree still follows a search result with the tree visible.
 - [ ] Sections collapse and expand.
 - [ ] A file with a single title opens it automatically.
 - [ ] M/A/T buttons open the matching collection file.
@@ -135,6 +136,7 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] A tap on a variant opens its compact card; holding an ordinary word opens a card when a dictionary entry exists. Starting a scroll cancels the hold, and closing the card preserves the reading position.
 - [ ] The card contains the relevant meaning, construction, grammar and variants. Opening a scanned edition shows the image or text, their two tabs and the instruction for finding the reading; Back returns to the card.
 - [ ] Search, the related commentary, the reading scan, and the dictionary open and return to their previous window. Language can be selected in Settings or returned to automatic detection.
+- [ ] Menu › Go to a reference: `SN 22.59` opens the text at the title of the sutta, above the box; Back returns to the box with the text typed.
 - [ ] After resizing to desktop, the desktop tabs, dictionary and settings still work and keep their desktop preferences.
 
 ## Removed features (must be absent)

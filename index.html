@@ -128,7 +128,8 @@
 
             <!-- the sidebar, as in the Digital Pali Reader: a tab for the tree and one for the search form
                  (scripts/side-tabs.js); the hits of a search open in a tab of the text area
-                 (scripts/search-client.js, docs/search/DESIGN.md) -->
+                 (scripts/search-client.js, docs/search/DESIGN.md); the tree tab has a box that goes to
+                 a text by its reference (scripts/tree-goto.js) -->
             <div id="pitaka-tree-panel" class="pitaka-tree-container">
                 <div class="side-body">
                     <div class="side-tabs" role="tablist">
@@ -138,6 +139,16 @@
                             aria-controls="side-pane-search" value="search" tabindex="-1" data-i18n="search.placeholder"></button>
                     </div>
                     <div id="side-pane-tree" class="side-pane" role="tabpanel" aria-labelledby="side-tab-tree">
+                        <!-- go to a text by its reference, as in SN 22.59 (scripts/tree-goto.js); the tree scrolls under it -->
+                        <form id="goto-form" role="search" aria-labelledby="side-tab-tree">
+                            <div class="sf-input-group">
+                                <input id="goto-query" class="sf-control PT" type="text" inputmode="search" autocomplete="off" spellcheck="false"
+                                    aria-labelledby="side-tab-tree" aria-describedby="goto-status" data-i18n-placeholder="tree.goto-placeholder">
+                                <button id="goto-submit" type="submit" class="sf-btn sf-btn-append" data-i18n-title="tree.goto-title"
+                                    data-i18n-label="tree.goto-title"><i class="icon icon-arrow-right" aria-hidden="true"></i></button>
+                            </div>
+                            <p id="goto-status" class="sf-help UT" role="status" data-i18n="tree.goto-help"></p>
+                        </form>
                         <div class="pitaka-tree"></div>
                     </div>
                     <div id="side-pane-search" class="side-pane" role="tabpanel" aria-labelledby="side-tab-search" style="display: none">
