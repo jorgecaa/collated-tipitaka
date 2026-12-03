@@ -246,6 +246,7 @@ export class MobileReader {
         add('tree.commentary', () => this.openCollection(['a'], 'tree.commentary'));
         add('tree.subcommentary', () => this.openCollection(['t', 'ta'], 'tree.subcommentary'));
         add('tree.other', () => this.openCollection(['e'], 'tree.other'));
+        add('tree.goto', () => this.openGoto());
         add('search.placeholder', () => this.openSearch());
         add('dpd.dictionaries', () => this.openDictionary());
         add('mobile.history', () => this.openHistory());
@@ -658,6 +659,13 @@ export class MobileReader {
         const restore = borrow(pane, s.el);
         pane.style.display = 'block';
         s.cleanup = restore;
+        this.push(s);
+    }
+    // the box of the tree tab that goes to a text by its reference (tree-goto.js), on a screen of its
+    // own; the text it opens comes above it, so that Back returns to the box
+    openGoto() {
+        const s = this.screen('goto', '', 'tree.goto');
+        s.cleanup = borrow(qs('#goto-form'), s.el);
         this.push(s);
     }
     showResults(content, title, activate) {

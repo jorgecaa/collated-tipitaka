@@ -18,6 +18,13 @@
 .side-pane { flex: 1 1 0; min-height: 0; overflow: auto; }
 #side-pane-search { padding: 0.5rem; text-align: left; overflow-wrap: break-word; background-color: var(--paper); color: var(--ink); }
 #side-pane-search * { box-sizing: border-box; }
+/* the tree's tab: the box that goes to a text by its reference (tree-goto.js) stays on top, the tree
+   scrolls under it */
+#side-pane-tree { display: flex; flex-direction: column; overflow: hidden; }
+#side-pane-tree .pitaka-tree { flex: 1 1 0; min-height: 0; overflow: auto; }
+#goto-form { flex: 0 0 auto; padding: 0.5rem 0.5rem 0.35rem; text-align: left; }
+#goto-form * { box-sizing: border-box; }
+#goto-status.error { font-style: normal; font-weight: bold; }
 
 /* ---------- the form ---------- */
 .sf-control {

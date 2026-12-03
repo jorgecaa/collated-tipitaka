@@ -32,7 +32,7 @@ body.mobile-ui #mobile-reader, html.mobile-starting #mobile-startup {
 .mobile-header-button:hover, .mobile-toolbar button:hover, .mobile-row:hover { background: var(--accent-bg); color: var(--accent-text); }
 .mobile-body { flex: 1 1 0; min-height: 0; display: flex; overflow: hidden; }
 .mobile-screen { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; padding: 12px; }
-.mobile-home, .mobile-menu, .mobile-tree, .mobile-history, .mobile-settings, .mobile-search, .mobile-results { width: 100%; }
+.mobile-home, .mobile-menu, .mobile-tree, .mobile-history, .mobile-settings, .mobile-search, .mobile-goto, .mobile-results { width: 100%; }
 .mobile-home, .mobile-startup-home { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .mobile-home img, .mobile-startup-home img { width: auto; height: 240px; max-height: 40vh; opacity: 0.85; }
 .mobile-home .home-title, .mobile-startup-home .home-title { white-space: normal; }
@@ -88,6 +88,7 @@ body.mobile-ui.apparatus-hidden #mobile-reader w.collated, body.mobile-ui.appara
 .mobile-settings .help-button { display: none; }
 .mobile-search #side-pane-search { overflow: visible; max-width: 40rem; margin: 0 auto; }
 .mobile-search #search-form { text-align: left; }
+.mobile-goto #goto-form { max-width: 40rem; margin: 0 auto; }
 .mobile-results .search-results-pane { max-width: 50rem; margin: 0 auto; }
 .mobile-dictionary { display: flex; flex-direction: column; padding: 12px; }
 #mobile-reader #dpd-panel { position: static !important; display: flex !important; flex: 1 1 0; width: 100% !important; max-width: none !important; height: auto !important; max-height: none !important; min-height: 0; border: 0; }

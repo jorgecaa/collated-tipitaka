@@ -70,6 +70,12 @@
     "tree.subcommentary": "Subcommentary",
     "tree.headings-failed": "The headings could not be loaded. Click again to try once more.",
     "tree.other": "Other",
+    "tree.goto": "Go to a reference",
+    "tree.goto-placeholder": "Go to a reference…",
+    "tree.goto-title": "Go to the reference (Ctrl+Enter: in a new tab)",
+    "tree.goto-help": "As numbered in the VRI edition: DN 2, MN 10, SN 22.59, AN 3.65, Ja 1, Vin I.1.",
+    "tree.goto-not-found": "No text has the reference {reference}.",
+    "tree.goto-failed": "The references could not be loaded. Try again.",
 
     "settings.multi-file": "Multi File Display",
     "settings.text-size": "Text Size",

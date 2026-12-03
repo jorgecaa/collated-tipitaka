@@ -8,6 +8,7 @@ import { PitakaTabs } from './pitaka-tabs.js';
 import { searchClient } from './search-client.js';
 import { sideTabs } from './side-tabs.js';
 import { PitakaTree } from './pitaka-tree.js';
+import { treeGoto } from './tree-goto.js';
 import { LinkHandler } from './note-tag.js';
 import { Util, slideMenu, openLinkedDocument, vManager } from './util.js';
 import { radioGroup, syncRadios } from './radio-group.js';
@@ -54,9 +55,11 @@ if (import.meta.hot) {
     import.meta.hot.on('apparatus-update', ({ files }) => appTabs.reloadApparatus(files));
 }
 // the sidebar's tabs (tree, search) and the search: its form in the sidebar, opened by the Search
-// button; its hits in a tab of the text area
+// button; its hits in a tab of the text area. The box of the tree tab that goes to a text by its
+// reference (tree-goto.js) opens it once the tree is loaded
 sideTabs.init();
 searchClient.init(appTree, appTabs);
+treeGoto.init(appTree, appTabs, treeReady);
 
 
 // populating the language menu and reader options
