@@ -36,7 +36,7 @@ Frontend (repo root):
 - `node tools/reference-index/build.mjs ../foureditions` - builds `data/reference-index.json`, the reference index of the go-to box (see Navigation), from the table of that project; rebuild it when `public/text/` or the table changes.
 - `node --test tests/*.test.mjs` - the unit tests (the tools and the pure modules; the files must be named, the directory alone is not run).
 
-Go server (`server/`, Go 1.22+, CGO required for `mattn/go-sqlite3`):
+Go server (`server/`, Go 1.26+, CGO required for `mattn/go-sqlite3`):
 - `go build -o tipitaka_server . && ./tipitaka_server -root-path=../` - run locally (not `go run`, whose binary is in a temporary directory); `-root-path` is resolved relative to the **binary's** directory and must contain `dist/` and `server-data/`.
 - `go build -o tipitaka_server` - single build.
 
