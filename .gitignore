@@ -69,3 +69,4 @@ server-data/translations/
 # Local backups of national-edition scans: never published
 server-data/respaldo-escaneos-*/
 /server/tipitaka_server
+/add_your_app.md
