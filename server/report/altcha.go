@@ -13,7 +13,9 @@ package report
 
 import (
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"log"
 	"os"
 	"sync"
@@ -35,7 +37,7 @@ var (
 	hmacKey string
 
 	usedMutex sync.Mutex
-	used      = map[string]time.Time{} // solved challenges → when they expire
+	used      = map[string]time.Time{} // challenges solved (as this server signed them) → when they expire
 )
 
 func initAltcha() {
@@ -76,6 +78,18 @@ func verified(payload string) bool {
 	if err != nil || !ok {
 		return false
 	}
+	// A solution is marked by the challenge it solves, which this server signed, not by the text
+	// sent: the same solution can be written in many ways (a line break in the base64, spaces or
+	// another order in the JSON, an extra field) that the library accepts alike.
+	decoded, err := base64.StdEncoding.DecodeString(payload)
+	if err != nil {
+		return false
+	}
+	var solved altcha.Payload
+	if err := json.Unmarshal(decoded, &solved); err != nil || solved.Challenge == "" {
+		return false
+	}
+	key := solved.Challenge
 	usedMutex.Lock()
 	defer usedMutex.Unlock()
 	now := time.Now()
@@ -84,9 +98,9 @@ func verified(payload string) bool {
 			delete(used, p)
 		}
 	}
-	if _, seen := used[payload]; seen {
+	if _, seen := used[key]; seen {
 		return false
 	}
-	used[payload] = now.Add(challengeLife)
+	used[key] = now.Add(challengeLife)
 	return true
 }
