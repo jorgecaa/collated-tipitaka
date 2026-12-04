@@ -176,7 +176,7 @@ func main() {
 	if err := report.Init(reportsPath); err != nil {
 		color.Yellow("Reports not available (%s): %s", reportsPath, err)
 	}
-	app.Get("/report/config", report.Config)
+	app.Get("/report/challenge", report.Challenge)
 	app.Post("/report", report.Handle)
 
 	// Serve static files with Production settings

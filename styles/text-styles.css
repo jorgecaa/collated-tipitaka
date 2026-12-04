@@ -243,7 +243,6 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
     color: var(--ink); background-color: var(--paper); border: 1px solid var(--ink); border-radius: 0; }
 .rp-field textarea { resize: vertical; }
 .rp-trap { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
-.rp-check:not(:empty) { margin: 0.5em 0; min-height: 65px; }
 .rp-note { font-size: 0.85em; }
 .rp-status:not(:empty) { margin-top: 0.5rem; font-weight: bold; }
 .rp-sent { margin-bottom: 0.5rem; }

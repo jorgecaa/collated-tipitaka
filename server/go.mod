@@ -3,6 +3,7 @@ module github.com/pnfo/tipitaka-go/server
 go 1.26.0
 
 require (
+	github.com/altcha-org/altcha-lib-go v1.0.0
 	github.com/fatih/color v1.18.0
 	github.com/gofiber/fiber/v2 v2.52.16
 	github.com/jmoiron/sqlx v1.4.0

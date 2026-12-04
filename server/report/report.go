@@ -1,8 +1,8 @@
 // Package report receives the problems readers report from the popups of the reader (the
 // "Report a problem" button of the apparatus popup and of the grammar card):
 //
-//	GET  /report/config   {turnstile}: the site key of the human check, or "" (turnstile.go)
-//	POST /report          {name?, email?, message, website, turnstile?, context}
+//	GET  /report/challenge  an ALTCHA challenge, the human check (altcha.go)
+//	POST /report            {name?, email?, message, website, altcha, context}
 //
 // Each report is kept in server-data/db/reports.db, which only this server writes, and, when the
 // server is given an SMTP account (mail.go), mailed to the maintainer; it is sent nowhere else,
@@ -59,8 +59,8 @@ type request struct {
 	Name    string  `json:"name"`
 	Email   string  `json:"email"`
 	Message string  `json:"message"`
-	Website string  `json:"website"`   // hidden in the form: filled in only by robots
-	Token   string  `json:"turnstile"` // the token of the Turnstile box, when there is one
+	Website string  `json:"website"` // hidden in the form: filled in only by robots
+	Altcha  string  `json:"altcha"`  // the solved ALTCHA challenge (base64 of its JSON)
 	Context Context `json:"context"`
 }
 
@@ -70,7 +70,7 @@ func Init(dbPath string) error {
 		return err
 	}
 	initMail()
-	initTurnstile()
+	initAltcha()
 	var err error
 	if db, err = sqlx.Open("sqlite3", dbPath+"?_busy_timeout=5000"); err != nil {
 		return err
@@ -131,7 +131,7 @@ func Handle(c *fiber.Ctx) error {
 	if r.Website != "" {
 		return c.JSON(fiber.Map{"ok": true}) // a robot: dropped without telling it
 	}
-	if !verified(r.Token, c.IP()) {
+	if !verified(r.Altcha) {
 		return errorAnswer(c, fiber.StatusForbidden, "Human check failed", "report-not-verified", nil)
 	}
 	r.Name, r.Email, r.Message = strings.TrimSpace(r.Name), strings.TrimSpace(r.Email), strings.TrimSpace(r.Message)
