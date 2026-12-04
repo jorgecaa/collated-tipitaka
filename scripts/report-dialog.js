@@ -33,7 +33,8 @@ function placeOf(word, entries) {
         file,
         line: lineInd,
         para: (paraEl ? paraEl.textContent : '').replace(/\.$/, ''),
-        link: file ? LinkHandler.createLink(file, lineInd, script) : location.href,
+        // without the query of the address, which may hold the reader's search
+        link: file ? LinkHandler.createLink(file, lineInd, script) : location.origin + location.pathname,
         notes: (entries || []).flatMap(([, text, , readings, , , details]) => [
             text,
             ...readings.flatMap(([witness, , , , note]) => note ? [`${witness} ${note}`] : []),

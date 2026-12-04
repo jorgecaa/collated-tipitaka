@@ -56,7 +56,7 @@ func Handle(c *fiber.Ctx) error {
 			}
 			return c.Status(qe.status).JSON(answer)
 		}
-		log.Printf("search %q: %v", req.Q, err)
+		log.Printf("search: %v", err) // the words searched are not written to the log
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error(), "code": "search-failed"})
 	}
 	body, err := json.Marshal(res)

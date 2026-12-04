@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -133,7 +134,8 @@ func Relay(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusServiceUnavailable).SendString("cpd.uni-koeln.de is busy; try again shortly")
 	}
 	if err != nil {
-		return c.Status(fiber.StatusBadGateway).SendString("cpd.uni-koeln.de could not be reached: " + err.Error())
+		log.Printf("cpd: %v", err)
+		return c.Status(fiber.StatusBadGateway).SendString("cpd.uni-koeln.de could not be reached")
 	}
 	return send(c, a, false)
 }
@@ -185,9 +187,12 @@ func fetch(uri, accept string) (*answer, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
 		return nil, err
+	}
+	if len(data) > maxBody { // refused, not cut and kept as if it were whole
+		return nil, fmt.Errorf("%s answered more than %d bytes", uri, maxBody)
 	}
 	a := &answer{Status: resp.StatusCode, Header: map[string]string{}, Body: data}
 	for _, h := range []string{"Content-Type", "Last-Modified", "ETag"} {
@@ -214,6 +219,7 @@ func send(c *fiber.Ctx, a *answer, hit bool) error {
 	if a.Status == http.StatusOK {
 		c.Set(fiber.HeaderCacheControl, "public, max-age=86400")
 	}
+	c.Set(fiber.HeaderXContentTypeOptions, "nosniff")
 	if hit {
 		c.Set("X-Relay-Cache", "hit")
 	} else {

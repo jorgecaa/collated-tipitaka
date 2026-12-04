@@ -23,6 +23,7 @@ import (
 	_ "embed"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -34,8 +35,24 @@ import (
 
 const upstream = "https://gandhari.org"
 
-// the largest answer relayed
+// the largest answer relayed: a longer one is refused, not cut and kept as if it were whole
 const maxBody = 32 << 20
+
+// at most this many requests to gandhari.org at a time; a request that waits longer than
+// slotWait for its turn is answered 503, so that the relay cannot be used to flood the site
+const (
+	maxConcurrent = 6
+	slotWait      = 20 * time.Second
+)
+
+var slots = make(chan struct{}, maxConcurrent)
+
+// the reader's own cookies, which the browser also sends to the relay (cookies are kept by host,
+// not by port) and which gandhari.org must not receive
+var readerCookies = map[string]bool{"tipitaka_country": true}
+
+// errBusy: no turn came in time
+var errBusy = fmt.Errorf("gandhari.org is busy")
 
 //go:embed embed/embed.css
 var embedCSS []byte
@@ -107,12 +124,16 @@ func Relay(c *fiber.Ctx) error {
 		return c.Send(embedJS)
 	}
 
-	if c.Method() != fiber.MethodGet {
+	switch c.Method() {
+	case fiber.MethodGet:
+	case fiber.MethodHead, fiber.MethodPost: // gandhari.org's own scripts post to it
 		a, cookies, err := fetch(c.Context(), c, string(c.Request().RequestURI()))
 		if err != nil {
-			return c.Status(fiber.StatusBadGateway).SendString("gandhari.org could not be reached: " + err.Error())
+			return failed(c, err)
 		}
 		return send(c, a, cookies, false)
+	default:
+		return c.SendStatus(fiber.StatusMethodNotAllowed)
 	}
 	// a GET is answered from the cache, or fetched once for all who ask for it at the same time
 	key := cacheKey(c)
@@ -123,9 +144,33 @@ func Relay(c *fiber.Ctx) error {
 		return fetch(context.Background(), c, string(c.Request().RequestURI()))
 	})
 	if err != nil {
-		return c.Status(fiber.StatusBadGateway).SendString("gandhari.org could not be reached: " + err.Error())
+		return failed(c, err)
 	}
 	return send(c, a, cookies, false)
+}
+
+// failed answers a request gandhari.org did not answer; the details go to the log, not to the client
+func failed(c *fiber.Ctx, err error) error {
+	if err == errBusy {
+		return c.Status(fiber.StatusServiceUnavailable).SendString("gandhari.org is busy; try again shortly")
+	}
+	log.Printf("dop: %v", err)
+	return c.Status(fiber.StatusBadGateway).SendString("gandhari.org could not be reached")
+}
+
+// cookieHeader is the Cookie header of the request without the reader's own cookies
+func cookieHeader(v string) string {
+	var kept []string
+	for _, part := range strings.Split(v, ";") {
+		name := strings.TrimSpace(part)
+		if i := strings.IndexByte(name, '='); i >= 0 {
+			name = name[:i]
+		}
+		if name != "" && !readerCookies[name] {
+			kept = append(kept, strings.TrimSpace(part))
+		}
+	}
+	return strings.Join(kept, "; ")
 }
 
 // fetch asks gandhari.org for uri with the request's headers: its answer and the cookies it sets
@@ -141,10 +186,19 @@ func fetch(ctx context.Context, c *fiber.Ctx, uri string) (*answer, []string, er
 	if err != nil {
 		return nil, nil, err
 	}
-	for _, h := range []string{"Accept", "Accept-Language", "Content-Type", "Cookie", "X-Requested-With"} {
+	for _, h := range []string{"Accept", "Accept-Language", "Content-Type", "X-Requested-With"} {
 		if v := c.Get(h); v != "" {
 			req.Header.Set(h, v)
 		}
+	}
+	if v := cookieHeader(c.Get("Cookie")); v != "" {
+		req.Header.Set("Cookie", v)
+	}
+	select {
+	case slots <- struct{}{}:
+		defer func() { <-slots }()
+	case <-time.After(slotWait):
+		return nil, nil, errBusy
 	}
 	// uncompressed, so that the page can take the injected files
 	req.Header.Set("Accept-Encoding", "identity")
@@ -153,9 +207,12 @@ func fetch(ctx context.Context, c *fiber.Ctx, uri string) (*answer, []string, er
 		return nil, nil, err
 	}
 	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
 		return nil, nil, err
+	}
+	if len(data) > maxBody {
+		return nil, nil, fmt.Errorf("%s answered more than %d bytes", uri, maxBody)
 	}
 	a := &answer{Status: resp.StatusCode, Header: map[string]string{}, Body: data}
 	for _, h := range []string{"Content-Type", "Last-Modified", "ETag"} {
@@ -185,6 +242,7 @@ func send(c *fiber.Ctx, a *answer, cookies []string, hit bool) error {
 	if c.Method() == fiber.MethodGet && a.Status == http.StatusOK {
 		c.Set(fiber.HeaderCacheControl, "public, max-age=86400")
 	}
+	c.Set(fiber.HeaderXContentTypeOptions, "nosniff")
 	if hit {
 		c.Set("X-Relay-Cache", "hit")
 	} else {
