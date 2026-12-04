@@ -105,7 +105,9 @@ func main() {
 	// Security headers. The reader is not cross-origin isolated (it needs no SharedArrayBuffer), and
 	// require-corp would block the DoP tab's frame, which comes from another origin (-dop-url)
 	app.Use(helmet.New(helmet.Config{CrossOriginEmbedderPolicy: "unsafe-none"}))
-	app.Use(logger.New()) // Logging
+	// One line per request, without the reader's address: time, status, latency, method and path
+	// (without its query). The address is used only in memory, for the limit on reports.
+	app.Use(logger.New(logger.Config{Format: "${time} | ${status} | ${latency} | ${method} | ${path} | ${error}\n"}))
 	// The answers made on each request (the DPD panel, the translations, the dictionaries) at the
 	// default level: brotli 4 and gzip 6. The fastest level (brotli 0) sent a DPD answer of 1.9 MB
 	// as 135 kB instead of 37 kB, for about the same time (10 ms); the best one (brotli 11) takes

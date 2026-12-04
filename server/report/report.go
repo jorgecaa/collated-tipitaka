@@ -6,8 +6,10 @@
 //
 // Each report is kept in server-data/db/reports.db, which only this server writes, and, when the
 // server is given an SMTP account (mail.go), mailed to the maintainer; it is sent nowhere else,
-// since a report may carry the reader's name and email. The field "website" is
-// hidden in the form: only a robot fills it in, and its report is dropped.
+// since a report may carry the reader's name and email. The reader's address is not kept: it
+// is used only in memory, for the limit of reports per address (the column ip, from before,
+// stays empty). The field "website" is hidden in the form: only a robot fills it in, and its
+// report is dropped.
 package report
 
 import (
@@ -153,7 +155,7 @@ func Handle(c *fiber.Ctx) error {
 	created := time.Now().UTC().Format(time.RFC3339)
 	res, err := db.Exec(`INSERT INTO reports (created, name, email, message, word, link, context, ip)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, created, r.Name, r.Email, r.Message,
-		r.Context.Word, r.Context.Link, string(context), c.IP())
+		r.Context.Word, r.Context.Link, string(context), "")
 	if err != nil {
 		log.Printf("report not saved: %s", err)
 		return errorAnswer(c, fiber.StatusInternalServerError, "Report not saved", "report-not-saved", nil)
