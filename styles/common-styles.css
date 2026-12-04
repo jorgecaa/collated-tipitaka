@@ -48,6 +48,7 @@ body {
     --text-page-bg: #f0f0f0;    /* light grey: under the Thai page shown as text (black on it 18.1:1) */
     --reference-green: #35a853; /* green: the counts of the editions in the apparatus popup (3.0:1 on white) */
     --search-reference-color: #1f5f23; /* dark green, as the button that enables the dictionary again under the mouse: the reference of each search hit (7.7:1 on white) */
+    --check-green: #2e7d32;     /* green: the tick of the human check of the report dialog, as the button that enables the dictionary again (5.1:1 on white) */
     --search-hit-color: #cc4400; /* orange, as in the Digital Pali Reader: the words a search found, in its list of hits (4.8:1 on white) */
 
     color: var(--main-color);
