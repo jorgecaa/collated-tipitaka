@@ -165,9 +165,10 @@ const vmTopPaneInfo = new Map([
     ['about', '#about-area'],
     ['editorial', '#editorial-area'],
     ['faq', '#faq-area'],
+    ['privacy', '#privacy-area'],
 ]);
 // the panes that show a document laid out as the editorial policy (styles/editorial.css)
-const DOCUMENT_PANES = ['about', 'editorial', 'faq', 'help'];
+const DOCUMENT_PANES = ['about', 'editorial', 'faq', 'privacy', 'help'];
 const treeContainer = () => qs('.pitaka-tree-container');
 const stopPropagation = e => e.stopPropagation();
 const RIGHTS_SECTION = 'rights-and-licenses';
@@ -177,6 +178,8 @@ const EDITORIAL_SECTION = 'editorial-policy';
 const editorialFiles = import.meta.glob('../data/editorial/*.html', { query: '?raw', import: 'default' });
 const FAQ_SECTION = 'faq';
 const faqFiles = import.meta.glob('../data/faq/*.html', { query: '?raw', import: 'default' });
+const PRIVACY_SECTION = 'privacy';
+const privacyFiles = import.meta.glob('../data/privacy/*.html', { query: '?raw', import: 'default' });
 
 // The help and the rights notice each have their own page within the help pane.
 function splitHelpPages(content) {
@@ -290,9 +293,10 @@ class ViewManager {
         qs('#about-menu-item').addEventListener('click', () => this.loadAbout());
         qs('#editorial-menu-item').addEventListener('click', () => this.loadEditorial());
         qs('#faq-menu-item').addEventListener('click', () => this.loadFaq());
+        qs('#privacy-menu-item').addEventListener('click', () => this.loadPrivacy());
         // the links between the documents open them in the reader (with a modifier key, in a new tab)
         const documentLinks = { [`#${RIGHTS_SECTION}`]: () => this.loadHelp(RIGHTS_SECTION), [`#${EDITORIAL_SECTION}`]: () => this.loadEditorial(),
-            [`#${FAQ_SECTION}`]: () => this.loadFaq() };
+            [`#${FAQ_SECTION}`]: () => this.loadFaq(), [`#${PRIVACY_SECTION}`]: () => this.loadPrivacy() };
         DOCUMENT_PANES.forEach(pane => on(qs(this.getPaneRoot(pane)), 'click', 'a[href^="#"]', (e, link) => {
             const open = documentLinks[link.getAttribute('href')];
             if (!open || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -375,6 +379,10 @@ class ViewManager {
         const languages = Object.keys(faqFiles).map(path => path.match(/faq-([a-z-]+)\.html$/)[1]);
         return this.loadDocument('faq', language => faqFiles[`../data/faq/faq-${language}.html`](), undefined, languages);
     }
+    loadPrivacy() {
+        const languages = Object.keys(privacyFiles).map(path => path.match(/privacy-([a-z-]+)\.html$/)[1]);
+        return this.loadDocument('privacy', language => privacyFiles[`../data/privacy/privacy-${language}.html`](), undefined, languages);
+    }
     // languages: those the document has besides English, its source and fallback
     async loadDocument(pane, load, section, languages = ['es', 'km']) {
         this.documentMeta.set(pane, { load, section, languages });
@@ -382,7 +390,7 @@ class ViewManager {
         this.showPane(pane);
         // the address names the document (and the section of the help), so a reload opens it again
         setDocumentHash(pane == 'help' ? section || 'help'
-            : { about: ABOUT_SECTION, editorial: EDITORIAL_SECTION, faq: FAQ_SECTION }[pane]);
+            : { about: ABOUT_SECTION, editorial: EDITORIAL_SECTION, faq: FAQ_SECTION, privacy: PRIVACY_SECTION }[pane]);
         if (!this.documentRequests.has(pane)) {
             const language = languages.includes(locale()) ? locale() : SOURCE_LANGUAGE;
             const request = load(language).then(html => {
@@ -455,6 +463,7 @@ export function openLinkedDocument() {
     if (name === ABOUT_SECTION) vManager.loadAbout();
     else if (name === EDITORIAL_SECTION) vManager.loadEditorial();
     else if (name === FAQ_SECTION) vManager.loadFaq();
+    else if (name === PRIVACY_SECTION) vManager.loadPrivacy();
     // the help and its sections: those the menu and the help buttons of the options open
     else if (name === 'help' || qs(`#menu-list [sec="${name}"], #options-dialog [sec="${name}"]`)) vManager.loadHelp(name);
 }

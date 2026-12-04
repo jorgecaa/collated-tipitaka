@@ -21,6 +21,7 @@
 #editorial-area [lang="km"] .editorial-preface,
 #about-area [lang="km"] .editorial-preface,
 #faq-area [lang="km"] .editorial-preface,
+#privacy-area [lang="km"] .editorial-preface,
 .editorial-preface.help[lang="km"] {
     font-family: 'Gentium Plus', khmer, serif;
     line-height: 1.65;
@@ -29,21 +30,27 @@
 /* Use the fonts for each script in About and the FAQ. */
 #about-area [lang="si"] .editorial-preface,
 #faq-area [lang="si"] .editorial-preface,
+#privacy-area [lang="si"] .editorial-preface,
 #help-area .editorial-preface.help[lang="si"] { font-family: 'Gentium Plus', sinhala, serif; line-height: 1.65; }
 #about-area [lang="hi"] .editorial-preface,
 #faq-area [lang="hi"] .editorial-preface,
+#privacy-area [lang="hi"] .editorial-preface,
 #help-area .editorial-preface.help[lang="hi"] { font-family: 'Gentium Plus', devanagari, serif; line-height: 1.65; }
 #about-area [lang="th"] .editorial-preface,
 #faq-area [lang="th"] .editorial-preface,
+#privacy-area [lang="th"] .editorial-preface,
 #help-area .editorial-preface.help[lang="th"] { font-family: 'Gentium Plus', thai, serif; line-height: 1.4; font-size: 1.5rem; } /* a small face */
 #about-area [lang="my"] .editorial-preface,
 #faq-area [lang="my"] .editorial-preface,
+#privacy-area [lang="my"] .editorial-preface,
 #help-area .editorial-preface.help[lang="my"] { font-family: 'Gentium Plus', myanmar, serif; line-height: 1.65; }
 #about-area [lang="lo"] .editorial-preface,
 #faq-area [lang="lo"] .editorial-preface,
+#privacy-area [lang="lo"] .editorial-preface,
 #help-area .editorial-preface.help[lang="lo"] { font-family: 'Gentium Plus', lao, serif; line-height: 1.65; }
 #about-area [lang="bn"] .editorial-preface,
 #faq-area [lang="bn"] .editorial-preface,
+#privacy-area [lang="bn"] .editorial-preface,
 #help-area .editorial-preface.help[lang="bn"] { font-family: 'Gentium Plus', bengali, serif; line-height: 1.65; }
 
 .editorial-preface header {

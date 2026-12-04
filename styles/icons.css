@@ -61,6 +61,7 @@
 .icon-plus::before { content: "\e13d"; }
 .icon-search::before { content: "\e151"; }
 .icon-settings::before { content: "\e154"; }
+.icon-shield::before { content: "\e158"; }
 .icon-tag::before { content: "\e17f"; }
 .icon-type::before { content: "\e198"; }
 .icon-wrench::before { content: "\e1b1"; }

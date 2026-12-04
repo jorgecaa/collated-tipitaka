@@ -62,6 +62,7 @@
     "menu.about": "About",
     "menu.editorial": "Editorial Policy",
     "menu.faq": "FAQ",
+    "menu.privacy": "Privacy Policy",
     "menu.rights": "Rights and licences",
     "menu.help": "Help",
 
@@ -454,7 +455,6 @@
     "server.dpd-card-failed": "The grammar card could not be loaded.",
     "server.dpd-card-missing": "Grammar cards are unavailable on this server.",
     "server.scan-missing": "This scanned page is unavailable.",
-    "server.scan-unreachable": "The scan provider could not be reached.",
 
     "grammar.reflexive-short": "reflx",
     "grammar.noun": "noun",
