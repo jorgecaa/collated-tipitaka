@@ -10,8 +10,12 @@
 # the script then asks it for a word and, if the answer does not come from the new release, puts
 # the .prev files back. The download is deleted at the end.
 #
+# The archive is taken only from this repository's release of the tag, over HTTPS, and installed
+# only when it hashes to the SHA-256 GitHub publishes for it (DPD does not sign its releases); only
+# its dpd.db is unpacked, as a regular file of at most MAX_DB_MB.
+#
 # Run by server/tipitaka-dpd-update.timer once a week (a DPD release comes about once a month:
-# most weeks it only asks GitHub and stops). It needs bash, curl, tar with xz, python3 and flock.
+# most weeks it only asks GitHub and stops). It needs bash, curl, sha256sum, python3 and flock.
 #
 # Usage: tools/dpd/update.sh [--check | --dry-run] [--force] [--from PATH/TO/dpd.db] [--no-server]
 #   --check      say which release is installed and which is published; change nothing
@@ -31,6 +35,9 @@ TIPITAKA_DIR="${TIPITAKA_DIR:-$(cd "$HERE/../.." && pwd)}"
 DB_DIR="$TIPITAKA_DIR/server-data/db"
 BUILD="$HERE/build.py"
 REPO="digitalpalidictionary/dpd-db"
+ASSET_NAME="dpd.db.tar.xz"
+MAX_ASSET_MB=1024      # the archive is about 170 MB; a larger one is refused before it is downloaded
+MAX_DB_MB=8192         # the database unpacked is about 2.3 GB; a larger one is refused while unpacking
 API_URL="${DPD_API_URL:-https://api.github.com/repos/$REPO/releases/latest}"
 SERVER_URL="${DPD_SERVER_URL:-http://127.0.0.1:8402}"
 WORK_PARENT="${DPD_WORK_DIR:-/var/tmp}"
@@ -58,6 +65,29 @@ die() { echo "[dpd-update] ERROR: $*" >&2; exit 1; }
 # one run at a time
 exec 9>"$DB_DIR/.dpd-update.lock"
 flock -n 9 || die "another update is running"
+
+# unpack_db ARCHIVE DIR: unpack only the database (one regular file named dpd.db) of a release
+# archive into DIR/dpd.db, in one pass, refusing links, other paths and a database over MAX_DB_MB
+unpack_db() {
+    python3 -I - "$1" "$2/dpd.db" "$MAX_DB_MB" <<'EOF'
+import os, shutil, sys, tarfile
+archive, out, max_mb = sys.argv[1], sys.argv[2], int(sys.argv[3])
+found = False
+with tarfile.open(archive, "r|xz") as tar:
+    for m in tar:
+        if os.path.basename(m.name) != "dpd.db":
+            continue
+        if found or not m.isreg():
+            sys.exit(f"the archive has more than one dpd.db, or one that is not a regular file ({m.name})")
+        if m.size > max_mb << 20:
+            sys.exit(f"dpd.db is {m.size >> 20} MB, more than {max_mb} MB")
+        with tar.extractfile(m) as src, open(out, "xb") as dst:
+            shutil.copyfileobj(src, dst, 1 << 20)
+        found = True
+if not found:
+    sys.exit("the archive has no dpd.db")
+EOF
+}
 
 # the DPD release of a database: its db_info (dpd.db) or info (an extraction) table
 release_of() {
@@ -101,10 +131,12 @@ else
     done
     [[ -n "$JSON" ]] || die "GitHub could not be reached"
     LATEST="$(python3 -I -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])' <<<"$JSON")"
-    ASSET="$(python3 -I -c 'import json, sys
+    # the archive's address, its size and the SHA-256 that GitHub computed when it was uploaded
+    read -r ASSET ASSET_SIZE ASSET_SHA256 < <(python3 -I -c 'import json, sys
 for a in json.load(sys.stdin).get("assets", []):
-    if a["name"] == "dpd.db.tar.xz":
-        print(a["browser_download_url"])' <<<"$JSON")"
+    if a["name"] == sys.argv[1]:
+        d = a.get("digest") or ""
+        print(a["browser_download_url"], a["size"], d[len("sha256:"):] if d.startswith("sha256:") else "-")' "$ASSET_NAME" <<<"$JSON") || true
     log "published: $LATEST"
 fi
 [[ -n "$LATEST" ]] || die "the release is not known"
@@ -120,15 +152,26 @@ fi
 
 (( $(free_mb "$DB_DIR") >= NEED_DB_MB )) || die "less than $NEED_DB_MB MB free in $DB_DIR"
 if [[ -z "$FROM" ]]; then
-    [[ -n "$ASSET" ]] || die "release $LATEST has no dpd.db.tar.xz"
+    [[ -n "${ASSET:-}" ]] || die "release $LATEST has no $ASSET_NAME"
+    # Integrity: the archive must come from this repository's release of that tag, over HTTPS only,
+    # within its size, and hash to the SHA-256 GitHub gives for it; without that hash nothing is
+    # installed. DPD does not sign its releases: this proves the file is the one published there,
+    # not who published it.
+    [[ "$LATEST" =~ ^v[0-9]+(\.[0-9]+)+$ ]] || die "unexpected release tag: $LATEST"
+    [[ "$ASSET" == "https://github.com/$REPO/releases/download/$LATEST/$ASSET_NAME" ]] || die "unexpected address for the archive: $ASSET"
+    [[ "$ASSET_SHA256" =~ ^[0-9a-f]{64}$ ]] || die "GitHub gives no SHA-256 for $ASSET_NAME of $LATEST: not installed"
+    [[ "$ASSET_SIZE" =~ ^[0-9]+$ ]] && (( ASSET_SIZE <= MAX_ASSET_MB << 20 )) || die "$ASSET_NAME is $ASSET_SIZE bytes, over $MAX_ASSET_MB MB"
     (( $(free_mb "$WORK_PARENT") >= NEED_WORK_MB )) || die "less than $NEED_WORK_MB MB free in $WORK_PARENT"
     WORK="$(mktemp -d "$WORK_PARENT/tipitaka-dpd.XXXXXX")"
     log "downloading $ASSET"
-    curl -fL --retry 3 --retry-delay 10 -o "$WORK/dpd.db.tar.xz" "$ASSET"
-    tar -xJf "$WORK/dpd.db.tar.xz" -C "$WORK"
-    rm -f "$WORK/dpd.db.tar.xz"
-    SOURCE="$(find "$WORK" -name dpd.db -type f | head -n1)"
-    [[ -n "$SOURCE" ]] || die "the archive has no dpd.db"
+    curl -fL --proto =https --proto-redir =https --max-filesize "$ASSET_SIZE" --retry 3 --retry-delay 10 \
+        -o "$WORK/$ASSET_NAME" -- "$ASSET"
+    GOT_SHA256="$(sha256sum "$WORK/$ASSET_NAME" | cut -d' ' -f1)"
+    [[ "$GOT_SHA256" == "$ASSET_SHA256" ]] || die "the archive downloaded hashes to $GOT_SHA256, not $ASSET_SHA256 as GitHub says: not installed"
+    log "SHA-256 checked: $GOT_SHA256"
+    unpack_db "$WORK/$ASSET_NAME" "$WORK" || die "the archive was refused"
+    rm -f "$WORK/$ASSET_NAME"
+    SOURCE="$WORK/dpd.db"
     GOT="$(release_of "$SOURCE")"
     [[ "$GOT" == "$LATEST" ]] || die "the database downloaded says ${GOT:-nothing}, not $LATEST"
 fi
