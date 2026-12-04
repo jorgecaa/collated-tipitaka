@@ -26,6 +26,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -206,10 +207,36 @@ func fetch(uri, accept string) (*answer, error) {
 	return a, nil
 }
 
-// send answers the browser with a, which it may keep for a day when it is a success
+// The site's pages carry the visitor counter of the University of Cologne (Matomo, at
+// webstats.dh.uni-koeln.de), which the reader's browser would call directly, with the reader's
+// address: the relay removes it, so that the reader talks only to the reader's own site. Its
+// script, its <noscript> image, and the comments around them.
+var (
+	trackerBlock  = regexp.MustCompile(`(?s)<!--\s*Piwik\s*-->.*?<!--\s*End Piwik Code\s*-->`)
+	trackerScript = regexp.MustCompile(`(?is)<script\b[^>]*>.*?</script>|<noscript\b[^>]*>.*?</noscript>`)
+	trackerMark   = regexp.MustCompile(`(?i)matomo|piwik|_paq\b|webstats\.`)
+)
+
+// stripTrackers removes the visitor counter from a page of the site
+func stripTrackers(page []byte) []byte {
+	page = trackerBlock.ReplaceAll(page, nil)
+	return trackerScript.ReplaceAllFunc(page, func(tag []byte) []byte {
+		if trackerMark.Match(tag) {
+			return nil
+		}
+		return tag
+	})
+}
+
+// send answers the browser with a, which it may keep for a day when it is a success; a page goes
+// without the visitor counter (here, so that the pages already in the cache lose it too)
 func send(c *fiber.Ctx, a *answer, hit bool) error {
 	for h, v := range a.Header {
 		c.Set(h, v)
+	}
+	body := a.Body
+	if strings.HasPrefix(a.Header["Content-Type"], "text/html") {
+		body = stripTrackers(body)
 	}
 	if a.Status == http.StatusOK {
 		c.Set(fiber.HeaderCacheControl, "public, max-age=86400")
@@ -219,7 +246,7 @@ func send(c *fiber.Ctx, a *answer, hit bool) error {
 	} else {
 		c.Set("X-Relay-Cache", "miss")
 	}
-	return c.Status(a.Status).Send(a.Body)
+	return c.Status(a.Status).Send(body)
 }
 
 // the host of a request as relayHost is written: with its port when relayHost has one
