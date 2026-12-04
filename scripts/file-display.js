@@ -323,7 +323,6 @@ export class FileDisplay {
             this.placing = requestAnimationFrame(again);
         };
         this.placing = requestAnimationFrame(again);
-        this.placing = requestAnimationFrame(again);
     }
     changeScript() {
         if (this.script != appSettings.get('paliScript')) {
