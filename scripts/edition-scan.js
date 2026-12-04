@@ -4,7 +4,7 @@
 // popup (Eᵉ, Cᵉ, Sᵉ, Kᵉ) are blue, each with a small eye. Hover previews the scan, and clicking
 // the siglum pins the viewer so it stays open after the pointer leaves both popups.
 //   Eᵉ  Pali Text Society   pts:MN:I:1      → /edition-scans/pts/MN/I/1.jpg (local images)
-//   Cᵉ  Buddha Jayanti      bjt:mn-1:2      → /edition-scans/bjt/mn-1/2 (relayed from pitaka.lk)
+//   Cᵉ  Buddha Jayanti      bjt:mn-1:2      → /edition-scans/bjt/mn-1/2 (redirected to pitaka.lk)
 //   Sᵉ  Thai                se:25:324#21    → /edition-scans/se/25/324.jpg (local images)
 //   Kᵉ  Cambodian           ke:20:1         → /edition-scans/ke/20/1.png (local images; "ke:20:1?": a page
 //                                              whose number the edition does not print)
