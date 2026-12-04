@@ -110,7 +110,8 @@ func getIndex() (*index, error) {
 	}
 	loadMu.Lock()
 	defer loadMu.Unlock()
-	if current != nil && current.build == build {
+	// the same build in a replaced file still needs the new connection: the old one is closed soon
+	if current != nil && current.build == build && current.db == db {
 		return current, nil
 	}
 	idx, err := load(db, build)

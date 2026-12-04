@@ -403,7 +403,9 @@ export class LinkHandler {
         if (!(!isNaN(parseFloat(lineId)) && isFinite(lineId))) {   // not a number
             lineId = 0;
         }
-        if (fileId && !appTree.fileIdToColl[fileId]) {
+        // a file id is letters, digits and hyphens, and must be a key of the tree itself (not an
+        // inherited property such as "constructor")
+        if (fileId && (!/^[\w-]+$/.test(fileId) || !Object.prototype.hasOwnProperty.call(appTree.fileIdToColl, fileId))) {
             Util.showToast(t('link.malformed', { file: fileId }));
         } else if (fileId) { // try to open location
             const coll = appTree.getCollection(fileId);

@@ -27,7 +27,11 @@ const maxBody = 32 << 20
 var (
 	baseURL    = "https://dpdict.net"
 	spanishURL string
-	client     = &http.Client{Timeout: 30 * time.Second}
+	// redirects are not followed, as in the DoP and CPD relays: the upstream must not send the server elsewhere
+	client = &http.Client{
+		Timeout:       30 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 )
 
 // what the cache of DPD's answers holds in memory at most, and for how long it keeps one: DPD is

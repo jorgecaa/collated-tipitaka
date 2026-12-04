@@ -1,7 +1,7 @@
 "use strict";
 
 import { t, locale, uiLanguage, translateStatic, SOURCE_LANGUAGE } from './i18n.js';
-import { append, create, empty, fade, fragment, getText, hide, isVisible, on, qs, qsa, remove, setHtml, show, slide, stop } from './dom.js';
+import { append, create, empty, fade, fragment, getText, hide, isVisible, on, qs, qsa, remove, show, slide, stop } from './dom.js';
 import { escapeLayer, LAYER } from './layers.js';
 
 // The menu and the language menu open and close as disclosures (WAI-ARIA Authoring Practices,
@@ -101,8 +101,10 @@ export class Util {
         document.execCommand('copy');
         document.body.removeChild(el);
     }
+    // the message is shown as text, never as HTML: it may carry what came in the address
     static showToast(toastMsg) {
-        const toast = setHtml(qs('#toast'), toastMsg);
+        const toast = qs('#toast');
+        toast.textContent = toastMsg;
         fade(toast, true, { duration: 300 });
         setTimeout(() => fade(toast, false), 2000);
     }
