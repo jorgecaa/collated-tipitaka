@@ -96,6 +96,9 @@ const THEMES = {
 };
 const THEME_KEYS = [['auto', 'dpd.theme-auto'], ['light', 'dpd.theme-light'], ['dark', 'dpd.theme-dark']];
 
+// the cells of the Sanskrit fields, in the grammar card and in a DPD entry
+const SANSKRIT_FIELD = '.gc-sanskrit > td:last-child, .gc-sanskrit-root > td:last-child, .dpd-sanskrit';
+
 // Pāḷi alphabetical order, for sorting the columns of the grammar dictionary
 const PALI_ORDER = ['√', 'a', 'ā', 'i', 'ī', 'u', 'ū', 'e', 'o', 'k', 'kh', 'g', 'gh', 'ṅ', 'c', 'ch', 'j', 'jh', 'ñ',
     'ṭ', 'ṭh', 'ḍ', 'ḍh', 'ṇ', 't', 'th', 'd', 'dh', 'n', 'p', 'ph', 'b', 'bh', 'm', 'y', 'r', 'l', 'v', 's', 'h', 'ḷ', 'ṃ'];
@@ -270,7 +273,10 @@ class DpdPanel {
         // in the window's own orientation change too (some phones send no resize for it at once)
         window.addEventListener('orientationchange', () => setTimeout(() => this.applyWidth(), 300));
 
-        watchSelections(this.root, text => this.enabled && this.canShow() && this.search(text));
+        // a word chosen on the page opens in DPD, whatever tab was shown last; one chosen in a
+        // Sanskrit field (of the grammar card or of a DPD entry) opens in the MW
+        watchSelections(this.root, (text, target) => this.enabled && this.canShow()
+            && this.search(text, target && target.closest(SANSKRIT_FIELD) ? 'mw' : 'dpd'));
 
         this.applyTheme();
         this.applyOptions();
@@ -625,8 +631,9 @@ class DpdPanel {
             item.mw = grammarCard.lookUp(item.query).then(card => {
                 const fields = card ? card.entries.map(e => e.sanskrit).filter((s, i, all) => s && all.indexOf(s) == i) : [];
                 // DPD does not know the word: as it is, as Sanskrit typed in the search box
-                const groups = card && card.entries.length ? sanskritWords(fields) : [[item.query], [], []];
-                return mwEntries(groups).then(found => Object.assign(found, { sanskrit: fields.join('; ') }));
+                // a Sanskrit word (chosen in a Sanskrit field) as it is too
+                const groups = !item.sanskrit && card && card.entries.length ? sanskritWords(fields) : [[item.query], [], []];
+                return mwEntries(groups).then(found => Object.assign(found, { sanskrit: item.sanskrit ? '' : fields.join('; ') }));
             });
         }
         return item.mw;
@@ -639,13 +646,22 @@ class DpdPanel {
         if (q) this.search(q);
     }
 
-    search(text) {
-        const word = cleanWord(toRoman(cleanWord(text)));
+    // dict: the tab to open the word in ('mw' for a Sanskrit word, looked up as it is); none: the
+    // one shown
+    search(text, dict) {
+        const sanskrit = dict == 'mw';
+        // a Sanskrit field is in Roman letters already, some of which Pāḷi has not (ś, ṛ)
+        const word = sanskrit ? cleanWord(text) : cleanWord(toRoman(cleanWord(text)));
         if (!word) return;
+        if (dict && dict != this.dict) {
+            this.dict = dict;
+            appSettings.set('dpdDictionary', dict);
+            this.closeMenus();
+        }
         if (!this.visible && this.canShow()) this.setVisible(true); // a lookup opens it again
         this.input.value = word;
         this.history = this.history.slice(0, this.historyIndex + 1);
-        this.history.push({ query: word });   // its DPD answer, PED and MW entries and DoP page are kept there once they come
+        this.history.push({ query: word, sanskrit });   // its DPD answer, PED and MW entries and DoP page are kept there once they come
         if (this.history.length > HISTORY_SIZE) this.history.shift();
         this.historyIndex = this.history.length - 1;
         this.showEntries();

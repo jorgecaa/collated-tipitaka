@@ -106,8 +106,9 @@ function isControl(target) {
 }
 
 /**
- * Calls onWord(text) for a double click, or a drag that selects one word, anywhere on the page.
- * A drag inside the panel is left alone: there it selects text to copy.
+ * Calls onWord(text, target) for a double click, or a drag that selects one word, anywhere on the
+ * page, with target the element the mouse was on. A drag inside the panel is left alone: there it
+ * selects text to copy.
  */
 export function watchSelections(panelRoot, onWord) {
     let downX = 0, downY = 0;
@@ -120,7 +121,7 @@ export function watchSelections(panelRoot, onWord) {
             const text = window.getSelection().toString().trim();
             // one word only: a longer selection is text being selected to copy, not a lookup
             // (a phrase is looked up by typing it in the panel's search box)
-            if (text && !/\s/.test(text)) onWord(text);
+            if (text && !/\s/.test(text)) onWord(text, e.target);
         }, 10);
     });
     document.body.addEventListener('dblclick', e => {
@@ -128,6 +129,6 @@ export function watchSelections(panelRoot, onWord) {
         const selection = window.getSelection();
         expandToWord(selection);
         const text = selection.toString().trim();
-        if (text && !/^[⇅▲▼]$/.test(text)) onWord(text); // the sort arrows of a table header
+        if (text && !/^[⇅▲▼]$/.test(text)) onWord(text, e.target); // the sort arrows of a table header
     });
 }

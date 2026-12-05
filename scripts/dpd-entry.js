@@ -40,9 +40,11 @@ function section(id, label, html, { name = '', part = '' } = {}) {
 const partOf = params => Object.keys(params).map(k => `${k}=${encodeURIComponent(params[k])}`).join('&');
 
 // a table of label / value rows, only the rows with a value (DPD writes - for none)
+// the Sanskrit fields carry a class: a word chosen in them is looked up in the MW (dpd-panel.js)
+const SANSKRIT_FIELDS = ['card.sanskrit', 'card.sanskrit-root'];
 function rows(list) {
     return list.filter(([, value]) => value && value != '-').map(([key, value]) =>
-        `<tr><th>${esc(t(key))}</th><td>${value}</td></tr>`).join('');
+        `<tr><th>${esc(t(key))}</th><td${SANSKRIT_FIELDS.includes(key) ? ' class="dpd-sanskrit"' : ''}>${value}</td></tr>`).join('');
 }
 
 // ---------- entries ----------

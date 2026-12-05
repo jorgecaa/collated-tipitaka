@@ -264,7 +264,7 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
     white-space: nowrap;
     pointer-events: none;
 }
-#dpd-panel .dpd-head .dpd-tab.active { background: var(--dpd-primary); border-color: var(--dpd-primary); color: var(--dpd-tip-text); }
+#dpd-panel .dpd-head .dpd-tab.active { background: #000; border-color: #000; color: #fff; }
 #dpd-panel .dpd-status { display: none; margin-top: 2px; font-size: 0.85em; text-align: center; color: var(--dpd-ink, var(--dpd-primary)); }
 
 @-webkit-keyframes dpd-pulse { 0%, 100% { opacity: 0.4; -webkit-transform: scale(0.98); } 50% { opacity: 1; -webkit-transform: scale(1); } }
