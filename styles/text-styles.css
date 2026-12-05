@@ -276,7 +276,6 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 .rp-buttons button.dpd-disable-confirm { background-color: #c62828; border-color: #c62828; color: #ffffff; }
 .rp-buttons button.dpd-disable-confirm:hover { background-color: #a31f1f; border-color: #a31f1f; }
 #apparatus-popup .gc-card { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--ink); }
-.gc-card { cursor: pointer; }
 /* the foot of both popups: the DPD credit on the left, when they show its record, and "Report a problem" on the right */
 .gc-foot { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; }
 .gc-foot .rp-open { margin: 0 0 0 auto; }

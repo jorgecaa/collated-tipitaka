@@ -19,6 +19,7 @@ import { dpdPanel } from './dpd-panel.js';
 import { popupFoot, reportDialog } from './report-dialog.js';
 import { ncpedSenses, preloadNcped } from './ncped.js';
 import { paliSpanishSenses, preloadPaliSpanish } from './pali-spanish.js';
+import { sanskritFieldHtml, sanskritRootHtml } from './sanskrit-words.js';
 import { frameBusy, makePopupFrame, popupBar, resetFrame } from './popup-frame.js';
 
 const SHOW_DELAY = 400;   // ms the mouse rests on a word before the card opens, time to start a selection first
@@ -179,11 +180,6 @@ class GrammarCard {
             button.setAttribute('aria-expanded', expanded);
             button.textContent = t(expanded ? 'ui.see-less' : 'ui.see-more');
             if (!button.closest('.mobile-card')) placeCard(button);
-        });
-        on(document.body, 'click', '.gc-card', (e, card) => {
-            if (card.closest('.mobile-card') || e.target.closest('a, button, .gc-tabs') || !dpdPanel.enabled) return;
-            dpdPanel.setVisible(true);
-            dpdPanel.search(card.getAttribute('form'));
         });
         apparatusPopup.setSection(word => this.cardFor(word));
         document.addEventListener('ui-language-change', () => this.changeEdition());
@@ -444,7 +440,9 @@ class GrammarCard {
                 if (compact && !['card.meaning', 'card.construction', 'card.grammar'].includes(key)) return;
                 const text = value(e);
                 if (text || (key == 'card.grammar' && answer.grammar && answer.grammar.length)) {
-                    const html = dpdHtml(text);
+                    // the words of the Sanskrit fields marked: a double click looks them up in the MW
+                    const html = key == 'card.sanskrit' ? sanskritFieldHtml(text)
+                        : key == 'card.sanskrit-root' ? sanskritRootHtml(text) : dpdHtml(text);
                     const value = key == 'card.meaning' ? definitionHtml(html)
                         : key == 'card.grammar' ? html + grammarTable(answer.grammar) : html;
                     rows += `<tr class="gc-${key.slice(5)}"><td>${escapeHtml(t(key))}</td><td>${value}</td></tr>`;

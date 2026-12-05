@@ -273,10 +273,14 @@ class DpdPanel {
         // in the window's own orientation change too (some phones send no resize for it at once)
         window.addEventListener('orientationchange', () => setTimeout(() => this.applyWidth(), 300));
 
-        // a word chosen on the page opens in DPD, whatever tab was shown last; one chosen in a
-        // Sanskrit field (of the grammar card or of a DPD entry) opens in the MW
-        watchSelections(this.root, (text, target) => this.enabled && this.canShow()
-            && this.search(text, target && target.closest(SANSKRIT_FIELD) ? 'mw' : 'dpd'));
+        // a word chosen on the page opens in DPD, whatever tab was shown last; one of the words
+        // of a Sanskrit field (of the grammar card or of a DPD entry) in the MW, and the rest of
+        // that field (+, brackets, notes) looks nothing up
+        watchSelections(this.root, (text, target) => {
+            if (!this.enabled || !this.canShow()) return;
+            if (!target || !target.closest(SANSKRIT_FIELD)) return this.search(text, 'dpd');
+            if (target.closest('.sanskrit-word')) this.search(text, 'mw');
+        });
 
         this.applyTheme();
         this.applyOptions();
@@ -650,8 +654,9 @@ class DpdPanel {
     // one shown
     search(text, dict) {
         const sanskrit = dict == 'mw';
-        // a Sanskrit field is in Roman letters already, some of which Pāḷi has not (ś, ṛ)
-        const word = sanskrit ? cleanWord(text) : cleanWord(toRoman(cleanWord(text)));
+        // a Sanskrit field is in Roman letters already, some of which Pāḷi has not (ś, ṛ); a root
+        // is written with √, a headword of the MW without it
+        const word = sanskrit ? cleanWord(text.replace(/√/g, '')) : cleanWord(toRoman(cleanWord(text)));
         if (!word) return;
         if (dict && dict != this.dict) {
             this.dict = dict;

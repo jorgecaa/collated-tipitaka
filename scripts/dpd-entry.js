@@ -12,6 +12,7 @@
 
 import { t } from './i18n.js';
 import { grammarCase, grammarNotation } from './dpd-tables.js';
+import { sanskritFieldHtml, sanskritRootHtml } from './sanskrit-words.js';
 
 const esc = value => String(value == null ? '' : value)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -82,7 +83,7 @@ function grammarRows(e) {
         ['card.notes', markup(e.notes || '')],
         ['dpd.field-cognate', esc(e.cognate)],
         ['dpd.field-non-ia', esc(e.non_ia)],
-        ['card.sanskrit', e.sanskrit ? `<i>${esc(e.sanskrit)}</i>` : ''],
+        ['card.sanskrit', e.sanskrit ? `<i>${sanskritFieldHtml(e.sanskrit)}</i>` : ''],
         ['dpd.field-stem', esc([e.stem, e.pattern].filter(Boolean).join(' '))],
         ['dpd.field-origin', esc(e.origin)],
         ['dpd.field-link', e.link ? String(e.link).split(/\s+/).filter(l => /^https?:\/\//.test(l))
@@ -134,7 +135,7 @@ function rootHtml(r) {
         ['dpd.field-root-meaning', esc(r.root_meaning)],
         ['dpd.field-root-in-compounds', esc(r.root_in_comps)],
         ['dpd.field-root-example', esc(r.root_example)],
-        ['card.sanskrit-root', esc([r.sanskrit_root, r.sanskrit_root_class, r.sanskrit_root_meaning && `(${r.sanskrit_root_meaning})`]
+        ['card.sanskrit-root', sanskritRootHtml([r.sanskrit_root, r.sanskrit_root_class, r.sanskrit_root_meaning && `(${r.sanskrit_root_meaning})`]
             .filter(Boolean).join(' '))],
         ['dpd.field-dhatupatha', esc([r.dhatupatha_num, r.dhatupatha_root, r.dhatupatha_pali, r.dhatupatha_english]
             .filter(v => v && v != '-').join(' '))],
