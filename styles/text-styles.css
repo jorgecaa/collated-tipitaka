@@ -384,9 +384,15 @@ pb.click.highlighted { color: var(--paper); border-color: var(--ink); background
 .tab-content > div.uni.has-sub > :not(.sub-num):not(.hangnum):not(.line-text) { flex: 0 0 100%; }
 .tab-content .sub-num::before {
     content: "\a7\202f" attr(data-sub); direction: ltr; /* § and a narrow no-break space before the number */ unicode-bidi: isolate;
-    font-size: 9.5pt; font-weight: normal; font-style: normal; letter-spacing: 0; word-spacing: normal;
+    font-size: calc(9.5pt * var(--sub-scale, 1)); font-weight: normal; font-style: normal; letter-spacing: 0; word-spacing: normal;
     color: var(--ink); cursor: default;
 }
+/* the digits of the other scripts are drawn smaller than the Roman ones at one size (measured in
+   their fonts, 2026-12: Thai about 0.57 of the Roman height, Devanagari and Bengali 0.85, Lao,
+   Myanmar and Khmer smaller in their round digits): each is enlarged to read as the Roman number */
+.tab-content[script=th] { --sub-scale: 1.9; }
+.tab-content[script=hi], .tab-content[script=be] { --sub-scale: 1.2; }
+.tab-content[script=lo], .tab-content[script=my], .tab-content[script=km] { --sub-scale: 1.3; }
 /* the pointer on the number: the number enlarged above it, as the magnifier of the apparatus popup
    (#reading-zoom) shows a reading (file-display.js) */
 #sub-zoom { display: none; position: fixed; z-index: 210; box-sizing: border-box; pointer-events: none;
