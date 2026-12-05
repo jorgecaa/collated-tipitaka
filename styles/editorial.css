@@ -103,7 +103,7 @@
     border: 1px solid var(--border-color);
 }
 .help-figure figcaption { margin-top: 0.5em; }
-.help-figure li::marker { color: #a13c0d; font-weight: bold; }
+.help-figure li::marker { color: var(--marker-color); font-weight: bold; }
 
 .editorial-preface.about ol { padding-inline-start: 1.6em; }
 .editorial-preface.about li + li { margin-top: 0.5em; }

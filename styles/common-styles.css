@@ -24,6 +24,7 @@ body {
  * tab (--tree-way-color), the purple part of speech at the top right of the grammar card
  * (--pos-color), and the light grey under the page of the Thai edition, shown as text beside the
  * apparatus popup (--text-page-bg).
+ * In the dark theme (below) the ink is light and the paper dark: the same rules, inverted.
  */
 :root {
     --ink: #000;
@@ -50,6 +51,12 @@ body {
     --search-reference-color: #1f5f23; /* dark green, as the button that enables the dictionary again under the mouse: the reference of each search hit (7.7:1 on white) */
     --check-green: #2e7d32;     /* green: the tick of the human check of the report dialog, as the button that enables the dictionary again (5.1:1 on white) */
     --search-hit-color: #cc4400; /* orange, as in the Digital Pali Reader: the words a search found, in its list of hits (4.8:1 on white) */
+    --hairline: rgba(0, 0, 0, 0.12); /* the faint line between the hits of a search */
+    --page-tag-grey: #666666;   /* the boxed page tags (5.7:1 on white) */
+    --highlight-bg: #fff3b0;    /* pale yellow under dark text: the buttons of the related text */
+    --highlight-strong-bg: #ffe675; /* yellow under dark text: those buttons under the mouse, the reading found in a scan's text */
+    --marker-color: #a13c0d;    /* the numbers of the help's figures (6.8:1 on white) */
+    color-scheme: light;
 
     color: var(--main-color);
     background-color: var(--main-bcolor);
@@ -60,6 +67,40 @@ body {
 body {
     background-color: var(--paper);
 }
+
+/*
+ * The dark theme (scripts/theme.js: the system's, or chosen in the options): ink and paper change
+ * places, light grey on near black, and each colour above is lightened to keep its contrast on the
+ * dark paper (WCAG 1.4.3, at least 4.5:1 for text). The brown becomes a light grey, with dark text on it.
+ * Images (the scans, the flags, the logo) are not changed.
+ */
+:root[data-theme="dark"] {
+    --ink: #d4d4d4;               /* light grey: the text, 12.0:1 on the dark paper */
+    --paper: #181818;             /* near black */
+
+    --scan-link-color: #8ab4f8;   /* 8.4:1 on the dark paper */
+    --diff-color: #8ab4f8;
+    --meaning-color: #f0a35e;     /* 8.5:1 */
+    --accent-bg: #eaeaea;         /* light grey in place of the brown: the bands, tabs and pressed buttons */
+    --accent-text: #181818;       /* with the dark paper's colour on it (14.8:1) */
+    --pin-color: #e53935;         /* white on it 4.2:1, as a pressed pin */
+    --tree-way-color: #8ab4f8;
+    --pos-color: #ce93d8;         /* 7.4:1 */
+    --text-page-bg: #303030;      /* a little lighter than the paper; the ink on it 8.9:1 */
+    --reference-green: #5bbf73;   /* 7.7:1 */
+    --search-reference-color: #81c995; /* 9.1:1 */
+    --check-green: #66bb6a;
+    --search-hit-color: #ff8a50;  /* 7.6:1 */
+    --hairline: rgba(255, 255, 255, 0.16);
+    --page-tag-grey: #a0a0a0;     /* 6.8:1 */
+    --highlight-bg: #4d4200;      /* the ink on it 6.8:1 */
+    --highlight-strong-bg: #6b5c00;
+    --marker-color: #f0a35e;
+    color-scheme: dark;
+}
+/* the Roman Pāḷi text a little lighter in the dark theme (light letters on a dark ground look
+   heavier): weight 350, a face of its own (tools/fonts/build.py); bold inside it stays bold */
+:root[data-theme="dark"] .tab-content[lang="pi-Latn"] { font-weight: 350; }
 
 input,
 select,

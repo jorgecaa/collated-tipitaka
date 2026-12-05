@@ -54,6 +54,7 @@
 .icon-message-square::before { content: "\e117"; }
 .icon-minimize::before { content: "\e11a"; }
 .icon-minus::before { content: "\e11c"; }
+.icon-moon::before { content: "\e11e"; }
 .icon-move-horizontal::before { content: "\e1c6"; }
 .icon-network::before { content: "\e125"; }
 .icon-palette::before { content: "\e1dd"; }
@@ -62,6 +63,7 @@
 .icon-search::before { content: "\e151"; }
 .icon-settings::before { content: "\e154"; }
 .icon-shield::before { content: "\e158"; }
+.icon-sun::before { content: "\e178"; }
 .icon-tag::before { content: "\e17f"; }
 .icon-type::before { content: "\e198"; }
 .icon-wrench::before { content: "\e1b1"; }

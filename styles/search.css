@@ -115,7 +115,7 @@ details.search-filter[open] > summary::before { content: "\e06d"; /* chevron-dow
 /* a book: a band like those of the tree, over its hits */
 .search-book { margin: 0.4rem 0 0.1rem; padding: 0.25rem 0.5rem; border-radius: 0.5rem; background-color: var(--accent-bg); color: var(--accent-text); }
 .search-hit { padding: 0.3rem 0.4rem; cursor: pointer; }
-.search-hit + .search-hit { border-top: 1px solid rgba(0, 0, 0, 0.12); }
+.search-hit + .search-hit { border-top: 1px solid var(--hairline); }
 .search-hit:hover, .search-hit:focus { box-shadow: inset 3px 0 0 var(--ink); outline: none; }
 .search-hit.opened { background-color: var(--text-page-bg); }
 /* its reference, as in the Digital Pali Reader: every level above it, then its paragraph */

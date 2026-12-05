@@ -1,0 +1,13 @@
+/* TEMPORARY, for the dark-mode branch only: the sliders of scripts/color-lab.js (?colors) */
+#color-lab {
+    position: fixed; left: 8px; bottom: 8px; z-index: 10000; width: 300px; padding: 6px 8px;
+    background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); font: 12px monospace;
+}
+#color-lab .cl-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+#color-lab .cl-name { width: 52px; }
+#color-lab input[type=range] { flex: 1 1 auto; min-width: 0; }
+#color-lab .cl-value { width: 56px; text-align: right; }
+#color-lab .cl-ratio { text-align: right; padding-top: 2px; }
+#color-lab .cl-ratio.low { color: var(--pin-color); font-weight: bold; }
+#color-lab .cl-ratio.aaa { color: var(--check-green); font-weight: bold; }

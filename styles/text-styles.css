@@ -2,7 +2,8 @@
 
 .tab-contents { word-break: break-word; }
 .tab-content { font-size: var(--text-size, 16px); } /* the text size setting applies only to the text being read */
-.tab-content { line-height: 1.5; word-spacing: 6px; } /* 6px on top of the space; justified lines stretch further */
+.tab-content { line-height: 1.65; word-spacing: 6px; } /* 6px on top of the space; justified lines stretch further */
+.tab-content[lang="pi-Latn"] { letter-spacing: 0.01em; } /* the Roman Pāḷi text, its letters a little apart */
 .tab-content { padding: 0.3rem 0.6rem 0.3rem 0.6rem; border-right: 1px solid var(--border-color) }
 
 /* one row of tabs: they narrow down to a minimum width, then the row scrolls sideways, without a scrollbar */
@@ -138,7 +139,7 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-notes { margin-top: 0.45rem; font-size: 0.85em; }
 #apparatus-popup .ap-notes-label { font-weight: bold; }
 #apparatus-popup .ap-notes ul { margin: 0.15rem 0 0; padding-inline-start: 1.25em; }
-#apparatus-popup .ap-dop-error { color: #c62828; }
+#apparatus-popup .ap-dop-error { color: var(--pin-color); }
 #apparatus-popup .ap-unavailable { color: var(--icon-color); }
 #apparatus-popup .ap-national { color: var(--scan-link-color); }
 #apparatus-popup .ap-scan { cursor: pointer; }
@@ -178,7 +179,7 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #edition-scan .es-scan-pane { display: flex; flex-direction: column; }
 #edition-scan .es-text-pane { overflow: auto; padding: 0.65rem 0.85rem; line-height: 1.5; }
 #edition-scan .es-text-pane [lang="pi-Latn"] { font-family: 'Noto Sans', sans-serif; white-space: pre-wrap; overflow-wrap: break-word; }
-#edition-scan .es-reading-match { background-color: #ffe675; color: var(--ink); }
+#edition-scan .es-reading-match { background-color: var(--highlight-strong-bg); color: var(--ink); }
 #edition-scan .es-message { padding: 0.5rem; font-size: 0.9rem; }
 #edition-scan .es-foot { flex: 0 0 auto; padding: 0.25rem 0.5rem; border-top: 1px solid var(--ink); font-size: 0.75rem; line-height: 1.3; }
 #edition-scan .es-distribution { margin-top: 0.2rem; }
@@ -328,7 +329,7 @@ pb:hover {text-decoration: underline;}
 pb.click, .custom-radio .option pd.click {
     display: inline-block; padding: 1pt 3pt; line-height: 1; vertical-align: 0.1em;
     font-family: 'Noto Sans', sans-serif; font-size: 9pt; font-weight: normal; font-style: normal; text-indent: 0;
-    color: #666666; border: 1px solid #666666; background-color: var(--paper);
+    color: var(--page-tag-grey); border: 1px solid var(--page-tag-grey); background-color: var(--paper);
 }
 .custom-radio .option pd.click { margin-left: 5pt; }
 pb.click.highlighted { color: var(--paper); border-color: var(--ink); background-color: var(--ink); }

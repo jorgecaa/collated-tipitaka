@@ -31,9 +31,12 @@ html, body { height: 100%; overflow: hidden; margin: 0; }
 }
 
 #nav-bar { flex: 0 0 auto; width: 100%; min-width: 0; }
-/* The title is centred on the whole bar: the language menu is taken out of the flow, at the right. */
+/* The title is centred on the whole bar: the theme button and the language menu are taken out of the flow, at the right. */
 .title-bar { position: relative; }
-.title-bar .lang-toggle { position: absolute; right: 8pt; top: 50%; transform: translateY(-50%); }
+.title-bar .title-bar-end { position: absolute; right: 8pt; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 4pt; }
+/* the theme button shows the theme it leads to: a moon in the light theme, a sun in the dark */
+.theme-toggle .icon-sun, [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+[data-theme="dark"] .theme-toggle .icon-sun { display: inline; }
 /* the dedication under the title bar; the two are always shown */
 #dedication { margin: 0; padding: 3pt 8pt; text-align: center; font-style: italic; font-size: 0.9rem; border-bottom: 1px solid var(--ink); background-color: var(--paper); }
 /* the language menu is offered only when there is more than one language */
@@ -63,7 +66,7 @@ body.single-language .lang-toggle { display: none !important; }
    shows only its icon (it keeps its name), the title is smaller and may take two lines, BETA after it */
 @media screen and (max-width: 40em) {
     .title-bar .lang-toggle .lang-current { display: none; }
-    #title-bar-text { padding: 0 52px; }
+    #title-bar-text { padding: 0 100px 0 52px; } /* on the right, the theme and language buttons */
     #title-bar-text .title-box { display: flex; flex-flow: row wrap; justify-content: center; align-items: center; }
     #title-bar-text span { font-size: 26px; white-space: normal; }
     #title-bar-text .beta-badge { position: static; transform: none; margin-left: 0.4rem; }
@@ -173,8 +176,8 @@ button.related-subcommentary, button.related-back-to-text {
     flex: 0 0 auto; padding-inline: 0.6rem; white-space: nowrap;
     color: var(--ink); font-size: 0.875rem; font-weight: 600;
 }
-button.related-subcommentary, button.related-back-to-text { background-color: #fff3b0; }
-button.related-subcommentary:hover, button.related-back-to-text:hover { background-color: #ffe675; }
+button.related-subcommentary, button.related-back-to-text { background-color: var(--highlight-bg); }
+button.related-subcommentary:hover, button.related-back-to-text:hover { background-color: var(--highlight-strong-bg); }
 @media (pointer: coarse) {
     .related-head { min-height: 49px; }
     button.related-subcommentary, button.related-back-to-text { min-height: 44px; }

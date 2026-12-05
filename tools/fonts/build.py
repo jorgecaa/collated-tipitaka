@@ -9,6 +9,18 @@ English or Roman interface gets about 75 kB per face instead of 200 kB. Writes
 fonts/noto-sans/NotoSans-<Face>.<part>.woff2 and the @font-face rules between the markers
 in styles/font-styles.css.
 
+The Roman Pali text in the dark theme is drawn at weight 350 (styles/common-styles.css), lighter
+than the regular 400, since light letters on a dark ground look heavier than dark on light. The
+static faces have no such weight, so it is an instance at wght 350 of Noto Sans' variable font
+(tools/fonts/source/noto-sans/NotoSans-Variable*.woff2: the googlefonts/variable-ttf fonts of the
+release NotoSans-v2.015 of github.com/notofonts/latin-greek-cyrillic, the version of the static
+faces, only compressed to WOFF2), cut to the "latin" part, which has the Roman Pali letters, and
+the "latin-ext" part, for the rarer letters of the notes, since a face of weight 350 that lacks a
+letter would leave it to the next family, not to the 400 face:
+fonts/noto-sans/NotoSans-350{,Italic}.{latin,latin-ext}.woff2, in the same family at font-weight 350, so that
+bold inside the text still takes the 700 face and a page that never asks for 350 (the light
+theme, the other scripts) never downloads it.
+
 Playball (the title, "A Collated Tipiṭaka") keeps only the letters of the title:
 fonts/playball/Playball-Regular.title.woff2. Gentium Plus (the translation under each
 paragraph) is copied whole, as it is in tools/fonts/source/gentium-plus/: its licence reserves
@@ -34,9 +46,10 @@ The full fonts are kept in tools/fonts/source/. Run again after adding an icon o
   python3 tools/fonts/build.py
 Needs fontTools with brotli (pip install fonttools brotli).
 """
-import glob, json, os, pathlib, re, shutil, sys
+import glob, json, os, pathlib, re, shutil, sys, tempfile
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -49,6 +62,8 @@ LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,
 # and the combining macron and dot below: kept with "latin"
 PALI = ("U+0100-0101,U+012A-012B,U+015A-015B,U+015E-015F,U+016A-016B,U+0304,U+0323,U+1E0C-1E0D,U+1E24-1E25,"
         "U+1E36-1E39,U+1E40-1E47,U+1E5A-1E5D,U+1E62-1E63,U+1E6C-1E6D")
+# the faces drawn from the variable font: file, source file, weight, style
+LIGHT_FACES = [("350", "NotoSans-Variable.woff2", 350, "normal"), ("350Italic", "NotoSans-VariableItalic.woff2", 350, "italic")]
 FACES = [  # file, weight, style
     ("Regular", "400", "normal"), ("Italic", "400", "italic"),
     ("SemiBold", "600", "normal"), ("SemiBoldItalic", "600", "italic"),
@@ -135,6 +150,22 @@ def noto_sans():
             rules.append(f"@font-face {{ font-family: 'Noto Sans'; font-weight: {weight}; font-style: {style}; font-display: swap; "
                          f"src: url('../fonts/noto-sans/{file}') format('woff2'); unicode-range: {ranges}; }}")
         print(f"Noto Sans {face}: {os.path.getsize(src) // 1024} kB -> latin {sizes[0]} kB, latin-ext {sizes[1]} kB, rest {sizes[2]} kB")
+    rules.append("/* the Roman Pāḷi text in the dark theme: an instance of the variable font at wght 350, its \"latin\" and \"latin-ext\" parts */")
+    for face, source, weight, style in LIGHT_FACES:
+        variable = TTFont(os.path.join(SOURCE, "noto-sans", source))
+        static = instancer.instantiateVariableFont(variable, {"wght": weight, "wdth": 100})
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, f"NotoSans-{face}.ttf")
+            static.flavor = None
+            static.save(src)
+            cmap = set(TTFont(src).getBestCmap())
+            sizes = []
+            for name, cps in (("latin", latin), ("latin-ext", latin_ext)):
+                file = f"NotoSans-{face}.{name}.woff2"
+                sizes.append(cut(src, cps & cmap, os.path.join(out_dir, file)) // 1024)
+                rules.append(f"@font-face {{ font-family: 'Noto Sans'; font-weight: {weight}; font-style: {style}; font-display: swap; "
+                             f"src: url('../fonts/noto-sans/{file}') format('woff2'); unicode-range: {as_ranges(cps)}; }}")
+        print(f"Noto Sans {face}: latin {sizes[0]} kB, latin-ext {sizes[1]} kB")
     rules.append(END)
     write_rules(BEGIN, END, rules)
 

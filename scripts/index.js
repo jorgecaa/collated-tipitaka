@@ -19,6 +19,7 @@ import { grammarCard } from './grammar-card.js';
 import { FileDisplay } from './file-display.js';
 import { initCopyText } from './copy-text.js';
 import { initReadingWidth } from './reading-width.js';
+import { applyTheme } from './theme.js';
 import { MobileReader } from './mobile-reader.js';
 
 // the texts opened at startup (the link's, the kept tabs'), asked for by the head of the page
@@ -139,6 +140,15 @@ populateFormatSelect(appSettings.pageTagFormatList, qs('#pagetag-format-select')
     updatePageTagToggle(val);
 });
 populateFormatSelect(appSettings.copyFormatList, qs('#copy-format-select'), 'copyFormat');
+populateFormatSelect(appSettings.themeList, qs('#theme-select'), 'theme', applyTheme);
+applyTheme();
+// TEMPORARY (dark-mode branch): the colour panel, with ?colors in the address; remove before merging
+if (/[?&]colors\b/.test(location.search)) import('./color-lab.js');
+// the button left of the language menu: the other theme than the one shown, kept as the choice of the options
+qs('.theme-toggle').addEventListener('click', () => {
+    const val = document.documentElement.getAttribute('data-theme') == 'dark' ? 'light' : 'dark';
+    childrenOf(qs('#theme-select'), `[value="${val}"]`).forEach(option => option.click());
+});
 initCopyText();
 initReadingWidth();
 // the button next to Text: hides the page marks, or shows them again in the last format chosen in the menu

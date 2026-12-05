@@ -283,6 +283,8 @@ class DpdPanel {
         });
 
         this.applyTheme();
+        // 'auto' takes the reader's colours, which change with its theme (scripts/theme.js)
+        document.addEventListener('themechange', () => this.applyTheme());
         this.applyOptions();
         this.setEnabled(appSettings.get('dpdEnabled') !== false, true); // enabled until it is disabled
         this.setVisible(appSettings.get('dpdPanel') !== false); // shown until it is hidden

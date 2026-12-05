@@ -32,6 +32,13 @@ const textSizeList = new Map([
     ['32', ['settings.size.xxl', '<i style="font-size: 24px">Aa</i>']],
 ]);
 
+// the colour theme (scripts/theme.js): the system's, or always light or dark
+const themeList = new Map([
+    ['auto', ['settings.theme.auto', '']],
+    ['light', ['settings.theme.light', '']],
+    ['dark', ['settings.theme.dark', '']],
+]);
+
 const tabViewList = new Map([
     ['disabled', ['settings.view.single', '<i class="icon icon-folder"/>']],
     ['tabbed', ['settings.view.tabbed', '<i class="icon icon-folders"/>']],
@@ -56,6 +63,7 @@ const defaultSettings = { // to be used when not found in local storage
     paliScript: Script.RO,
     tabViewFormat: 'disabled',
     copyFormat: 'clean',
+    theme: 'auto',
 };
 
 class AppSettings {
@@ -68,6 +76,7 @@ class AppSettings {
         this.textSizeList = textSizeList;
         this.tabViewList = tabViewList;
         this.copyFormatList = copyFormatList;
+        this.themeList = themeList;
     }
     // functions to read/write to local storage and change
     set(prop, value) {

@@ -27,6 +27,17 @@
     <link rel="stylesheet" href="./styles/mobile.css" />
 
     <script>
+        // the colour theme before the first paint, so that a dark page does not flash white
+        // (scripts/theme.js keeps it after; 'auto' follows the system)
+        (function () {
+            try {
+                var choice = JSON.parse(localStorage.getItem('settings') || '{}').theme || 'auto';
+                var dark = choice == 'dark' || (choice == 'auto' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+            } catch (e) { /* no storage: the style sheets' light theme */ }
+        })();
+    </script>
+    <script>
         // Polyfill globalThis for Android 7 / Chrome < 71
         if (typeof globalThis === 'undefined') {
             var globalThis = window;
@@ -58,10 +69,16 @@
                 <img class="title-logo" src="./images/logo.png" alt="" width="31" height="40">
                 <div id="title-bar-text"><div class="title-box"><span data-i18n="nav.title">A Collated Tipiṭaka</span><i
                         class="beta-badge UT" data-i18n="nav.beta"></i></div></div>
-                <!-- language menu: the language sets both the interface and the Pali script -->
-                <button type="button" class="button lang-toggle" aria-controls="lang-menu"
-                    data-i18n-title="nav.language-menu-title" data-i18n-label="nav.language-menu-title"><i class="icon icon-languages" aria-hidden="true"></i> <i
-                        class="lang-current UT"></i></button>
+                <div class="title-bar-end">
+                    <!-- light or dark: the other theme than the one shown (scripts/theme.js); a moon in the light theme, a sun in the dark -->
+                    <button type="button" class="button theme-toggle" aria-pressed="false"
+                        data-i18n-title="nav.theme-toggle" data-i18n-label="nav.theme-toggle"><i class="icon icon-moon" aria-hidden="true"></i><i
+                            class="icon icon-sun" aria-hidden="true"></i></button>
+                    <!-- language menu: the language sets both the interface and the Pali script -->
+                    <button type="button" class="button lang-toggle" aria-controls="lang-menu"
+                        data-i18n-title="nav.language-menu-title" data-i18n-label="nav.language-menu-title"><i class="icon icon-languages" aria-hidden="true"></i> <i
+                            class="lang-current UT"></i></button>
+                </div>
             </nav>
             <!-- dedication under the title bar, always shown with it -->
             <p id="dedication" class="UT" data-i18n="nav.dedication"></p>
@@ -253,6 +270,9 @@
             <h3><i class="icon icon-copy"></i> <i class="UT" data-i18n="settings.copy"></i><button type="button" class="help-button"
                     sec="copy-select" data-i18n-label="menu.help"></button></h3>
             <div id="copy-format-select" class="custom-radio"></div>
+
+            <h3><i class="icon icon-palette"></i> <i class="UT" data-i18n="settings.theme"></i></h3>
+            <div id="theme-select" class="custom-radio"></div>
         </div>
     </dialog>
     <dialog id="generic-dialog"></dialog>
