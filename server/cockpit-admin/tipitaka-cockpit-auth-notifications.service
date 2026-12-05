@@ -1,0 +1,7 @@
+[Unit]
+Description=Empty the Cockpit gateway's notification file (its one-time codes and the requester's IP address) once they are old
+
+[Service]
+Type=oneshot
+# the codes are for immediate use: a notification older than 15 minutes is emptied
+ExecStart=/usr/bin/find /var/lib/private/tipitaka-cockpit-auth -maxdepth 1 -name notification.txt -size +0 -mmin +15 -exec truncate -s 0 {} \;

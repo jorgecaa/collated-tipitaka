@@ -8,6 +8,7 @@ import { writeApparatusIndex } from './tools/collation-import/apparatus-index.mj
 
 import { titleIndexSummary } from './tools/title-index/summary.mjs';
 import { precompress } from './tools/precompress/precompress.mjs';
+import { writeScriptPolicy } from './tools/csp/csp.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -79,7 +80,8 @@ function startupHead() {
     };
 }
 
-// Build only: brotli copies of the built files (dist/<file>.br), sent by the Go server to the
+// Build only: the script part of the Content Security Policy written into index.html, then
+// brotli copies of the built files (dist/<file>.br), sent by the Go server to the
 // browsers that accept brotli (tools/precompress, server/precompressed)
 function precompressBuild() {
     let outDir = '';
@@ -87,7 +89,8 @@ function precompressBuild() {
         name: 'precompress',
         apply: 'build',
         configResolved: config => { outDir = resolve(config.root, config.build.outDir); },
-        closeBundle: () => precompress(outDir),
+        // the script policy first (tools/csp): it changes index.html, which is then compressed
+        closeBundle: () => { writeScriptPolicy(outDir); return precompress(outDir); },
     };
 }
 
