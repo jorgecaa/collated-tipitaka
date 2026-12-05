@@ -14,6 +14,8 @@ export const dividerMarks = new WeakMap();
 // the children of el that match selector, as an array
 const childrenOf = (el, selector) => Array.prototype.filter.call(el.children, child => child.matches(selector));
 // a line span, or an array of them (the lines just built), as an array
+// a space between words: a text node of spaces, or the span of the space inside a collated reading
+const isSpace = n => !n.textContent.trim() && (n.nodeType == Node.TEXT_NODE || (n.classList && n.classList.contains('collated-gap')));
 const spansOf = span => Array.isArray(span) ? span : [span];
 const escapeText = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -100,32 +102,90 @@ export class PageTag {
     // A full-width rule with the Myanmar page number where each scanned page starts, to tell
     // the pages apart in the text; only shown while the scan panel is open (text-styles.css).
     // In the VRI texts the <pb M> mark comes after the first word of the Myanmar page
-    // ("Katamo <pb M=1.245/> ca…" — page 245 starts at "Katamo"), so the rule goes before
-    // that word, together with any opening punctuation stuck to it (“Katamo).
+    // ("Katamo <pb M=1.245/> ca…" — page 245 starts at "Katamo"; checked against the scans in
+    // every collection), so the rule and the mark itself go before that word, together with any
+    // opening punctuation stuck to it (“Katamo). When that word begins its line and the titles
+    // just before the line (cha, tit, sub) are printed at the top of the same page, the rule goes
+    // before those titles; the mark stays in its own line (FileDisplay.pageMarkOf counts the
+    // marks per line).
     static addPageDivider(pb) {
         const page = (pb.getAttribute('M') || '').split('.')[1];
         if (!page) return;
         const divider = create('span', { class: 'page-divider' }, page);
         dividerMarks.set(divider, pb);
         pageDividers.set(pb, divider);
-        // the previous word, skipping spaces, other page marks and footnotes
+        // the previous word, skipping spaces (also those of a collated reading of several words,
+        // span.collated-gap), other page marks and footnotes
         let n = pb.previousSibling;
-        while (n && ((n.nodeType == Node.TEXT_NODE && !n.textContent.trim()) || ['PB', 'N'].includes(n.nodeName))) {
+        while (n && (isSpace(n) || ['PB', 'N'].includes(n.nodeName))) {
             n = n.previousSibling;
         }
         if (!n || n.nodeName != 'W') { // no word before the mark in this line: rule at the mark
             insertBefore(divider, pb);
             return;
         }
-        // opening punctuation glued to the word (e.g. “ or ‘) belongs to the new page too
-        const prev = n.previousSibling;
-        const glued = prev && prev.nodeType == Node.TEXT_NODE && prev.textContent.match(/\S+$/);
-        if (glued) {
-            const rest = prev.splitText(prev.textContent.length - glued[0].length);
-            insertBefore(divider, rest);
+        const start = PageTag.wordStart(n);
+        const titles = PageTag.titlesAbove(start); // before the mark is moved in front of start
+        PageTag.moveMark(pb, start);
+        if (titles) {
+            // a line built again (FileDisplay.reloadApparatus) leaves the old rule in the title
+            childrenOf(titles, '.page-divider').forEach(remove);
+            titles.insertBefore(divider, titles.firstChild);
         } else {
-            insertBefore(divider, n);
+            insertBefore(divider, pb);
         }
+    }
+    // The start of the whole word of w: what is glued to it before, with no space between, is
+    // part of it: opening punctuation (“Katamo, ‘Anala'nti) and the pieces of a word the text
+    // splits (<b>vīmaṃsatthāyā</b>ti). A text node is split at its last space.
+    static wordStart(w) {
+        let start = w;
+        for (let p = start.previousSibling; p; p = start.previousSibling) {
+            if (p.nodeType == Node.TEXT_NODE) {
+                const glued = p.textContent.match(/\S+$/);
+                if (!glued) break;
+                if (glued[0].length < p.textContent.length) {
+                    start = p.splitText(p.textContent.length - glued[0].length);
+                    break;
+                }
+                start = p;
+            } else if (p.nodeType != Node.ELEMENT_NODE || ['PB', 'N'].includes(p.nodeName) || isSpace(p)
+                || p.classList.contains('page-divider')) {
+                break;
+            } else {
+                start = p;
+            }
+        }
+        return start;
+    }
+    // Moves the M mark from after the first word of its page to before it (start: that word, or
+    // the punctuation glued to it). The space the mark leaves is taken out when punctuation
+    // follows it ("Nāhaṃ <pb/>, bhikkhave" → "Nāhaṃ, bhikkhave"); a shown mark gets a space
+    // after it.
+    static moveMark(pb, start) {
+        const before = pb.previousSibling, after = pb.nextSibling;
+        if (before && before.nodeType == Node.TEXT_NODE && /\s$/.test(before.textContent)
+            && after && after.nodeType == Node.TEXT_NODE && /^[^\s]/.test(after.textContent)) {
+            before.textContent = before.textContent.replace(/\s+$/, '');
+        }
+        insertBefore(pb, start);
+        if (pb.textContent) insertBefore(document.createTextNode(' '), start);
+    }
+    // The first of the title lines (div[tt]) right above the line of start, when start is the
+    // first thing of its line; null otherwise, or when the line is not in the text yet
+    // (FileDisplay.textLineRender) or has no title above it.
+    static titlesAbove(start) {
+        for (let n = start.previousSibling; n; n = n.previousSibling) {
+            if (!isSpace(n)) return null;
+        }
+        const span = start.parentNode;
+        const line = span && span.classList && span.classList.contains('line-text') ? span.parentNode : null;
+        if (!line || !line.hasAttribute || !line.hasAttribute('line-ind')) return null;
+        let first = null;
+        for (let d = line.previousElementSibling; d && d.hasAttribute('line-ind') && d.hasAttribute('tt'); d = d.previousElementSibling) {
+            first = d;
+        }
+        return first;
     }
     static getPageTagDisplay(pb) {
         const [tagS, tagL, book, page] = PageTag.decodeAttr(pb);

@@ -18,6 +18,15 @@ import { keepReading } from './reading-anchor.js';
 import { fitPanels } from './reading-width.js';
 
 const READING_MARGIN = 8;   // px below the top edge of the text that count as "read"
+// the M marks a line div holds: for a title, first those of the pages whose divider it holds
+// (PageTag.addPageDivider puts it there when the page begins with that title), in order
+const marksOfLine = line => {
+    const own = Array.prototype.slice.call(line.querySelectorAll('pb[M]'));
+    if (!line.hasAttribute('tt')) return own;
+    const above = Array.prototype.filter.call(line.children, el => el.classList.contains('page-divider'))
+        .map(divider => dividerMarks.get(divider)).filter(Boolean);
+    return above.concat(own);
+};
 const FOLLOW_INTERVAL = 100; // ms: while the text scrolls, the page being read is looked for at most this often
 
 class ScanPanel {
@@ -227,11 +236,14 @@ class ScanPanel {
             // a text line below the reading point: so are all the ones after it (not the A/T buttons,
             // which stay at the top)
             if (topLine && line.hasAttribute('line-ind') && line.getClientRects().length && line.getBoundingClientRect().top > limit) break;
-            const marks = line.querySelectorAll('pb[M]');
+            const marks = marksOfLine(line);
             for (let j = 0; j < marks.length; j++) {
-                // a page starts at its divider (one word before the mark), when there is one
+                // a page starts at its divider (one word before the mark, or before the titles
+                // printed at its top), when there is one
                 const divider = pageDividers.get(marks[j]), el = divider || marks[j];
                 if (!el.getClientRects().length) continue; // collapsed, after the first visible div
+                // a mark whose divider is in the titles above its line was counted with them
+                if (current && fd.pageMarkOf(marks[j]).i <= current.i) continue;
                 if (el.getBoundingClientRect().top > limit) {
                     const mark = current || fd.pageMarkAt(0);
                     if (current && fd.pageMarkOf(marks[j]).i === mark.i + 1) end = el;

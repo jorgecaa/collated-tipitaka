@@ -542,6 +542,8 @@ pb.silent { cursor: default; }
 .tab-contents.with-scan .page-divider::before { margin-right: 0.8em; }
 .tab-contents.with-scan .page-divider::after { margin-left: 0.8em; }
 .tab-contents.with-scan pb.silent { cursor: pointer; }
+/* the rule of a page that starts at a title (note-tag.js) is hidden with the title's section */
+.tab-contents.with-scan div[tt]:not(.open) > .page-divider { display: none; }
 #scan-panel { border-left: 1px solid var(--border-color); }
 #scan-panel .scan-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
 #scan-panel .scan-ref { overflow: hidden; text-overflow: ellipsis; font-size: smaller; }
