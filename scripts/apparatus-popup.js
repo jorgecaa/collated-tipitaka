@@ -9,7 +9,7 @@ import { t, SOURCE_LANGUAGE, uiLanguage } from './i18n.js';
 import { append, create, empty, hide as hideElement, insertBefore, isVisible, on, prepend, qs, qsa, remove, show as showElement } from './dom.js';
 import { editionScan, pageMedia, scannedEditions, MS_LICENSE_LABEL, SCAN_TRANSITION_DELAY } from './edition-scan.js';
 import { dpdCredit, popupFoot, reportDialog } from './report-dialog.js';
-import { frameBusy, frameKept, makePopupFrame, popupBar, resetFrame } from './popup-frame.js';
+import { frameBusy, frameKept, makePopupFrame, pointerNear, popupBar, resetFrame } from './popup-frame.js';
 import { escapeLayer, LAYER } from './layers.js';
 
 const SHOW_DELAY = 400;   // ms over a word before the popup opens (time to start a selection first)
@@ -355,7 +355,9 @@ class ApparatusPopup {
         clearTimeout(this.hideTimer);
         // Leaving the previous word only closes its popup. The next word may already be waiting.
         this.hideTimer = setTimeout(() => {
-            if (!this.root.matches(':hover') && !editionScan.hasPointer()) this.hide();
+            if (this.root.matches(':hover') || editionScan.hasPointer()) return;
+            if (pointerNear(this.root)) return this.scheduleHide();   // just past its edge: looked at again
+            this.hide();
         }, editionScan.isOpen() ? SCAN_TRANSITION_DELAY : HIDE_DELAY);
     }
 

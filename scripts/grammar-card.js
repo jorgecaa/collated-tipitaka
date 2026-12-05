@@ -20,7 +20,7 @@ import { popupFoot, reportDialog } from './report-dialog.js';
 import { ncpedSenses, preloadNcped } from './ncped.js';
 import { paliSpanishSenses, preloadPaliSpanish } from './pali-spanish.js';
 import { sanskritFieldHtml, sanskritRootHtml } from './sanskrit-words.js';
-import { frameBusy, makePopupFrame, popupBar, resetFrame } from './popup-frame.js';
+import { frameBusy, makePopupFrame, pointerNear, popupBar, resetFrame } from './popup-frame.js';
 
 const SHOW_DELAY = 400;   // ms the mouse rests on a word before the card opens, time to start a selection first
 const HIDE_DELAY = 200;   // ms after leaving, so the pointer can move into the card
@@ -260,6 +260,7 @@ class GrammarCard {
         clearTimeout(this.hideTimer);
         this.hideTimer = setTimeout(() => {
             if (this.pinned || frameBusy() || this.root.matches(':hover')) return;
+            if (pointerNear(this.root)) return this.scheduleHide();   // just past its edge: looked at again
             hide(this.root);
             this.hideZoom();
         }, HIDE_DELAY);

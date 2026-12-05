@@ -114,6 +114,19 @@ export function makePopupFrame(root, { handle, right, onPin, onClose, onEnd = ()
     });
 }
 
+// The pointer counts as still on a popup within NEAR px around it: a pointer that overshoots its
+// edge a little (on its way to the resize grip in the corner, which is at the very edge) does not
+// close it. Checked when a popup is about to close after the pointer left it; the pointer's place
+// is kept from its last move.
+const NEAR = 12;
+let pointerX = -1, pointerY = -1;
+document.addEventListener('mousemove', e => { pointerX = e.clientX; pointerY = e.clientY; }, { passive: true, capture: true });
+export function pointerNear(root) {
+    const r = root.getBoundingClientRect();
+    if (!r.width && !r.height) return false;   // hidden
+    return pointerX >= r.left - NEAR && pointerX <= r.right + NEAR && pointerY >= r.top - NEAR && pointerY <= r.bottom + NEAR;
+}
+
 // a drag or a resize is going on: no popup closes meanwhile
 export const frameBusy = () => document.body.classList.contains('pf-busy');
 
