@@ -8,7 +8,8 @@
 
 import { t, locale, uiLanguage, SOURCE_LANGUAGE, PSEUDO_LANGUAGE } from './i18n.js';
 import { appSettings } from './settings.js';
-import { qs, qsa, create, prepend, remove, setHtml } from './dom.js';
+import { qs, qsa, create, fromHtml, prepend, remove, setHtml } from './dom.js';
+import { WARNING_SIGN } from './warning-sign.js';
 import { keepReading } from './reading-anchor.js';
 
 // the language of the interface now (qps shows the English translations, accented)
@@ -43,7 +44,7 @@ const SITE = 'https://epitaka.org';
 function aiNote() {
     const [before, after = ''] = t('translation.ai-note', { site: '\u0000' }).split('\u0000');
     return create('div', { class: 'translation-ai-note', lang: locale() },
-        before, create('a', { href: SITE, target: '_blank', rel: 'noopener' }, SITE), after);
+        fromHtml(WARNING_SIGN), before, create('a', { href: SITE, target: '_blank', rel: 'noopener' }, SITE), after);
 }
 // root: the text of a tab (FileDisplay's root); divs: an array of its line divs just built. Their translations,
 // once known, go below their text, each with the note that it is AI-assisted; a text without them says so at the top.

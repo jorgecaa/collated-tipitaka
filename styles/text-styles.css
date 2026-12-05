@@ -569,10 +569,11 @@ pb.silent { cursor: default; }
 .tab-content .translation-credit { margin: 0.3rem 0 0.8rem; padding: 0 2rem 0 4.5rem; font-size: 0.8rem; text-align: left; word-spacing: normal;
     padding-left: var(--coll-room); padding-left: max(var(--coll-room), calc((100% - var(--text-size, 16px) * 48) / 2));
     padding-right: max(2rem, calc((100% - var(--text-size, 16px) * 48) / 2)); }
-/* Study notice below each AI-assisted translation, in the palette's orange (--meaning-color). */
+/* Study notice below each AI-assisted translation, in the colour of the text, after the warning triangle. */
 .tab-content .translation-ai-note { display: block; padding-left: calc(0.6em + 1px); font-family: "Noto Sans", sans-serif;
-    font-size: 0.7rem; line-height: 1.4; color: var(--meaning-color); text-align: left; text-indent: 0; font-weight: normal; font-style: normal; word-spacing: normal; }
+    font-size: 0.7rem; line-height: 1.4; color: var(--ink); text-align: left; text-indent: 0; font-weight: normal; font-style: normal; word-spacing: normal; }
 .tab-content .translation-ai-note a { color: inherit; }
+.tab-content .translation-ai-note .warning-sign { display: inline-block; margin-right: 0.3em; vertical-align: -0.15em; }
 body.translation-hidden .line-translation, body.translation-hidden .translation-ai-note, body.translation-hidden .translation-credit { display: none; }
 /* a translation that could not be loaded: said at the top of the text, with a button to ask again */
 .tab-content .translation-credit.failed { font-style: italic; }
