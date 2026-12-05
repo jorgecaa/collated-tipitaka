@@ -29,3 +29,8 @@ export function loadRootMeanings(language = uiLanguage) {
 export function rootMeaning(meaning) {
     return files.get(uiLanguage)?.[meaning.trim()] || meaning;
 }
+
+// whether rootMeaning gives it translated (from the table, an AI translation)
+export function rootMeaningTranslated(meaning) {
+    return !!files.get(uiLanguage)?.[meaning.trim()];
+}

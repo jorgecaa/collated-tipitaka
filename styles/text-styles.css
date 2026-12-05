@@ -290,6 +290,9 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 .gc-tabs { display: flex; flex-flow: row nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; margin-bottom: 0.4rem; border-bottom: 1px solid var(--ink); }
 .gc-tabs::-webkit-scrollbar { height: 3px; }
 .gc-tab { flex: 0 0 auto; padding: 0.15rem 0.5rem; white-space: nowrap; cursor: pointer; font-size: 0.85em; border-right: 1px solid var(--border-color); }
+/* the AI mark of a translated root meaning: a road sign's warning triangle (its SVG in grammar-card.js) */
+.gc-ai-mark { display: inline-block; margin-left: 0.25em; line-height: 0; vertical-align: -0.12em; cursor: help; }
+.gc-ai-mark svg { display: block; }
 .gc-tab.active { background-color: var(--accent-bg); color: var(--accent-text); }
 .gc-entry:not(.active) { display: none; }
 /* stacked in one cell, the hidden entries still give the card its size: it does not jump */

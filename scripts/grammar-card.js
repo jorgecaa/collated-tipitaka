@@ -25,7 +25,7 @@ import { appSettings } from './settings.js';
 import { paliIn } from './reading-diff.js';
 import { TextProcessor } from './pali-script.js';
 import { ENGLISH_WORDS } from './sanskrit-script.js';
-import { loadRootMeanings, rootMeaning } from './root-meanings.js';
+import { loadRootMeanings, rootMeaning, rootMeaningTranslated } from './root-meanings.js';
 
 const SHOW_DELAY = 400;   // ms the mouse rests on a word before the card opens, time to start a selection first
 const HIDE_DELAY = 200;   // ms after leaving, so the pointer can move into the card
@@ -54,6 +54,15 @@ function grammarTable(parsings, paliWord) {
     return `<table class="gc-grammar-table"><tbody>${visible}</tbody>${extraRows}</table>${toggle}`;
 }
 
+// a translated meaning of a root is followed by a red "!" that says, on hover, that it was
+// translated with AI: AI_MARK in the row's text, made the mark once the row is HTML
+const AI_MARK = '\u0003';
+const aiMark = meaning => rootMeaningTranslated(meaning) ? AI_MARK : '';
+const aiMarkHtml = () => `<span class="gc-ai-mark" role="img" title="${escapeAttr(t('card.ai-translated'))}" aria-label="${escapeAttr(t('card.ai-translated'))}">${WARNING_SIGN}</span>`;
+// the warning triangle of road signs: yellow, a dark border and "!"
+const WARNING_SIGN = '<svg viewBox="0 0 24 22" width="1.15em" height="1.05em" aria-hidden="true">'
+    + '<path d="M12 1.6 23 20.4H1z" fill="#f5c400" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/>'
+    + '<rect x="10.9" y="7.4" width="2.2" height="7.2" rx="1.1" fill="#1a1a1a"/><circle cx="12" cy="17.4" r="1.3" fill="#1a1a1a"/></svg>';
 // the rows of an entry: interface text key, value
 const ROWS = [
     ['card.meaning', e => e.meaning || e.meaning_2],
@@ -62,12 +71,12 @@ const ROWS = [
     ['card.construction', e => e.construction],
     ['card.synonym', e => e.synonym],
     ['card.antonym', e => e.antonym],
-    ['card.root', e => e.root_key && [rootName(e), e.root_sign, e.root_meaning && `(${rootMeaning(e.root_meaning)})`,
+    ['card.root', e => e.root_key && [rootName(e), e.root_sign, e.root_meaning && `(${rootMeaning(e.root_meaning)})${aiMark(e.root_meaning)}`,
         // the base's note in brackets is DPD's notation (√gam + a > gama > gaccha (irreg); caus, pass)
         e.root_base && `· ${e.root_base.replace(/\(([^)]*)\)/g, (all, note) => `(${grammarNotation(note)})`)}`].filter(Boolean).join(' ')],
     ['card.sanskrit', e => e.sanskrit],
     ['card.sanskrit-root', e => e.sanskrit_root && e.sanskrit_root != '-' && [e.sanskrit_root, e.sanskrit_root_class,
-        e.sanskrit_root_meaning && `(${rootMeaning(e.sanskrit_root_meaning)})`].filter(Boolean).join(' ')],
+        e.sanskrit_root_meaning && `(${rootMeaning(e.sanskrit_root_meaning)})${aiMark(e.sanskrit_root_meaning)}`].filter(Boolean).join(' ')],
     ['card.commentary', e => e.commentary],
     ['card.compound', e => [e.compound_type, e.compound_construction && `(${e.compound_construction})`].filter(Boolean).join(' ')],
     ['card.variant', e => e.variant],
@@ -497,7 +506,7 @@ class GrammarCard {
                     const field = key == 'card.sanskrit' ? sanskritFieldHtml(text, script)
                         : key == 'card.sanskrit-root' ? sanskritRootHtml(text, script)
                         : PALI_ROWS.includes(key) ? paliFieldHtml(text, script, PALI_BRACKETS.includes(key)) : dpdHtml(text);
-                    const html = ROOT_ROWS.includes(key) ? scriptDigits(field, script) : field;
+                    const html = ROOT_ROWS.includes(key) ? scriptDigits(field, script).split(AI_MARK).join(aiMarkHtml()) : field;
                     const value = key == 'card.meaning' ? definitionHtml(html)
                         : key == 'card.grammar' ? html + grammarTable(answer.grammar, paliWord) : html;
                     rows += `<tr class="gc-${key.slice(5)}"><td>${escapeHtml(t(key))}</td><td>${value}</td></tr>`;
