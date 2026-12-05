@@ -279,7 +279,9 @@ class DpdPanel {
         watchSelections(this.root, (text, target) => {
             if (!this.enabled || !this.canShow()) return;
             if (!target || !target.closest(SANSKRIT_FIELD)) return this.search(text, 'dpd');
-            if (target.closest('.sanskrit-word')) this.search(text, 'mw');
+            // shown in the reader's script, a word keeps its Roman form, the MW's, in data-roman
+            const word = target.closest('.sanskrit-word');
+            if (word) this.search(word.getAttribute('data-roman') || text, 'mw');
         });
 
         this.applyTheme();

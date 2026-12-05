@@ -141,10 +141,13 @@ function units(letters, marks, script) {
     return out;
 }
 
-// Pāli from the apparatus (Roman) in the reader's script
+// Pāli from the apparatus (Roman) in the reader's script. Pāli has no diphthongs ai and au: an a
+// before i or u ends its syllable (sa-upādisesā, kilesa-iṇaṃ), so the two are converted apart; the
+// converter, which knows the Sanskrit ai and au, would otherwise write one vowel (or none: Thai).
 export function paliIn(text, script) {
     if (script == Script.RO) return text;
-    return TextProcessor.convert(TextProcessor.convertFrom(text, Script.RO), script);
+    return text.replace(/a(?=[iu])/g, 'a\u0000').split('\u0000')
+        .map(part => TextProcessor.convert(TextProcessor.convertFrom(part, Script.RO), script)).join('');
 }
 
 // text in the reader's script, in pieces: [[text, differs], …]

@@ -21,6 +21,9 @@ import { ncpedSenses, preloadNcped } from './ncped.js';
 import { paliSpanishSenses, preloadPaliSpanish } from './pali-spanish.js';
 import { sanskritFieldHtml, sanskritRootHtml } from './sanskrit-words.js';
 import { frameBusy, makePopupFrame, pointerNear, popupBar, resetFrame } from './popup-frame.js';
+import { appSettings } from './settings.js';
+import { paliIn } from './reading-diff.js';
+import { ENGLISH_WORDS } from './sanskrit-script.js';
 
 const SHOW_DELAY = 400;   // ms the mouse rests on a word before the card opens, time to start a selection first
 const HIDE_DELAY = 200;   // ms after leaving, so the pointer can move into the card
@@ -111,6 +114,26 @@ function definitionHtml(html) {
 // DPD fields carry a little markup (bold in constructions and commentaries): keep only that
 function dpdHtml(text) {
     return escapeHtml(text).replace(/&lt;(\/?)(b|i|br\s*\/?)&gt;/g, '<$1$2>');
+}
+
+// the rows whose words are Pāḷi, written in the reader's script
+const PALI_ROWS = ['card.derived-from', 'card.construction', 'card.synonym', 'card.antonym', 'card.root',
+    'card.commentary', 'card.compound', 'card.variant'];
+// rows whose round brackets hold Pāḷi too: the Compound's, the analysis of the compound
+const PALI_BRACKETS = ['card.compound'];
+const PALI_WORD = /^[a-zāīūṅñṭḍṇḷṃṁ]+$/;
+const CAPITAL = /^[A-ZĀĪŪṄÑṬḌṆḶṂ][a-zāīūṅñṭḍṇḷṃṁ]+$/;   // a sentence's first word ("Iti", "So")
+// A Pāḷi row in the script: each word of Pāḷi letters converted (a capital only at its start: the
+// scripts have no capitals); what is in round brackets (English meanings, sources: "(MNa)",
+// "(AN 1.189)"; with brackets, converted too), the tags, the signs (√ + > and the * of a suffix:
+// *aka), the ellipses, the numbers, a few English words (ENGLISH_WORDS) and any other word (an abbreviation, Sanskrit ś ṛ ṣ, which the
+// Pāḷi scripts lack) as written.
+function paliFieldHtml(text, script, brackets = false) {
+    if (script == 'ro') return dpdHtml(text);
+    return String(text).split(brackets ? /(<\/?(?:b|i|br\s*\/?)>)/ : /(\([^)]*\)|<\/?(?:b|i|br\s*\/?)>)/).map((part, i) => dpdHtml(i % 2 ? part
+        : part.replace(/[^\s\d+\-–>.,;:!?'’"()[\]√<>/=･·*…]+/g, word => ENGLISH_WORDS.has(word) ? word
+            : PALI_WORD.test(word) ? paliIn(word, script)
+            : CAPITAL.test(word) ? paliIn(word.toLowerCase(), script) : word))).join('');
 }
 
 class GrammarCard {
@@ -438,6 +461,7 @@ class GrammarCard {
     render(form, answer, standalone = false, compact = false) {
         const several = answer.entries.length > 1, tabs = [], panes = [];
         const zoom = standalone ? wordZoomButton().outerHTML : '';
+        const script = appSettings.get('paliScript');
         answer.entries.forEach((e, i) => {
             const active = i == 0 ? ' active' : '';
             tabs.push(compact ? `<button type="button" role="tab" aria-selected="${i == 0}" class="gc-tab${active}">${escapeHtml(e.lemma)}</button>`
@@ -448,8 +472,9 @@ class GrammarCard {
                 const text = value(e);
                 if (text || (key == 'card.grammar' && answer.grammar && answer.grammar.length)) {
                     // the words of the Sanskrit fields marked: a double click looks them up in the MW
-                    const html = key == 'card.sanskrit' ? sanskritFieldHtml(text)
-                        : key == 'card.sanskrit-root' ? sanskritRootHtml(text) : dpdHtml(text);
+                    const html = key == 'card.sanskrit' ? sanskritFieldHtml(text, script)
+                        : key == 'card.sanskrit-root' ? sanskritRootHtml(text, script)
+                        : PALI_ROWS.includes(key) ? paliFieldHtml(text, script, PALI_BRACKETS.includes(key)) : dpdHtml(text);
                     const value = key == 'card.meaning' ? definitionHtml(html)
                         : key == 'card.grammar' ? html + grammarTable(answer.grammar) : html;
                     rows += `<tr class="gc-${key.slice(5)}"><td>${escapeHtml(t(key))}</td><td>${value}</td></tr>`;
