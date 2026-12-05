@@ -111,8 +111,8 @@ func main() {
 	// The answers made on each request (the DPD panel, the translations, the dictionaries) at the
 	// default level: brotli 4 and gzip 6. The fastest level (brotli 0) sent a DPD answer of 1.9 MB
 	// as 135 kB instead of 37 kB, for about the same time (10 ms); the best one (brotli 11) takes
-	// 0.6 s on it and 2.5 s on the largest translation. The static files of dist are compressed
-	// apart (staticConfig below).
+	// 0.6 s on it and 2.5 s on the largest translation. Also the static files of dist that have
+	// no brotli copy (server/precompressed answers those that have one, already compressed).
 	app.Use(compress.New(compress.Config{
 		Level: compress.LevelDefault,
 	}))
@@ -196,8 +196,12 @@ func main() {
 		// its copy at once and asks for a newer one meanwhile, instead of waiting for the answer
 		return "public, max-age=3600, stale-while-revalidate=86400"
 	}
+	// Compress off: fasthttp's own compression of static files writes a copy (*.fiber.gz) next
+	// to each file the first time it is asked for, and where dist/ is read-only (the systemd unit:
+	// ProtectSystem=strict) it answered 404 to every file without a brotli copy (2026-12-05).
+	// Those files are compressed by the compress middleware above, in memory, and by nginx.
 	staticConfig := fiber.Static{
-		Compress:  true,
+		Compress:  false,
 		ByteRange: true,
 		Browse:    false,
 		MaxAge:    3600, // Cache for 1 hour (adjust as needed for prod)
