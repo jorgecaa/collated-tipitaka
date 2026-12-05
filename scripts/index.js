@@ -103,6 +103,7 @@ document.addEventListener('ui-language-change', () => {
 
 function changeTextSize(size) { // only the text being read: the rest of the interface keeps its size
     document.documentElement.style.setProperty('--text-size', `${size}px`);
+    document.dispatchEvent(new CustomEvent('text-size-change')); // the margins change (file-display.js: the sub-paragraph numbers)
 }
 
 // the children of el that match selector, as an array

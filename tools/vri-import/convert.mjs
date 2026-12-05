@@ -9,6 +9,10 @@
 // - <note> → <n>, <hi rend="bold"> → <b>; the paragraph number goes to the number field
 // - a "hangnum" paragraph (a number alone, before verses) gives its number to the next line
 // - leading "N. " of headings goes to the number field
+// - lines.subs (tools/subparagraphs): the sub-paragraph of each line as the XML counts it, its
+//   place among the <p> of its numbered paragraph (1 for the <p> with the number, 2 for the next
+//   <p> with text, …), or 0: a heading (<head>, or a <p> of a heading rend) ends the paragraph, and
+//   a <trailer> is not one of its <p>
 
 import fs from 'fs';
 import { TextProcessor, Script } from '../../scripts/pali-script.js';
@@ -48,10 +52,12 @@ function inline(s) {
 }
 
 const BODY_TYPES = new Set(['bod', 'gax', 'gae', 'uni', 'ind']);
+const HEADING_RENDS = new Set(['nikaya', 'book', 'chapter', 'title', 'subhead', 'subsubhead']);
 
 export function convertFile(path) {
     const xml = fs.readFileSync(path).toString('utf16le').replace(/^﻿/, '');
-    const lines = [];
+    const lines = [], subs = [];
+    let subNum = '', subCount = 0;   // the numbered paragraph the <p> are in, and how many it has had
     let pending = '';   // a number waiting for the next line with text (hangnum, or a number-only block)
     const re = /<(p|head|trailer)((?:\s+[\w:]+="[^"]*")*)\s*(?:\/>|>([\s\S]*?)<\/\1>)/g;
     for (const m of xml.matchAll(re)) {
@@ -61,6 +67,9 @@ export function convertFile(path) {
         let text = digits(inline(body));
         let type = tag == 'trailer' ? 'cen' : rend == 'hangnum' ? 'bod' : REND_TO_TYPE[rend];
         if (!type) throw new Error(`${path}: unknown rend "${rend}" on <${tag}>`);
+        const heading = tag == 'head' || HEADING_RENDS.has(rend);
+        if (heading) subNum = '';
+        else if (tag == 'p' && paranum) { subNum = paranum; subCount = 0; }
         // nothing to show (or only punctuation after a number): keep its number, if any
         if (!text || (paranum && !/[\u0900-\u097F]/.test(text.replace(/<[^>]*>/g, '')))) {
             if (paranum) pending = paranum;
@@ -79,7 +88,9 @@ export function convertFile(path) {
         pending = '';
         text = TextProcessor.basicConvertFrom(text, Script.HI);
         lines.push(num ? `${type}:${num}:${text}` : `${type}:${text}`);
+        subs.push(tag == 'p' && !heading && subNum ? ++subCount : 0);
     }
+    lines.subs = subs;
     return lines;
 }
 

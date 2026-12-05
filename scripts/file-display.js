@@ -18,6 +18,92 @@ export const apparatusData = new WeakMap();
 const childrenOf = (el, selector) => Array.prototype.filter.call(el.children, child => child.matches(selector));
 
 const titleTypes = new Map([['cha', '1-2-3'], ['tit', '1-2'], ['sub', '1']]);
+// PROTOTYPE (branch proto/subparagraph-numbers): the sub-paragraph number of each line (193.1,
+// 193.2, …), counted as the VRI XML counts its <p> (tools/subparagraphs/build.py writes, for each
+// file, the count of each of its lines, 0 for none); the reader adds the paragraph number, that of
+// the last numbered line. A file without that list shows no numbers.
+const fetchSubCounts = fileId => getJSON(`./subparagraphs/${fileId}.json`).catch(() => null);
+const HEADING_TYPES = new Set([...titleTypes.keys(), 'nik', 'boo', 'ssh']);
+function subParagraphLabels(lines, counts, script) {
+    const labels = new Array(lines.length).fill('');
+    // one count per line of the file (its last line break gives one more, empty, line)
+    if (!counts || (counts.length !== lines.length && !(counts.length === lines.length - 1 && !lines[lines.length - 1]))) return labels;
+    let num = '';
+    lines.forEach((line, i) => {
+        const parts = line.split(':');
+        if (HEADING_TYPES.has(parts[0])) { num = ''; return; }
+        if (parts.length > 2 && parts[1]) num = parts[1];
+        // the count in the digits of the script, as the paragraph number already is (lines are converted)
+        if (num && counts[i]) labels[i] = `${num}.${TextProcessor.basicConvert(String(counts[i]), script)}`;
+    });
+    return labels;
+}
+// the number drawn in the margin, in the line's own flow (text-styles.css, .sub-num): the browser
+// puts it on the baseline of the first line of the text, in any script and font
+const subNumberHtml = label => label ? `<span class="sub-num" data-sub="${escapeHtml(label)}" aria-hidden="true"></span>` : '';
+
+// The numbers stand in the left margin of the text, --sub-gap from it (text-styles.css: 3.5 times the
+// text size, so they keep their distance when the text is enlarged); where the margin can not hold
+// the widest number and that gap (a larger text, a narrower pane), they are hidden, all of them
+// (sub-num-hidden on the text), rather than cut or run into the text. Checked on the first line
+// built and again whenever the pane or the text size changes.
+const subWidths = new Map();   // the width of a long number in a font: "§ 1234.56"
+function widestNumber(span) {
+    const style = getComputedStyle(span, '::before'), key = `${style.fontFamily}|${style.fontSize}`;
+    if (!subWidths.has(key)) {
+        const probe = document.createElement('span');
+        probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font-family:${style.fontFamily};font-size:${style.fontSize}`;
+        probe.textContent = '\u00a7\u202f1234.56';
+        document.body.appendChild(probe);
+        subWidths.set(key, probe.getBoundingClientRect().width);
+        probe.remove();
+    }
+    return subWidths.get(key);
+}
+function checkSubRoom(root) {
+    root.classList.remove('sub-num-hidden');
+    const span = root.querySelector(':scope > div:not(.ind) > .sub-num');
+    if (!span || !span.getClientRects().length) return;
+    const line = span.parentNode, gap = -parseFloat(getComputedStyle(span).left) || 0;
+    const room = parseFloat(getComputedStyle(line).paddingLeft) || 0;
+    root.classList.toggle('sub-num-hidden', room < gap + widestNumber(span) + 8);
+}
+const checkAllSubRoom = () => document.querySelectorAll('.tab-content').forEach(checkSubRoom);
+let subRoomTimer = 0;
+const checkSubRoomSoon = () => { clearTimeout(subRoomTimer); subRoomTimer = setTimeout(checkAllSubRoom, 100); };
+window.addEventListener('resize', checkSubRoomSoon);
+document.addEventListener('text-size-change', checkSubRoomSoon);
+// the pane changes width without the window (the tree or the dictionary shown or hidden)
+const subRoomObserver = window.ResizeObserver ? new ResizeObserver(checkSubRoomSoon) : null;
+
+// the pointer on a number shows it enlarged, as the magnifier of the apparatus popup shows a reading
+// (#reading-zoom): a box of its own, #sub-zoom, above the number (below it when there is no room)
+let subZoom = null;
+function showSubZoom(span) {
+    if (!subZoom) {
+        subZoom = document.createElement('div');
+        subZoom.id = 'sub-zoom';
+        subZoom.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(subZoom);
+    }
+    subZoom.textContent = `\u00a7\u202f${span.getAttribute('data-sub')}`; // § as in the margin (text-styles.css)
+    subZoom.style.fontFamily = getComputedStyle(span, '::before').fontFamily;
+    subZoom.style.left = '0px';
+    subZoom.style.top = '0px';
+    subZoom.style.display = 'block';
+    // the span has no width: the number ends at its left edge (it runs leftwards, text-styles.css)
+    const box = span.getBoundingClientRect(), margin = 8;
+    const w = subZoom.offsetWidth, h = subZoom.offsetHeight;
+    const numberWidth = parseFloat(getComputedStyle(span, '::before').width) || 0;
+    const left = Math.min(Math.max(margin, box.left - numberWidth / 2 - w / 2), window.innerWidth - w - margin);
+    let top = box.top - h - 6;
+    if (top < margin) top = box.bottom + 6;
+    subZoom.style.left = `${left}px`;
+    subZoom.style.top = `${top}px`;
+}
+function hideSubZoom() {
+    if (subZoom) subZoom.style.display = 'none';
+}
 // The M page marks (Myanmar edition) of each line, as the DOM has them once the line is built:
 // [number in the file of the line's first mark, [their M values]]. Marks inside the notes do not
 // count: the notes are not kept as elements. Lets the scan panel know the marks of the lines whose
@@ -113,7 +199,9 @@ export class FileDisplay {
             const [textRequest, apparatusRequest] = prefetched.get(this.fileId)
                 || [null, apparatusOf(this.fileId)];
             prefetched.delete(this.fileId);
+            const subRequest = fetchSubCounts(this.fileId);
             this.data = text ?? await (textRequest || Util.fetchText(this.fileId));
+            this.subCounts = await subRequest;
             // critical apparatus of the four editions (four nikāyas only): {line: [[word, lemmaWords, n, text]]}
             this.apparatus = await apparatusRequest;
 
@@ -188,6 +276,10 @@ export class FileDisplay {
                 this.readOffset = offset;
             }, 300);
         });
+        // PROTOTYPE: the pointer on a sub-paragraph number shows it enlarged (showSubZoom)
+        on(root, 'mouseenter', '.sub-num', (_e, span) => { if (!byTouch()) showSubZoom(span); });
+        on(root, 'mouseleave', '.sub-num', hideSubZoom);
+        root.addEventListener('scroll', hideSubZoom, { passive: true }); // the box would stay where the number was
         on(root, 'mouseenter', 'w.collated, .collated-gap', (e, el) => { if (!this.mobile) apparatusPopup.hover(el, apparatusData.get(el), this.script); });
         on(root, 'mouseleave', 'w.collated, .collated-gap', () => { if (!this.mobile) apparatusPopup.leave(); });
         on(root, 'mouseenter', 'w', (_e, word) => { if (!this.mobile && !byTouch()) grammarCard.hover(word); });
@@ -348,6 +440,9 @@ export class FileDisplay {
         // The divs as one HTML string, parsed once by the browser (building each line as an element
         // took most of the time of opening a large text)
         this.rendered = lines.map(line => titleTypes.has(line.split(':')[0]));
+        this.subLabels = subParagraphLabels(lines, this.subCounts, this.script);
+        this.subRoomChecked = false;
+        if (subRoomObserver) subRoomObserver.observe(this.root);
         this.buildQueue = []; // the lines of a refreshed text are new divs
         this.root.insertAdjacentHTML('beforeend', lines.map((line, ind) => this.lineHtml(line, ind)).join(''));
         this.finishLines(childrenOf(this.root, '[tt]'));
@@ -421,10 +516,16 @@ export class FileDisplay {
             const ind = Number(div.getAttribute('line-ind')) - 1;
             if (!(ind >= 0) || this.rendered[ind]) return;
             this.rendered[ind] = true;
-            div.innerHTML = this.lineContent(...this.lineToParts(this.lines[ind], false));
+            const label = this.subLabels && this.subLabels[ind];
+            if (label) div.classList.add('has-sub'); // a centred line lays the number out apart (text-styles.css)
+            div.innerHTML = subNumberHtml(label) + this.lineContent(...this.lineToParts(this.lines[ind], false));
             built.push(div);
         });
         if (built.length) this.finishLines(built);
+        if (built.length && !this.subRoomChecked && this.root.querySelector('.sub-num')) {
+            this.subRoomChecked = true;
+            checkSubRoom(this.root);
+        }
     }
     // what needs the DOM, for the lines just built, all at once (as textLineRender does for one
     // line): the apparatus, the notes, the page marks and their errata
