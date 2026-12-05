@@ -23,7 +23,9 @@ import { sanskritFieldHtml, sanskritRootHtml } from './sanskrit-words.js';
 import { frameBusy, makePopupFrame, pointerNear, popupBar, resetFrame } from './popup-frame.js';
 import { appSettings } from './settings.js';
 import { paliIn } from './reading-diff.js';
+import { TextProcessor } from './pali-script.js';
 import { ENGLISH_WORDS } from './sanskrit-script.js';
+import { loadRootMeanings, rootMeaning } from './root-meanings.js';
 
 const SHOW_DELAY = 400;   // ms the mouse rests on a word before the card opens, time to start a selection first
 const HIDE_DELAY = 200;   // ms after leaving, so the pointer can move into the card
@@ -40,10 +42,10 @@ const rootName = e => {
 };
 
 // DPD's lookup supplies [lemma, pos, parsing]; the Grammar row shows the part of speech and parsing.
-function grammarTable(parsings) {
+function grammarTable(parsings, paliWord) {
     if (!parsings || !parsings.length) return '';
     const rows = parsings.map(([, pos, parsing]) =>
-        `<tr><td>${escapeHtml(grammarNotation(pos))}</td><td>${escapeHtml(grammarNotation(parsing))}</td></tr>`);
+        `<tr><td>${escapeHtml(grammarNotation(pos))}</td><td>${escapeHtml(grammarNotation(parsing, paliWord))}</td></tr>`);
     const visible = rows.slice(0, VISIBLE_PARSINGS).join('');
     const remaining = rows.slice(VISIBLE_PARSINGS).join('');
     const extraRows = remaining ? `<tbody class="gc-grammar-extra" hidden>${remaining}</tbody>` : '';
@@ -60,11 +62,12 @@ const ROWS = [
     ['card.construction', e => e.construction],
     ['card.synonym', e => e.synonym],
     ['card.antonym', e => e.antonym],
-    ['card.root', e => e.root_key && [rootName(e), e.root_sign, e.root_meaning && `(${e.root_meaning})`,
-        e.root_base && `· ${e.root_base}`].filter(Boolean).join(' ')],
+    ['card.root', e => e.root_key && [rootName(e), e.root_sign, e.root_meaning && `(${rootMeaning(e.root_meaning)})`,
+        // the base's note in brackets is DPD's notation (√gam + a > gama > gaccha (irreg); caus, pass)
+        e.root_base && `· ${e.root_base.replace(/\(([^)]*)\)/g, (all, note) => `(${grammarNotation(note)})`)}`].filter(Boolean).join(' ')],
     ['card.sanskrit', e => e.sanskrit],
     ['card.sanskrit-root', e => e.sanskrit_root && e.sanskrit_root != '-' && [e.sanskrit_root, e.sanskrit_root_class,
-        e.sanskrit_root_meaning && `(${e.sanskrit_root_meaning})`].filter(Boolean).join(' ')],
+        e.sanskrit_root_meaning && `(${rootMeaning(e.sanskrit_root_meaning)})`].filter(Boolean).join(' ')],
     ['card.commentary', e => e.commentary],
     ['card.compound', e => [e.compound_type, e.compound_construction && `(${e.compound_construction})`].filter(Boolean).join(' ')],
     ['card.variant', e => e.variant],
@@ -73,10 +76,12 @@ const ROWS = [
     // as DPD's Grammar row: the grammar, its negation, kind of verb and transitivity, and the case
     // it takes (plus_case already has its "+": "+acc"); its first part left out when it is only the
     // part of speech ("pr", "nt") and the table under it gives it with the form's parsing ("pr 3rd pl")
-    ['card.grammar', e => {
+    // paliWord: the Pāḷi words it names ("from bhikkhati") in the reader's script
+    ['card.grammar', (e, paliWord) => {
         const parts = String(e.grammar || '').split(', ').filter(Boolean);
         if (parts[0] == e.pos && e.forms && e.forms.length) parts.shift();
-        return [...parts, e.neg, e.verb, e.trans].filter(Boolean).map(grammarNotation).join(', ')
+        // "-": DPD's empty transitivity, not shown
+        return [...parts, e.neg, e.verb, e.trans].filter(part => part && part != '-').map(part => grammarNotation(part, paliWord)).join(', ')
             + (e.plus_case ? ` (${grammarCase(e.plus_case)})` : '');
     }],
 ];
@@ -130,10 +135,24 @@ const CAPITAL = /^[A-ZĀĪŪṄÑṬḌṆḶṂ][a-zāīūṅñṭḍṇḷṃ�
 // Pāḷi scripts lack) as written.
 function paliFieldHtml(text, script, brackets = false) {
     if (script == 'ro') return dpdHtml(text);
-    return String(text).split(brackets ? /(<\/?(?:b|i|br\s*\/?)>)/ : /(\([^)]*\)|<\/?(?:b|i|br\s*\/?)>)/).map((part, i) => dpdHtml(i % 2 ? part
-        : part.replace(/[^\s\d+\-–>.,;:!?'’"()[\]√<>/=･·*…]+/g, word => ENGLISH_WORDS.has(word) ? word
-            : PALI_WORD.test(word) ? paliIn(word, script)
-            : CAPITAL.test(word) ? paliIn(word.toLowerCase(), script) : word))).join('');
+    return String(text).split(brackets ? /(<\/?(?:b|i|br\s*\/?)>)/ : /(\([^)]*\)|<\/?(?:b|i|br\s*\/?)>)/)
+        .map((part, i) => dpdHtml(i % 2 ? part : paliText(part, script))).join('');
+}
+// the words of a plain text, as paliFieldHtml converts them
+function paliText(text, script) {
+    if (script == 'ro') return text;
+    return text.replace(/[^\s\d+\-–>.,;:!?'’"()[\]√<>/=･·*…]+/g, word => ENGLISH_WORDS.has(word) ? word
+        : PALI_WORD.test(word) ? paliIn(word, script)
+        : CAPITAL.test(word) ? paliIn(word.toLowerCase(), script) : word);
+}
+
+// the numbers of the root rows (the root's group, √har･1; the Sanskrit root's class, √hṛ 1) in the
+// digits of the script, outside the tags; the other rows keep theirs (references: AN 1.189)
+const ROOT_ROWS = ['card.root', 'card.sanskrit-root'];
+function scriptDigits(html, script) {
+    if (script == 'ro') return html;
+    return html.replace(/(^|>)([^<]*)/g, (all, start, text) =>
+        start + text.replace(/\d/g, digit => TextProcessor.basicConvert(digit, script)));
 }
 
 class GrammarCard {
@@ -223,7 +242,7 @@ class GrammarCard {
 
         const previous = qs('.gc-card', this.root);
         if (previous && isVisible(this.root)) {
-            this.lookUp(this.shownForm, this.word).then(answer => {
+            Promise.all([this.lookUp(this.shownForm, this.word), loadRootMeanings()]).then(([answer]) => {
                 if (cache !== this.cache || previous.parentNode !== this.root || !isVisible(this.root)) return;
                 if (!answer?.entries.length) { previous.remove(); return; }
                 const card = this.render(this.shownForm, answer, true);
@@ -425,9 +444,10 @@ class GrammarCard {
     // kept: asked for again next time)
     async fetchCards(forms, spanish, cache) {
         try {
-            const resp = await fetch(spanish ? '/dpd/cards?lang=es' : '/dpd/cards', {
+            // the meanings of the roots in the interface language come with the first cards
+            const [resp] = await Promise.all([fetch(spanish ? '/dpd/cards?lang=es' : '/dpd/cards', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ forms })
-            });
+            }), loadRootMeanings()]);
             if (!resp.ok) {
                 console.warn(`grammar cards for ${forms[0]}…: ${resp.status}`);
                 return null;
@@ -461,7 +481,7 @@ class GrammarCard {
     render(form, answer, standalone = false, compact = false) {
         const several = answer.entries.length > 1, tabs = [], panes = [];
         const zoom = standalone ? wordZoomButton().outerHTML : '';
-        const script = appSettings.get('paliScript');
+        const script = appSettings.get('paliScript'), paliWord = text => paliText(text, script);
         answer.entries.forEach((e, i) => {
             const active = i == 0 ? ' active' : '';
             tabs.push(compact ? `<button type="button" role="tab" aria-selected="${i == 0}" class="gc-tab${active}">${escapeHtml(e.lemma)}</button>`
@@ -469,14 +489,15 @@ class GrammarCard {
             let rows = '';
             ROWS.forEach(([key, value]) => {
                 if (compact && !['card.meaning', 'card.construction', 'card.grammar'].includes(key)) return;
-                const text = value(e);
+                const text = value(e, paliWord);
                 if (text || (key == 'card.grammar' && answer.grammar && answer.grammar.length)) {
                     // the words of the Sanskrit fields marked: a double click looks them up in the MW
-                    const html = key == 'card.sanskrit' ? sanskritFieldHtml(text, script)
+                    const field = key == 'card.sanskrit' ? sanskritFieldHtml(text, script)
                         : key == 'card.sanskrit-root' ? sanskritRootHtml(text, script)
                         : PALI_ROWS.includes(key) ? paliFieldHtml(text, script, PALI_BRACKETS.includes(key)) : dpdHtml(text);
+                    const html = ROOT_ROWS.includes(key) ? scriptDigits(field, script) : field;
                     const value = key == 'card.meaning' ? definitionHtml(html)
-                        : key == 'card.grammar' ? html + grammarTable(answer.grammar) : html;
+                        : key == 'card.grammar' ? html + grammarTable(answer.grammar, paliWord) : html;
                     rows += `<tr class="gc-${key.slice(5)}"><td>${escapeHtml(t(key))}</td><td>${value}</td></tr>`;
                 }
                 if (!compact && key == 'card.meaning' && answer.supplement && answer.supplement[i].length) {

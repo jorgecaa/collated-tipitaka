@@ -60,7 +60,8 @@ function grammarRows(e) {
     // √gam･1 a (go): the root, its class, its sign and its meaning
     const root = e.root_key ? [`${esc(String(e.root_key).replace(/\s+\d+$/, ''))}${e.root_group ? `<sup>･</sup>${esc(e.root_group)}` : ''}`,
         esc(e.root_sign || ''), e.root_meaning ? `(${esc(e.root_meaning)})` : ''].filter(Boolean).join(' ') : '';
-    const grammar = [e.grammar, e.neg, e.verb, e.trans].filter(Boolean).map(grammarNotation).join(', ')
+    // "-": DPD's empty transitivity, not shown
+    const grammar = [e.grammar, e.neg, e.verb, e.trans].filter(part => part && part != '-').map(part => grammarNotation(part)).join(', ')
         + (e.plus_case ? ` (${grammarCase(e.plus_case)})` : '');
     const compound = [e.compound_type, e.compound_construction && `(${e.compound_construction})`].filter(Boolean).join(' ');
     return rows([

@@ -26,19 +26,69 @@ const grammarKeys = new Map([
     ['intrans', 'grammar.intransitive'], ['ditrans', 'grammar.ditransitive'],
 ]);
 
-export function grammarNotation(value) {
+// The terms of DPD's grammatical analyses (the Grammar row: "masc, abstr, from bhikkhati", "abs of
+// caus of anu saṃ √su", "x gen pl of dvi", "mano group") that grammarKeys does not have, with
+// DPD's meanings (its abbreviations: act is an action noun, x no gender, app an active past
+// participle). Kept apart from grammarKeys: they are read only as terms of such an analysis.
+const analysisKeys = new Map([
+    ['abstr', 'grammar.abstract-noun'], ['act', 'grammar.action-noun'], ['agent', 'grammar.agent-noun'],
+    ['comp vb', 'grammar.compound-verb'], ['irreg', 'grammar.irregular'], ['form', 'grammar.form'],
+    ['conjugation', 'grammar.conjugation'], ['interr', 'grammar.interrogative'],
+    ['compar', 'grammar.comparative'], ['superl', 'grammar.superlative'], ['dimin', 'grammar.diminutive'],
+    ['abbrev', 'grammar.abbreviation'], ['excl', 'grammar.exclamation'], ['onom', 'grammar.onomatopoeia'],
+    ['x', 'grammar.no-gender'], ['patr', 'grammar.patronymic'], ['matr', 'grammar.matronymic'],
+    ['emph', 'grammar.emphatic'], ['derog', 'grammar.derogatory'], ['app', 'grammar.active-past-participle'],
+    ['base', 'grammar.base'], ['dial', 'grammar.dialect'], ['conj', 'grammar.conjunction'],
+    ['&', 'grammar.and'], ['and', 'grammar.and'],
+]);
+const termKey = term => grammarKeys.get(term) || analysisKeys.get(term);
+
+// the terms of an analysis ("nom & acc sg", "comp vb"), translated, the longest known term first
+// (up to three words: "neg x2", "comp vb"); null when one of its words is not a term
+function analysisTerms(text) {
+    const words = text.split(' '), out = [];
+    for (let i = 0; i < words.length;) {
+        let n = Math.min(3, words.length - i);
+        while (n && !termKey(words.slice(i, i + n).join(' '))) n--;
+        if (!n) return null;
+        out.push(t(termKey(words.slice(i, i + n).join(' '))));
+        i += n;
+    }
+    return out.length ? out.join(' ') : null;
+}
+
+// DPD's notation in the interface language; paliWord: how the Pāḷi words it names are written (the
+// grammar card: in the reader's script). What it cannot read stays as DPD writes it.
+export function grammarNotation(value, paliWord) {
+    if (typeof paliWord != 'function') paliWord = word => word;   // also as map's callback (an index)
     if (!value || uiLanguage === SOURCE_LANGUAGE) return value;
     if (value === 'in comps') return t('grammar.in-compounds');
     const key = grammarKeys.get(value);
     if (key) return t(key);
-    if (value.includes(', ')) return value.split(', ').map(grammarNotation).join(', ');
-    const relation = /^([a-z0-9 ]+) of(?: (.+))?$/.exec(value);
-    if (relation && relation[1].split(' ').every(term => grammarKeys.has(term))) {
-        return relation[2] ? t('grammar.of-word', { analysis: grammarNotation(relation[1]), word: relation[2] })
-            : t('grammar.of', { analysis: grammarNotation(relation[1]) });
+    if (/,/.test(value)) return value.split(/,\s*/).map(part => grammarNotation(part, paliWord)).join(', ');
+    // the word it comes from ("from na kaṅkhati"), the group it is declined in ("mano group")
+    const source = /^from (.+)$/.exec(value);
+    if (source) return t('grammar.from-word', { word: paliWord(source[1]) });
+    const group = /^(\S+) group$/.exec(value);
+    if (group) return t('grammar.word-group', { word: paliWord(group[1]) });
+    // "ind + pron": each side
+    if (value.includes(' + ')) {
+        const sides = value.split(' + ').map(analysisTerms);
+        return sides.every(Boolean) ? sides.join(' + ') : value;
     }
-    const terms = value.split(/\s+/);
-    return terms.every(term => grammarKeys.has(term)) ? terms.map(term => t(grammarKeys.get(term))).join(' ') : value;
+    // "analysis of word", and "analysis of analysis of word" (abs of caus of ā √chad)
+    const of = / of(?: |$)/.exec(value);
+    if (of) {
+        const analysis = analysisTerms(value.slice(0, of.index));
+        if (analysis) {
+            const rest = value.slice(of.index + of[0].length);
+            if (!rest) return t('grammar.of', { analysis });
+            const inner = / of(?: |$)/.exec(rest);
+            const word = inner && analysisTerms(rest.slice(0, inner.index)) ? grammarNotation(rest, paliWord) : paliWord(rest);
+            return t('grammar.of-word', { analysis, word });
+        }
+    }
+    return analysisTerms(value) || value;
 }
 
 export function grammarCase(value) {
