@@ -715,6 +715,9 @@ class DpdPanel {
                 if (this.dict == 'ped') return this.showPed(word, found);
                 return this.showMw(found);
             }
+            // a word chosen in a Sanskrit field is looked up in the MW only, also when it has no
+            // entry for it (a Sanskrit word written as the Pāḷi one is not sent to DPD)
+            if (this.dict == 'mw' && item.sanskrit) return this.showMwMissing(word, found);
         }
         this.showDictionary('dpd');
         const spanish = uiLanguage == 'es';
@@ -794,6 +797,14 @@ class DpdPanel {
         this.setContent(results);
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.mw-credit') + ' ',
             create('a', { href: MW_LICENSE, target: '_blank', rel: 'license noopener' }, MW_LICENSE)));
+    }
+
+    // the MW tab without entries: why, in place of them
+    showMwMissing(word, found) {
+        this.showDictionary('mw');
+        empty(this.content);
+        hide(empty(this.license));
+        this.setStatus(found.failed ? serverMessage(found.failed, 0) : t('dpd.mw-missing', { word }));
     }
 
     // the DoP in a frame, at the lemma of the word
