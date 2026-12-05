@@ -39,6 +39,7 @@ var (
 	dopCacheMB = 0
 	cpdURL     = ""
 	cpdCacheMB = 0
+	bjtCacheMB = 0
 	dpdCacheMB = 0
 	exePath    = ""
 	PORT       = ":8402"
@@ -60,6 +61,7 @@ func main() {
 	flag.IntVar(&dopCacheMB, "dop-cache-mb", dop.DefaultDiskBytes>>20, "Megabytes the cache of the DoP relay may take on disk (server-data/cache/dop); the least recently used answers go first.")
 	flag.StringVar(&cpdURL, "cpd-url", "http://cpd.localhost"+PORT, "Address, with an origin of its own (a host name, or a port of the reader's host), at which this server relays cpd.uni-koeln.de for the CPD tab of the dictionary panel; empty turns the tab off.")
 	flag.IntVar(&cpdCacheMB, "cpd-cache-mb", cpd.DefaultDiskBytes>>20, "Megabytes the cache of the CPD relay may take on disk (server-data/cache/cpd); the least recently used answers go first.")
+	flag.IntVar(&bjtCacheMB, "bjt-cache-mb", editionscans.DefaultDiskBytes>>20, "Megabytes the cache of the BJT scans relayed from pitaka.lk may take on disk (server-data/cache/bjt); the least recently used pages go first.")
 	flag.IntVar(&dpdCacheMB, "dpd-cache-mb", dpd.DefaultDiskBytes>>20, "Megabytes the cache of the answers relayed from DPD may take on disk (server-data/cache/dpd); the least recently used answers go first.")
 	flag.Parse()
 
@@ -133,6 +135,9 @@ func main() {
 	editionScansPath := getPathToFile(filepath.Join("server-data", "edition-scans"))
 	if err := editionscans.Init(editionScansPath); err != nil {
 		color.Yellow("Scans of the national editions not available (%s): %s", editionScansPath, err)
+	}
+	if err := editionscans.UseCacheDir(getPathToFile(filepath.Join("server-data", "cache", "bjt")), int64(bjtCacheMB)<<20); err != nil {
+		color.Yellow("BJT scans kept only in memory: %s", err)
 	}
 	if err := editionscans.RegisterPTS(app, editionScansPath); err != nil {
 		color.Yellow("PTS media not available: %s", err)
