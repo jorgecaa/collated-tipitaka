@@ -484,8 +484,10 @@ class GrammarCard {
         const script = appSettings.get('paliScript'), paliWord = text => paliText(text, script);
         answer.entries.forEach((e, i) => {
             const active = i == 0 ? ' active' : '';
-            tabs.push(compact ? `<button type="button" role="tab" aria-selected="${i == 0}" class="gc-tab${active}">${escapeHtml(e.lemma)}</button>`
-                : `<span class="gc-tab${active}">${escapeHtml(e.lemma)}</span>`);
+            // the lemma ("viharati 1", "nijjhattiṃ upagacchati") in the reader's script, its number in the script's digits
+            const lemma = scriptDigits(escapeHtml(paliText(e.lemma, script)), script);
+            tabs.push(compact ? `<button type="button" role="tab" aria-selected="${i == 0}" class="gc-tab${active}">${lemma}</button>`
+                : `<span class="gc-tab${active}">${lemma}</span>`);
             let rows = '';
             ROWS.forEach(([key, value]) => {
                 if (compact && !['card.meaning', 'card.construction', 'card.grammar'].includes(key)) return;
@@ -507,7 +509,7 @@ class GrammarCard {
                     rows += `<tr class="gc-meaning-en"><td>DPD en inglés</td><td lang="en">${definitionHtml(dpdHtml(e.meaning_en))}</td></tr>`;
                 }
             });
-            panes.push(`<div class="gc-entry${active}"><div class="gc-head"><span><span class="gc-lemma">${escapeHtml(e.lemma)}</span>${zoom}</span></div>`
+            panes.push(`<div class="gc-entry${active}"><div class="gc-head"><span><span class="gc-lemma">${lemma}</span>${zoom}</span></div>`
                 + `<table class="gc-rows">${rows}</table></div>`);
         });
         // the entries are stacked: the card keeps the size of the largest whichever is shown
