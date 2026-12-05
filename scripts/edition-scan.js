@@ -434,8 +434,8 @@ class EditionScan {
         // the labels are re-translated in place with the interface language (translateStatic, i18n.js)
         this.textButton = create('button', { type: 'button', lang: locale(), 'data-i18n': 'edition-scan.verify-text', 'aria-controls': 'edition-scan-text' }, t('edition-scan.verify-text'));
         this.scanButton = create('button', { type: 'button', lang: locale(), 'data-i18n': 'edition-scan.see-scan', 'aria-controls': 'edition-scan-image' }, t('edition-scan.see-scan'));
-        this.textButton.addEventListener('click', () => this.setMode('text'));
-        this.scanButton.addEventListener('click', () => this.setMode('scan'));
+        this.textButton.addEventListener('click', () => this.switchMode('text'));
+        this.scanButton.addEventListener('click', () => this.switchMode('scan'));
         this.modes = create('div', { class: 'es-modes' }, this.scanButton, this.textButton);
         this.root.appendChild(this.modes);
         this.view = create('div', { class: 'es-view' });
@@ -603,6 +603,7 @@ class EditionScan {
         this.textNeedsPosition = false;
         this.textPane.textContent = '';
         this.textPane.scrollTop = 0;
+        this.fitWidth = 0;
         const textOnly = !!scan?.text && !scan.url;
         const name = t(`apparatus.witness.${edition.toLowerCase()}`);
         this.reference.textContent = scan ? `${name} · ${scan.ref}` : name;
@@ -656,10 +657,39 @@ class EditionScan {
         if (available) append(this.credit, notice ? ' · ' : '', rightsLink());
         toggle(this.credit, !!(notice || available));
         toggle(this.foot, !!(this.citation.textContent || notice || available));
+        if (text) this.fitWidth = this.textWidth() || this.fitWidth;
         if (text) {
             this.loadText();
             this.positionTextReading();
         } else this.viewer.resize();
+    }
+
+    // by its buttons: the frame grows to the page's text (none of its lines broken) and keeps that
+    // width with the scan, until another page is opened
+    switchMode(mode) {
+        this.setMode(mode);
+        this.refit();
+    }
+
+    refit() {
+        if (!isVisible(this.root)) return;
+        this.place();
+        if (this.readingMark) this.textNeedsPosition = true;
+        this.positionTextReading();
+    }
+
+    // the width the frame needs to show the page's text with no line broken: its longest line, the
+    // pane's padding, the frame's border and the scroll bar (0: no text yet)
+    textWidth() {
+        const content = this.textPane.firstElementChild;
+        if (this.pageText == null || !content || !isVisible(this.textPane)) return 0;
+        content.style.whiteSpace = 'pre';
+        content.style.width = 'max-content';
+        const lines = content.getBoundingClientRect().width;
+        content.style.whiteSpace = content.style.width = '';
+        const pane = getComputedStyle(this.textPane);
+        return Math.ceil(lines + parseFloat(pane.paddingLeft) + parseFloat(pane.paddingRight)
+            + this.root.offsetWidth - this.textPane.clientWidth) + 2;
     }
 
     loadText() {
@@ -676,6 +706,8 @@ class EditionScan {
             this.pageText = text;
             this.renderText();
             this.positionTextReading();
+            this.fitWidth = this.textWidth();
+            if (this.fitWidth) this.refit();
         }, () => {
             if (this.textRequest !== request) return;
             this.textRequest = null;
@@ -717,7 +749,9 @@ class EditionScan {
     // window is (expanded: the whole window); beside the apparatus popup, right or left where there
     // is more room, level with its top as far as the window allows. The window is its free part,
     // left of the dictionary panel. The frame shrinks to the room beside the popup, down to half
-    // its size, so as not to cover it; below that it covers part of it.
+    // its size, so as not to cover it; below that it covers part of it. The page's text widens it
+    // to its longest line (fitWidth), as far as the window allows, the scan too until another page
+    // is opened; a frame the reader sized only grows for it.
     place() {
         const width = visibleRight(), bottom = visibleBottom();
         this.root.style.maxWidth = `${Math.max(0, width - 2 * MARGIN)}px`;
@@ -725,6 +759,8 @@ class EditionScan {
         // moved or resized by the reader: it stays where and as large as they left it
         if (frameKept(this.root)) {
             show(this.root);
+            const fit = Math.min(this.fitWidth || 0, width - 2 * MARGIN);
+            if (fit > this.root.offsetWidth) this.root.style.width = `${fit}px`;
             const rect = this.root.getBoundingClientRect();
             if (rect.right > width - MARGIN) this.root.style.left = `${Math.max(MARGIN, width - rect.width - MARGIN)}px`;
             if (rect.bottom > bottom - MARGIN) this.root.style.top = `${Math.max(MARGIN, bottom - rect.height - MARGIN)}px`;
@@ -736,7 +772,7 @@ class EditionScan {
         const right = width - p.right - MARGIN, left = p.left - MARGIN;
         const beside = Math.max(MIN_SCALE, (Math.max(right, left) - MARGIN) / FRAME.width);
         const scale = Math.min(1, maxW / FRAME.width, maxH / FRAME.height, beside);
-        const w = this.expanded ? maxW : Math.round(FRAME.width * scale);
+        const w = this.expanded ? maxW : Math.min(maxW, Math.max(Math.round(FRAME.width * scale), this.fitWidth || 0));
         this.root.style.width = `${w}px`;
         this.root.style.height = `${this.expanded ? maxH : Math.round(FRAME.height * scale)}px`;
         show(this.root);
