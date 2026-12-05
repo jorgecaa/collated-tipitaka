@@ -16,6 +16,8 @@ import { rightsLink } from './util.js';
 import { append, create, getText, hide, insertBefore, isVisible, show, toggle } from './dom.js';
 import { visibleBottom, visibleRight } from './apparatus-popup.js';
 import { ScanViewer, scanButton } from './scan-viewer.js';
+
+const paliLang = script => script == 'ro' ? 'pi-Latn' : 'pi';
 import { frameKept, makePopupFrame, markDragHandle, popupButtons, resetFrame, setPinned } from './popup-frame.js';
 import { escapeLayer, LAYER } from './layers.js';
 import { editionReadingSpans, paliIn } from './reading-diff.js';
@@ -529,8 +531,8 @@ class EditionScan {
 
     renderReading(text) {
         const reading = this.textReading;
-        const script = text ? 'ro' : this.readingScript;
-        const word = reading ? create('span', { class: 'PT', lang: text ? 'pi-Latn' : 'pi', script }, paliIn(reading, script)) : null;
+        const script = this.readingScript;
+        const word = reading ? create('span', { class: 'PT', lang: paliLang(script), script }, paliIn(reading, script)) : null;
         this.reading.textContent = '';
         const available = text ? this.textUrl : this.scanUrl;
         if (available && word) {
@@ -661,17 +663,19 @@ class EditionScan {
     }
 
     renderText() {
-        const text = this.pageText;
-        const content = create('div', { lang: 'pi-Latn' });
+        // the page's text is kept in Roman letters, and shown in the reader's script; the
+        // reading's spans are whole words, so each piece converts on its own
+        const text = this.pageText, script = this.readingScript;
+        const content = create('div', { class: 'PT', lang: paliLang(script), script });
         let end = 0;
         this.readingMark = null;
         for (const [start, stop] of editionReadingSpans(text, this.textReading)) {
-            const mark = create('mark', { class: 'es-reading-match' }, text.slice(start, stop));
-            append(content, text.slice(end, start), mark);
+            const mark = create('mark', { class: 'es-reading-match' }, paliIn(text.slice(start, stop), script));
+            append(content, paliIn(text.slice(end, start), script), mark);
             if (!this.readingMark) this.readingMark = mark;
             end = stop;
         }
-        append(content, text.slice(end));
+        append(content, paliIn(text.slice(end), script));
         this.textPane.textContent = '';
         this.textPane.appendChild(content);
         this.textNeedsPosition = true;
