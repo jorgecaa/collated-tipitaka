@@ -219,6 +219,11 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 .scan-image-grab .scan-image-page { cursor: grab; }
 .scan-image-dragging, .scan-image-dragging .scan-image-page { cursor: grabbing; }
 .scan-image-contrast img { filter: contrast(1.5); }
+/* dark mode: the scans (the Sixth Council pages and the national editions) with their colours
+   inverted, light letters on a dark page; the hues turned back, so a colour keeps its hue */
+[data-theme="dark"] .scan-image-page { background: black; }
+[data-theme="dark"] .scan-image-page img { filter: invert(1) hue-rotate(180deg); }
+[data-theme="dark"] .scan-image-contrast img { filter: invert(1) hue-rotate(180deg) contrast(1.5); }
 .scan-image-message { display: block; padding: 1rem; }
 #apparatus-popup .ap-silence { font-style: italic; }
 /* grammar card (grammar-card.js): alone, or after the readings in the apparatus popup */
