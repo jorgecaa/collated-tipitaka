@@ -197,7 +197,8 @@ export class PitakaTabs {
         this.commentaryButton.disabled = !commentary;
         this.commentaryButton.classList.toggle('active', pressed);
         this.commentaryButton.setAttribute('aria-pressed', String(pressed));
-        scanPanel.setBlocked(!!this.related);
+        // the scans follow a text: none while a commentary is beside it or the search results are shown
+        scanPanel.setBlocked(!!this.related || this.special.has(this.activeTabId));
     }
     async openRelated(source, fileId, title, collection, findPart) {
         const owner = source === this.related?.display ? this.related.owner : source.root.getAttribute('tab-id');

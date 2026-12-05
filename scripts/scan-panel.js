@@ -13,7 +13,7 @@ import { rightsLink, vManager } from './util.js';
 import { ScanViewer, scanButton } from './scan-viewer.js';
 import { pageFraction } from './scan-anchor.js';
 import { qs, fromHtml, create, toggle } from './dom.js';
-import { pageDividers } from './note-tag.js';
+import { pageDividers, dividerMarks } from './note-tag.js';
 import { keepReading } from './reading-anchor.js';
 import { fitPanels } from './reading-width.js';
 
@@ -76,8 +76,12 @@ class ScanPanel {
         });
 
         qs('#scan-toggle').addEventListener('click', () => {
-            if (!this.visible) vManager.showPane('text'); // the panel lives in the text view
-            this.setVisible(!this.visible);
+            const opening = !this.visible;
+            if (opening) vManager.showPane('text'); // the panel lives in the text view
+            this.setVisible(opening);
+            // opened, it starts aligned: as a click on the page divider being read (once the
+            // dividers, shown only with the panel, are laid out)
+            if (opening) requestAnimationFrame(() => this.alignToPage());
         });
         this.setVisible(!!appSettings.get('scanPanel'));
     }
@@ -91,8 +95,9 @@ class ScanPanel {
         if (!pinned && this.visible && this.lastText) this.onTextScroll(this.lastText);
     }
 
-    // blocked while a commentary or subcommentary is open beside the text: the Myanmar scans follow
-    // the text being read, and two texts are; the panel closes, and opens again when it is closed
+    // blocked while a commentary or subcommentary is open beside the text, or while the search
+    // results are the tab shown: the Myanmar scans follow the one text being read, and there two
+    // texts are, or none; the panel closes, and opens again when the block ends
     setBlocked(blocked) {
         if (blocked === !!this.blocked) return;
         this.blocked = blocked;
@@ -272,6 +277,21 @@ class ScanPanel {
         this.heldMark = this.markBeingRead(fd);
         this.range = null;
         this.showMark(fd, fd.pageMarkOf(pb), true, 0);
+    }
+
+    // On opening: the divider of the page being read goes to the top of the text and the scan
+    // shows that page from its top, as a click on the divider does. Only backwards, to the start
+    // of the page the reading is in: before the first mark, or when that page's divider is not
+    // laid out (a collapsed section), the panel follows the reading as usual.
+    alignToPage() {
+        const fd = this.lastText;
+        if (!this.visible || this.blocked || !fd || !document.documentElement.contains(fd.root) || !this.isSuttaOpen(fd)) return;
+        const mark = this.markBeingRead(fd);
+        if (!mark) return;
+        const el = mark.start || this.findMarkElement(fd, fd.root.children.length - 1, -1, mark.i);
+        if (!el || el.getBoundingClientRect().top > fd.scrollRoot.getBoundingClientRect().top + READING_MARGIN) return;
+        const pb = el.nodeName == 'PB' ? el : dividerMarks.get(el);
+        if (pb) this.scrollToDivider(fd, el, pb);
     }
 
     // Clicking a page divider bar: scroll it to the top of the text pane so the scan aligns

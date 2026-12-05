@@ -10,7 +10,7 @@ import { on, create, setHtml, prepend, insertBefore, toggle, remove, qs } from '
 // the page divider (span.page-divider) of each M page mark, set by PageTag.addPageDivider and read by the
 // scan panel; and the mark of each divider
 export const pageDividers = new WeakMap();
-const dividerMarks = new WeakMap();
+export const dividerMarks = new WeakMap();
 // the children of el that match selector, as an array
 const childrenOf = (el, selector) => Array.prototype.filter.call(el.children, child => child.matches(selector));
 // a line span, or an array of them (the lines just built), as an array

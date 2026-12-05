@@ -374,6 +374,8 @@ pb.click.highlighted { color: var(--paper); border-color: var(--ink); background
 
 .tab-contents.with-related > .tab-content.active .hangnum:not(:empty),
 .tab-contents.with-related > .related-panel > .tab-content .hangnum:not(:empty) { color: #F42E17; }
+/* with the scan panel open, the paragraph numbers in the blue of the page dividers: they are what to look for on the scanned page */
+.tab-contents.with-scan > .tab-content.active .hangnum:not(:empty) { color: var(--scan-link-color); }
 
 .tab-content .nik { font-size: 1.8em; font-weight: bold; margin: 7px 0px 7px 0px;}
 .tab-content .boo { font-size: 1.6em; font-weight: bold; margin: 7px 0px 7px 0px;}
