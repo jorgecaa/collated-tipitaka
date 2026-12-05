@@ -90,6 +90,8 @@ details.search-filter[open] > summary::before { content: "\e06d"; /* chevron-dow
 .tab-head.special-tab .tab-icon { flex: 0 0 auto; margin-right: 0.35rem; }
 .tab-content.search-tab-content { padding: 0.5rem 0.75rem; word-spacing: normal; font-size: 1rem; text-align: left; }
 .search-results-pane * { box-sizing: border-box; }
+/* the results keep their own line height, not the 1.65 of the text being read (text-styles.css) */
+.tab-content.search-tab-content { line-height: 1.5; }
 /* a thin striped bar that moves while the query is answered */
 .search-progress { height: 4px; margin-bottom: 0.25rem; overflow: hidden; visibility: hidden; }
 .search-results-pane.busy .search-progress { visibility: visible; }

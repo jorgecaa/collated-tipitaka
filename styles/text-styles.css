@@ -2,7 +2,7 @@
 
 .tab-contents { word-break: break-word; }
 .tab-content { font-size: var(--text-size, 16px); } /* the text size setting applies only to the text being read */
-.tab-content { line-height: 1.65; word-spacing: 6px; } /* 6px on top of the space; justified lines stretch further */
+.tab-content { line-height: 1.65; word-spacing: 5px; } /* 5px on top of the space; justified lines stretch further */
 .tab-content[lang="pi-Latn"] { letter-spacing: 0.01em; } /* the Roman Pāḷi text, its letters a little apart */
 .tab-content { padding: 0.3rem 0.6rem 0.3rem 0.6rem; border-right: 1px solid var(--border-color) }
 

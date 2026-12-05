@@ -43,6 +43,8 @@ html, body { height: 100%; overflow: hidden; margin: 0; }
 body.single-language .lang-toggle { display: none !important; }
 /* the logo at the far left of the bar, out of the flow like the language menu, so that the title stays centred */
 .title-bar .title-logo { position: absolute; left: 8pt; top: 50%; transform: translateY(-50%); display: block; width: auto; height: 40px; }
+/* the logo is black on transparent: white in the dark theme */
+[data-theme="dark"] .title-bar .title-logo { filter: invert(1); }
 #title-bar-text { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; align-items: center; }
 #title-bar-text .title-box { flex: 0 1 auto; min-width: 0; position: relative; }
 /* BETA right of the title, outside the flow, so that the title stays centred */

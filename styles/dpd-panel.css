@@ -265,6 +265,8 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
     pointer-events: none;
 }
 #dpd-panel .dpd-head .dpd-tab.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+/* in the dark theme the tab shown is blue, white on it 6.6:1 */
+:root[data-theme="dark"] #dpd-panel .dpd-head .dpd-tab.active { background: #0b57d0; border-color: #0b57d0; color: #ffffff; }
 #dpd-panel .dpd-status { display: none; margin-top: 2px; font-size: 0.85em; text-align: center; color: var(--dpd-ink, var(--dpd-primary)); }
 
 @-webkit-keyframes dpd-pulse { 0%, 100% { opacity: 0.4; -webkit-transform: scale(0.98); } 50% { opacity: 1; -webkit-transform: scale(1); } }
@@ -647,6 +649,8 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
    the sigla that open a scan (--scan-link-color) */
 #dpd-panel .dpd-crosscheck { margin: 0 0 8px; padding: 4px 8px; border-radius: 3px; font-size: 0.85em;
     background: var(--scan-link-color, #0b57d0); color: #ffffff; }
+/* the dark theme's blue is light, for text on the dark paper: under white text the light theme's blue (6.6:1) */
+:root[data-theme="dark"] #dpd-panel .dpd-crosscheck { background: #0b57d0; }
 
 /* ---------- MW entries (mw.js; the HTML of tools/mw/build.py) ---------- */
 #dpd-panel .mw-results { padding: 8px 10px; line-height: 1.5; }
