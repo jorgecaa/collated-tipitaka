@@ -12,6 +12,7 @@
 // See server/editionscans and tools/edition-scans/build.py.
 
 import { locale, t } from './i18n.js';
+import { appSettings } from './settings.js';
 import { rightsLink } from './util.js';
 import { append, create, getText, hide, insertBefore, isVisible, show, toggle } from './dom.js';
 import { visibleBottom, visibleRight } from './apparatus-popup.js';
@@ -455,6 +456,7 @@ class EditionScan {
         window.addEventListener('dpd:layout', layout);
         // Escape, when it is the open layer on top (layers.js); not when pinned
         escapeLayer(LAYER.SCAN, () => isVisible(this.root) && !this.locked, () => this.close());
+        document.addEventListener('ui-language-change', () => this.relabel());
     }
 
     hover(sigla, popup, word) {
@@ -477,6 +479,25 @@ class EditionScan {
 
     keepPreview() {
         clearTimeout(this.hideTimer);
+    }
+
+    // another interface language: the page's labels and its text again, in that language and the
+    // script of its Pali (the image is not loaded again)
+    relabel() {
+        if (!this.isOpen() || !this.shownKey) return;
+        this.readingScript = appSettings.get('paliScript');
+        const [edition, key] = this.shownKey.split(' ');
+        const scan = scanOf(key), name = t(`apparatus.witness.${edition.toLowerCase()}`);
+        this.reference.textContent = scan ? `${name} · ${scan.ref}` : name;
+        this.citation.textContent = scan?.citation || '';
+        this.scanApa = scan?.apa || null;
+        this.textApa = scan?.textApa || scan?.apa || null;
+        const text = this.textButton.getAttribute('aria-pressed') === 'true';
+        this.setMode(text ? 'text' : 'scan');
+        if (text && this.pageText !== null) {
+            this.renderText();
+            this.positionTextReading();
+        }
     }
 
     isOpen() {

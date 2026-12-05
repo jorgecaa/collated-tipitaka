@@ -186,22 +186,28 @@ class GrammarCard {
     }
 
     changeEdition() {
+        // the card is built again in the new language; DPD's answers are asked for again only
+        // when its edition changes (Spanish)
         const spanish = uiLanguage == 'es';
-        if (spanish == this.spanish) return;
-        this.spanish = spanish;
-        const cache = this.cache = new Map();
-        this.pending = new Map();
-        this.showing++;
-        this.cancelAsking();
+        if (spanish != this.spanish) {
+            this.spanish = spanish;
+            this.cache = new Map();
+            this.pending = new Map();
+            this.showing++;
+            this.cancelAsking();
+        }
+        const cache = this.cache;
 
         const previous = qs('.gc-card', this.root);
         if (previous && isVisible(this.root)) {
-            hide(previous);
             this.lookUp(this.shownForm, this.word).then(answer => {
                 if (cache !== this.cache || previous.parentNode !== this.root || !isVisible(this.root)) return;
                 if (!answer?.entries.length) { previous.remove(); return; }
                 const card = this.render(this.shownForm, answer, true);
                 this.root.replaceChild(card, previous);
+                const bar = qs('.pf-bar', this.root), foot = qs('.gc-foot', this.root);
+                if (bar) this.root.replaceChild(popupBar(this.pinned), bar);
+                if (foot) this.root.replaceChild(popupFoot(true), foot);
                 placePopup(this.root, this.word);
                 this.completeSupplement(card, answer, this);
             });

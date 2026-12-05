@@ -6,6 +6,7 @@
 
 import { lemmaPieces, paliIn, plainApostrophes, visibleClauses } from './reading-diff.js';
 import { t, SOURCE_LANGUAGE, uiLanguage } from './i18n.js';
+import { appSettings } from './settings.js';
 import { append, create, empty, hide as hideElement, insertBefore, isVisible, on, prepend, qs, qsa, remove, show as showElement } from './dom.js';
 import { editionScan, pageMedia, scannedEditions, MS_LICENSE_LABEL, SCAN_TRANSITION_DELAY } from './edition-scan.js';
 import { dpdCredit, popupFoot, reportDialog } from './report-dialog.js';
@@ -211,6 +212,8 @@ export function placePopup(root, word) {
         }
         return;
     }
+    // its word is gone (the text built again in another script): it stays where it is
+    if (!word || !document.documentElement.contains(word)) { showElement(root); return; }
     const r = word.getBoundingClientRect();
     let leftEdge = 0, right = visibleRight();
     // Standalone grammar belongs to the text under the pointer in parallel reading.
@@ -307,6 +310,16 @@ class ApparatusPopup {
             reportDialog.open(this.word, this.entries);
         });
         dismissOn(this);
+        // another interface language: what it shows, again in that language and its script
+        // (settings.js has already set the script); the grammar card replaces its own section
+        document.addEventListener('ui-language-change', () => this.relabel());
+    }
+
+    relabel() {
+        if (!isVisible(this.root) || !this.entries) return;
+        const { heads, variants } = this.buildSections(this.entries, appSettings.get('paliScript'));
+        const section = this.childOf('.gc-card');
+        append(empty(this.root), popupBar(this.pinned), heads, section || [], variants, popupFoot(!!section));
     }
 
     // word: the hovered <w>; entries: its apparatus entries; script: the reading script; now: asked
