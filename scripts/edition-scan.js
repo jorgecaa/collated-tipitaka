@@ -604,6 +604,7 @@ class EditionScan {
         this.textPane.textContent = '';
         this.textPane.scrollTop = 0;
         this.fitWidth = 0;
+        this.fitsText = edition === 'Ee';   // only the PTS text keeps the lines of its printed page
         const textOnly = !!scan?.text && !scan.url;
         const name = t(`apparatus.witness.${edition.toLowerCase()}`);
         this.reference.textContent = scan ? `${name} · ${scan.ref}` : name;
@@ -664,7 +665,7 @@ class EditionScan {
         } else this.viewer.resize();
     }
 
-    // by its buttons: the frame grows to the page's text (none of its lines broken) and keeps that
+    // by its buttons: the frame grows to the PTS page's text (none of its lines broken) and keeps that
     // width with the scan, until another page is opened
     switchMode(mode) {
         this.setMode(mode);
@@ -682,7 +683,7 @@ class EditionScan {
     // pane's padding, the frame's border and the scroll bar (0: no text yet)
     textWidth() {
         const content = this.textPane.firstElementChild;
-        if (this.pageText == null || !content || !isVisible(this.textPane)) return 0;
+        if (!this.fitsText || this.pageText == null || !content || !isVisible(this.textPane)) return 0;
         content.style.whiteSpace = 'pre';
         content.style.width = 'max-content';
         const lines = content.getBoundingClientRect().width;
