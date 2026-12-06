@@ -7,7 +7,7 @@
 // <cpd-url>/search?q=word.
 //
 // The CPD is a small academic site, so the relay asks it as little as it can:
-//   - only GET and HEAD are relayed;
+//   - only GET and HEAD are relayed, and only for the paths its search uses (Allowed);
 //   - every answer is kept a month (cache.go, server/relaycache: in memory and on disk in
 //     server-data/cache/cpd/), so a word is asked for once, by the first reader, also after a
 //     restart; the page of the search, the same for every word, is asked for once;
@@ -27,6 +27,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 	"sync"
 	"time"
@@ -97,6 +98,29 @@ func HandleConfig(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"url": publicURL})
 }
 
+// Only the paths the CPD's search uses are relayed (measured 2026-12-06: the search page, its query,
+// its scripts, styles, fonts and images, and its help, which its pages link to); anything else, such
+// as the paths that scanners try (/wp-login.php, /.env, …), is answered 404 here and never reaches
+// the CPD, which would otherwise see those probes coming from this server's address.
+var (
+	allowedPaths    = map[string]bool{"/": true, "/search": true, "/query": true, "/favicon.ico": true}
+	allowedPrefixes = []string{"/css/", "/js/", "/images/", "/bower_components/", "/intro/"}
+)
+
+// Allowed: whether a request for p (the path, without the query) is relayed to the CPD
+func Allowed(p string) bool {
+	p = path.Clean("/" + p) // "//css/…" and "/a/../b" as the site would read them
+	if allowedPaths[p] {
+		return true
+	}
+	for _, prefix := range allowedPrefixes {
+		if strings.HasPrefix(p, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
 // Relay answers every request whose host is the relay's, and passes the others on. It goes before
 // the security headers of the reader, which would forbid the frame.
 func Relay(c *fiber.Ctx) error {
@@ -113,6 +137,9 @@ func Relay(c *fiber.Ctx) error {
 		c.Set(fiber.HeaderContentType, "text/javascript; charset=utf-8")
 		c.Set(fiber.HeaderCacheControl, "no-cache")
 		return c.Send(embedJS)
+	}
+	if !Allowed(c.Path()) {
+		return c.SendStatus(fiber.StatusNotFound)
 	}
 	if c.Method() != fiber.MethodGet && c.Method() != fiber.MethodHead {
 		return c.SendStatus(fiber.StatusMethodNotAllowed)

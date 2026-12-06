@@ -48,3 +48,34 @@ func TestDictionaryRoutingUsesHost(t *testing.T) {
 		})
 	}
 }
+
+// The relays pass on only the paths their dictionary uses: what scanners try is refused here.
+func TestDictionaryRelaysAllowOnlyTheirPaths(t *testing.T) {
+	for _, relay := range []struct {
+		name     string
+		allowed  func(string) bool
+		yes, not []string
+	}{
+		{"DoP", dop.Allowed,
+			[]string{"/dictionary", "/main/plugins/dev/js/dictionary.js", "//main/plugins/dev/css/common.css.php",
+				"/dev/php/searchLoader.php", "/dev/php/lemmaLoader.php", "/dev/resources/dop_refs.html"},
+			[]string{"/", "/blog/wp-login.php", "/.env", "/.git/config", "/remote/login", "/dev/php/userLoader.php",
+				"/dev/php/imageUploader.php", "/main/plugins/dev/../../../.env", "/dev/php/../../.env", "/dictionary/x"}},
+		{"CPD", cpd.Allowed,
+			[]string{"/", "/search", "/query", "/css/pali.css", "/css/webfonts/GenBkBasR.woff2", "/js/search.js",
+				"/images/cceh-32x32.png", "/bower_components/jquery/dist/jquery.js", "/intro/how_to_use"},
+			[]string{"/.well-known/security.txt", "/robots.txt", "/wp-admin/install.php", "/.env", "/index.php",
+				"/remote/login", "/css/../.env", "/search/x"}},
+	} {
+		for _, p := range relay.yes {
+			if !relay.allowed(p) {
+				t.Errorf("%s: %s refused, should be relayed", relay.name, p)
+			}
+		}
+		for _, p := range relay.not {
+			if relay.allowed(p) {
+				t.Errorf("%s: %s relayed, should be refused", relay.name, p)
+			}
+		}
+	}
+}

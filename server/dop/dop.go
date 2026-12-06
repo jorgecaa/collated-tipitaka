@@ -27,6 +27,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path"
 	"strings"
 	"time"
 
@@ -50,6 +51,39 @@ var slots = make(chan struct{}, maxConcurrent)
 // the reader's own cookies, which the browser also sends to the relay (cookies are kept by host,
 // not by port) and which gandhari.org must not receive
 var readerCookies = map[string]bool{"tipitaka_country": true}
+
+// Only the paths the dictionary of gandhari.org uses are relayed (measured 2026-12-06: its page,
+// the files of its page and the loaders its scripts call); anything else, such as the paths that
+// scanners try (/wp-login.php, /.env, …), is answered 404 here and never reaches gandhari.org, which
+// would otherwise see those probes coming from this server's address. Of its loaders, those that
+// write (imageUploader, updatecatalog) or concern its users (userLoader) are left out.
+var (
+	allowedPaths    = map[string]bool{"/dictionary": true, "/favicon.ico": true}
+	allowedPrefixes = []string{"/main/plugins/dev/", "/dev/resources/"}
+	allowedLoaders  = map[string]bool{
+		"searchLoader.php": true, "lemmaLoader.php": true, "resourceLoader.php": true,
+		"bibliographyLoader.php": true, "bibliographyEntryLoader.php": true, "propernounLoader.php": true,
+		"lemmaLinker.php": true, "optionsLoader.php": true, "itemLoader.php": true,
+		"sequenceLoader.php": true, "catalogEntryLoader.php": true, "viewerLoader.php": true,
+	}
+)
+
+// Allowed: whether a request for p (the path, without the query) is relayed to gandhari.org
+func Allowed(p string) bool {
+	p = path.Clean("/" + p) // "//main/…" and "/a/../b" as the site would read them
+	if allowedPaths[p] {
+		return true
+	}
+	if dir, file := path.Split(p); dir == "/dev/php/" {
+		return allowedLoaders[file]
+	}
+	for _, prefix := range allowedPrefixes {
+		if strings.HasPrefix(p, prefix) {
+			return true
+		}
+	}
+	return false
+}
 
 // errBusy: no turn came in time
 var errBusy = fmt.Errorf("gandhari.org is busy")
@@ -122,6 +156,10 @@ func Relay(c *fiber.Ctx) error {
 		c.Set(fiber.HeaderContentType, "text/javascript; charset=utf-8")
 		c.Set(fiber.HeaderCacheControl, "no-cache")
 		return c.Send(embedJS)
+	}
+
+	if !Allowed(c.Path()) {
+		return c.SendStatus(fiber.StatusNotFound)
 	}
 
 	switch c.Method() {
