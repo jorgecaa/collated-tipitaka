@@ -241,16 +241,18 @@ export class MobileReader {
         return b;
     }
     menuRows(screen, fromMenu = false) {
-        const add = (key, fn) => {
+        const add = (key, fn, cls = '') => {
             const row = this.row(t(key), () => { if (fromMenu) this.reset(); fn(); });
             row.firstChild.setAttribute('data-i18n', key);
+            if (cls) row.classList.add(cls);
             screen.el.appendChild(row);
         };
+        // going to a reference first and in bold: the quickest way to a text
+        add('tree.goto', () => this.openGoto(), 'mobile-row-main');
         add('tree.pali-canon', () => this.openCollection(['m'], 'tree.pali-canon'));
         add('tree.commentary', () => this.openCollection(['a'], 'tree.commentary'));
         add('tree.subcommentary', () => this.openCollection(['t', 'ta'], 'tree.subcommentary'));
         add('tree.other', () => this.openCollection(['e'], 'tree.other'));
-        add('tree.goto', () => this.openGoto());
         add('search.placeholder', () => this.openSearch());
         add('dpd.dictionaries', () => this.openDictionary());
         add('mobile.history', () => this.openHistory());

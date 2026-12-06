@@ -40,6 +40,7 @@ body.mobile-ui #mobile-reader, html.mobile-starting #mobile-startup {
 .mobile-home .home-title, .mobile-startup-home .home-title { white-space: normal; }
 .mobile-screen-title { max-width: 40rem; margin: 0 auto 12px; font: 700 1.1rem/1.4 'Noto Sans', sans-serif; }
 .mobile-row { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 40rem; min-height: 48px; margin: 0 auto; padding: 8px; border: 0; border-bottom: 1px solid var(--border-color); background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.mobile-row-main { font-weight: bold; }
 .mobile-row .mobile-chevron { flex: 0 0 auto; margin-left: 12px; font-size: 24px; }
 .mobile-message { max-width: 40rem; margin: 1rem auto; }
 .mobile-reading { display: flex; flex-direction: column; padding: 0; }
