@@ -7,7 +7,7 @@
 // (PitakaTabs.openPreview), so that the text being read stays in its own tab. The query is kept in the
 // address (?q=…), so that a reload or a shared link gives the same results.
 
-import { PT, appSettings } from './settings.js';
+import { PT, PT_REFRESH, appSettings } from './settings.js';
 import { t, UT, serverMessage, translateStatic } from './i18n.js';
 import { TextProcessor } from './pali-script.js';
 import { PitakaTree } from './pitaka-tree.js';
@@ -75,6 +75,8 @@ class SearchClient {
         const filter = appSettings.get('search-filter') || titleStorage.topParentsInfo.map(info => info[TSE.id]);
         this.filterParents = filter;
         this.filter = new SearchFilter(qs('#search-collection-list', this.root), titleStorage.topParentsInfo, filter, this);
+        // the Pāḷi of the form (the names of the collections) follows the script of a new interface language
+        document.addEventListener('ui-language-change', () => PT_REFRESH(this.root));
 
         this.showOptions();
         this.registerEvents();
