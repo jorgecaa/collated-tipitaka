@@ -20,7 +20,10 @@ const alike = word => word.replace(/[āīūṭḍṇḷṅ]/g, ch => ALIKE[ch]);
 const INITIALS = { a: ['a', 'ā'], i: ['i', 'ī'], u: ['u', 'ū'], t: ['t', 'ṭ'], d: ['d', 'ḍ'], l: ['l', 'ḷ'] };
 const keysOf = entry => entry.k || [entry.t];
 
-export function localDictionary(base) {
+// lemmaForms: for a dictionary whose headwords follow another convention than DPD's lemmas, the
+// forms of a lemma to look up besides it (applied to every word: a word of the text never ends
+// in the stems it rewrites, but one typed in the search box may be a lemma)
+export function localDictionary(base, lemmaForms = null) {
     let index = null;   // promise of {files: key → [numbers of its files], spelt: alike key → [keys]}
     const files = new Map();   // number → promise of the entries of that file
 
@@ -52,7 +55,11 @@ export function localDictionary(base) {
 
     // the keys for words (the word and its lemmas), from the index alone: {headwords, alike}
     // with alike true when they are the keys spelt alike, none of words being a key
-    async function headwords(words) {
+    async function headwords(given) {
+        const words = !lemmaForms ? given : given.reduce((all, w) => {
+            [w].concat(lemmaForms(w)).forEach(f => { if (!all.includes(f)) all.push(f); });
+            return all;
+        }, []);
         const idx = await keyIndex();
         if (!idx) return { headwords: [], alike: false };
         const found = words.filter((w, i) => idx.files.has(w) && words.indexOf(w) == i);

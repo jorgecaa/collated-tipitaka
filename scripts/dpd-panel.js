@@ -319,12 +319,13 @@ class DpdPanel {
         // in the window's own orientation change too (some phones send no resize for it at once)
         window.addEventListener('orientationchange', () => setTimeout(() => this.applyWidth(), 300));
 
-        // a word chosen on the page opens in DPD, whatever tab was shown last; one of the words
-        // of a Sanskrit field (of the grammar card or of a DPD entry) in the MW, and the rest of
-        // that field (+, brackets, notes) looks nothing up
+        // a word chosen on the page opens in the tab the reader chose (shown in DPD when that
+        // dictionary has no entry for it; in the MW tab, by the Sanskrit DPD gives for it); one of the words of a Sanskrit field (of the grammar
+        // card or of a DPD entry) in the MW, and the rest of that field (+, brackets, notes)
+        // looks nothing up
         watchSelections(this.root, (text, target) => {
             if (!this.enabled || !this.canShow()) return;
-            if (!target || !target.closest(SANSKRIT_FIELD)) return this.search(text, 'dpd');
+            if (!target || !target.closest(SANSKRIT_FIELD)) return this.search(text);
             // shown in the reader's script, a word keeps its Roman form, the MW's, in data-roman
             const word = target.closest('.sanskrit-word');
             if (word) this.search(word.getAttribute('data-roman') || text, 'mw');

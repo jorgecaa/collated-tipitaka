@@ -8,7 +8,13 @@
 
 import { localDictionary } from './local-dictionary.js';
 
+// DPD gives a lemma by its stem (bhagavant, manas, rājan, satthar, kārin); these dictionaries, as
+// the Sinhala grammatical tradition, by another form (bhagavantu, mana, rāja, satthu, kārī), and
+// have no headword ending in -ant, -ar or -in: a lemma is looked up in that form too
+const STEMS = [[/ant$/, 'antu'], [/as$/, 'a'], [/an$/, 'a'], [/ar$/, 'u'], [/in$/, 'ī']];
+export const sinhalaForms = lemma => STEMS.filter(([end]) => end.test(lemma)).map(([end, to]) => lemma.replace(end, to));
+
 export const paliSinhala = {
-    bud: localDictionary('./pali-sinhala/buddhadatta'),
-    sum: localDictionary('./pali-sinhala/sumangala'),
+    bud: localDictionary('./pali-sinhala/buddhadatta', sinhalaForms),
+    sum: localDictionary('./pali-sinhala/sumangala', sinhalaForms),
 };
