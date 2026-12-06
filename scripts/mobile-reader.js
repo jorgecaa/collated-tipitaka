@@ -1,7 +1,7 @@
 // A single-window reader for phones and tablets. Desktop components keep their own state.
 import { PT, PT_REFRESH } from './settings.js';
 import { t, uiLanguage, uiLanguageList, setUiLanguage, setUiLanguageAuto } from './i18n.js';
-import { append, create, qs } from './dom.js';
+import { append, create, empty, qs } from './dom.js';
 import { FileDisplay, apparatusData } from './file-display.js';
 import { grammarCard } from './grammar-card.js';
 import { apparatusPopup } from './apparatus-popup.js';
@@ -697,12 +697,18 @@ export class MobileReader {
     openDictionary() {
         const s = this.screen('dictionary', '', 'dpd.dictionaries');
         const select = create('select', { 'aria-label': t('dpd.dictionaries'), class: 'mobile-dictionary-select' });
-        ['dpd', 'ped', 'mw', 'dop', 'cpd'].forEach(key => select.appendChild(create('option', { value: key }, key.toUpperCase())));
-        select.value = dpdPanel.dict;
+        // the tabs of the panel, by the names of its tabs
+        const fill = () => {
+            empty(select);
+            dpdPanel.tabKeys().forEach(key => select.appendChild(create('option', { value: key }, qs(`.dpd-tab[dict=${key}]`, dpdPanel.root).textContent)));
+            select.value = dpdPanel.dict;
+        };
+        fill();
+        document.addEventListener('dpd-tabs-change', fill);
         select.addEventListener('change', () => dpdPanel.setDictionary(select.value));
         s.el.appendChild(select);
         const restore = borrow(dpdPanel.root, s.el);
-        s.cleanup = restore;
+        s.cleanup = () => { document.removeEventListener('dpd-tabs-change', fill); restore(); };
         this.push(s);
     }
     openSettings() {

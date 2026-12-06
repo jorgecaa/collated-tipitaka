@@ -343,6 +343,10 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
     justify-content: space-between;
     padding: 4px 8px;
 }
+/* the choice of the tabs (dictionaries), under the other settings */
+#dpd-panel .dpd-settings-menu h3 ~ h3 { margin-top: 8px; border-top: 1px solid var(--dpd-border); }
+#dpd-panel .dpd-settings-menu .dpd-setting-note { padding: 0 8px 4px; color: var(--dpd-gray); }
+#dpd-panel .dpd-settings-menu input:disabled + span { opacity: 0.45; }
 #dpd-panel .dpd-font-size { display: flex; align-items: center; }
 #dpd-panel .dpd-font-size button {
     padding: 2px 6px;
@@ -644,6 +648,14 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 /* the page numbers of the printed edition */
 #dpd-panel .ped-entry .f2 { font-size: 0.75em; color: var(--dpd-gray); }
 #dpd-panel .ped-entry .f2 b { color: inherit; }
+
+/* ---------- Pāli–Sinhala entries (pali-sinhala.js; tools/pali-sinhala/build.mjs) ---------- */
+#dpd-panel .ps-results { padding: 8px 10px; line-height: 1.6; }
+#dpd-panel .ps-entry + .ps-entry { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--dpd-border); }
+#dpd-panel .ps-headword { font-size: 1.1em; color: var(--dpd-ink, var(--dpd-primary-text)); }
+#dpd-panel .ps-definition { font-family: 'sinhala', 'Noto Sans', sans-serif; }
+/* the grammar of the entry (gender, part of speech), as the source marks it */
+#dpd-panel .ps-gram { font-size: 0.85em; color: var(--dpd-gray); }
 
 /* the bar at the top of the PED and MW tabs that points from each to the other, in the blue of
    the sigla that open a scan (--scan-link-color) */

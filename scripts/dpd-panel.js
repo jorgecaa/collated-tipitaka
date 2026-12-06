@@ -10,6 +10,8 @@
 //        without the extraction answers 503 dpd-panel-missing (one older than it, 404), and the tab asks dpdict.net
 //        through the server (GET /dpd/search_json → {summary_html, dpd_html}); in those pages the
 //        play buttons are removed, as the reader has no audio (the IPA stays).
+//   Buddhadatta, Sumaṅgala  the two Pāli–Sinhala dictionaries, from their local copy
+//        (pali-sinhala.js): looked up as the PED.
 //   PED  the Pali Text Society's Pali-English Dictionary, from its local copy (ped.js): the
 //        entries of the word itself and of the lemmas DPD gives for it.
 //   MW   the Monier-Williams Sanskrit-English Dictionary, from the server's local database
@@ -18,14 +20,16 @@
 //        (dop.js), opened at the first lemma DPD gives for the word, or at the word itself.
 //   CPD  A Critical Pāli Dictionary, cpd.uni-koeln.de in a frame, relayed by the server (cpd.js) in
 //        the same way and opened at the same lemma.
-// The tab shown is kept; the history holds the words looked up, shown in the tab of the moment.
+// At most MAX_TABS of them are tabs, chosen in the settings (DPD always); until the reader
+// chooses, those of the interface language (DEFAULT_TABS). The tab shown is kept; the history holds the words looked up, shown in the tab of the moment.
 // The DPD tab asks the local Spanish edition through the relay when the interface is in Spanish.
 
-import { appSettings } from './settings.js';
+import { appSettings, PT } from './settings.js';
 import { t, UT, uiLanguage, serverMessage } from './i18n.js';
 import { cleanWord, toRoman, watchSelections } from './dpd-word.js';
 import { grammarCard } from './grammar-card.js';
 import { pedHeadwords, pedEntries } from './ped.js';
+import { paliSinhala } from './pali-sinhala.js';
 import { sanskritWords, mwEntries } from './mw.js';
 import { dopPage } from './dop.js';
 import { cpdPage } from './cpd.js';
@@ -52,15 +56,29 @@ const FONT_SIZES = [12, 24];
 const LAPTOP = 1600, LAPTOP_FONT = 14, FONT = 16;
 const forFont = (px, font) => Math.round(px * font / FONT);
 
-// the dictionaries of the panel, one tab each, in this order; their names are proper names, not
+// the dictionaries of the panel, their tabs in this order; their names are proper names, not
 // interface text. The MW tab goes right after the PED tab: a dictionary added later goes after MW.
+const PALI_SINHALA_SITE = 'https://github.com/pnfo/pali-sinhala-dictionary';
 const DICTIONARIES = {
     dpd: { tab: 'DPD', title: 'Digital Pāḷi Dictionary', site: 'https://dpdict.net' },
+    bud: { tab: 'Buddhadatta', title: 'Buddhadatta Pāli–Sinhala Dictionary', short: 'Buddhadatta', site: PALI_SINHALA_SITE },
+    sum: { tab: 'Sumaṅgala', title: 'Sumaṅgala Pāli–Sinhala Dictionary', short: 'Sumaṅgala', site: PALI_SINHALA_SITE },
     ped: { tab: 'PED', title: 'PTS Pāli-English Dictionary', short: 'PTS PED', site: 'https://bhaddacak.github.io/ptsped' },
     mw: { tab: 'MW', title: 'Monier-Williams Sanskrit-English Dictionary', short: 'Monier-Williams',
         site: 'https://www.sanskrit-lexicon.uni-koeln.de' },
     dop: { tab: 'DoP', title: 'A Dictionary of Pāli', short: 'DoP', site: 'https://gandhari.org/dictionary?section=dop' },
     cpd: { tab: 'CPD', title: 'A Critical Pāli Dictionary', short: 'CPD', site: 'https://cpd.uni-koeln.de' },
+};
+// the tabs: at most MAX_TABS, DPD always; until the reader chooses them, those of the interface
+// language: in Sinhala the Pāli–Sinhala dictionaries next to DPD, the PED last
+const MAX_TABS = 5;
+const DEFAULT_TABS = { si: ['dpd', 'bud', 'sum', 'ped'], other: ['dpd', 'ped', 'mw', 'dop', 'cpd'] };
+// the dictionaries found by the word and its lemmas in a local copy: their lookup and the
+// messages of their tab
+const LOCAL = {
+    ped: { lookup: { headwords: pedHeadwords, entries: pedEntries } },
+    bud: { lookup: paliSinhala.bud },
+    sum: { lookup: paliSinhala.sum },
 };
 const MW_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/3.0/';
 // the credit at the foot of the DPD tab when its entries come from the server's own extraction:
@@ -181,6 +199,36 @@ class DpdPanel {
         this.dict = DICTIONARIES[appSettings.get('dpdDictionary')] ? appSettings.get('dpdDictionary') : 'dpd';
     }
 
+    // the dictionaries that are tabs, in the order of DICTIONARIES: the reader's choice, else
+    // those of the interface language
+    tabKeys() {
+        const chosen = appSettings.get('dpdTabs');
+        const keys = Array.isArray(chosen) && chosen.length ? chosen : DEFAULT_TABS[uiLanguage] || DEFAULT_TABS.other;
+        return Object.keys(DICTIONARIES).filter(key => key == 'dpd' || keys.includes(key)).slice(0, MAX_TABS);
+    }
+    hasTab(key) { return this.tabKeys().includes(key); }
+
+    // the tabs, built again when they change; the dictionary shown, DPD when it is no longer one
+    buildTabs() {
+        const tabs = empty(qs('.dpd-tabs', this.root));
+        this.tabKeys().forEach(key => {
+            const tab = create('button', { type: 'button', role: 'tab', class: 'dpd-tab', dict: key }, DICTIONARIES[key].tab);
+            tab.addEventListener('click', () => this.setDictionary(key));
+            tab.disabled = this.enabled === false;
+            tabs.appendChild(tab);
+        });
+        if (!this.hasTab(this.dict)) this.dict = 'dpd';
+        document.dispatchEvent(new CustomEvent('dpd-tabs-change'));
+    }
+    // the reader's choice of tabs
+    setTabs(keys) {
+        appSettings.set('dpdTabs', Object.keys(DICTIONARIES).filter(key => key == 'dpd' || keys.includes(key)).slice(0, MAX_TABS));
+        const shown = this.root.getAttribute('dictionary') || this.dict;
+        this.buildTabs();
+        this.showDictionary(this.hasTab(shown) ? shown : this.dict);
+        if (this.historyIndex >= 0 && !qs(':scope > .dpd-info', this.content)) this.showEntries();
+    }
+
     init() {
         this.root = fromHtml(`<div id="dpd-panel">
             <div class="dpd-resize"></div>
@@ -232,19 +280,17 @@ class DpdPanel {
             const changedEdition = spanish != (uiLanguage == 'es');
             spanish = uiLanguage == 'es';
             this.applyTexts();
-            const shown = this.root.getAttribute('dictionary') || this.dict;
+            // the tabs of the language, until the reader has chosen them
+            const before = qsa('.dpd-tab', this.root).map(tab => tab.getAttribute('dict')).join();
+            if (this.tabKeys().join() != before) this.buildTabs();
+            const shown = this.hasTab(this.root.getAttribute('dictionary')) ? this.root.getAttribute('dictionary') : this.dict;
             this.showDictionary(shown);
             if (changedEdition && shown == 'dpd' && this.historyIndex >= 0
                 && !qs(':scope > .dpd-info', this.content)) this.showEntries();
         });
 
         // the tabs of the dictionaries
-        const tabs = qs('.dpd-tabs', this.root);
-        Object.keys(DICTIONARIES).forEach(key => {
-            const tab = create('button', { type: 'button', role: 'tab', class: 'dpd-tab', dict: key }, DICTIONARIES[key].tab);
-            tab.addEventListener('click', () => this.setDictionary(key));
-            tabs.appendChild(tab);
-        });
+        this.buildTabs();
         this.showDictionary();
 
         // header
@@ -555,6 +601,7 @@ class DpdPanel {
 
     setDictionary(key) {
         const tab = qs(`.dpd-tab[dict=${key}]`, this.root);
+        if (!tab) return;
         if (tab.classList.contains('unavailable')) return this.showTabNote(tab); // a click says what the mouse over it says
         if (key == this.dict) return;
         this.dict = key;
@@ -586,6 +633,7 @@ class DpdPanel {
     // available; no word, or the word is there)
     setTab(key, why) {
         const tab = qs(`.dpd-tab[dict=${key}]`, this.root), missing = !!why;
+        if (!tab) return;
         tab.classList.toggle('unavailable', missing);
         tab.setAttribute('aria-disabled', String(missing));
         if (why) tab.setAttribute('title', why); else tab.removeAttribute('title');
@@ -609,15 +657,18 @@ class DpdPanel {
         });
     }
 
-    // the PED headwords of the word of a history item, found once in the index: {headwords, alike}
-    pedOf(item) {
-        if (!item.ped) item.ped = this.wordAndLemmas(item).then(pedHeadwords);
-        return item.ped;
+    // the keys of the word of a history item in a local dictionary (LOCAL), found once in its
+    // index: {headwords, alike}
+    localOf(item, key) {
+        const found = item.local_ || (item.local_ = {});
+        if (!found[key]) found[key] = this.wordAndLemmas(item).then(LOCAL[key].lookup.headwords);
+        return found[key];
     }
-    // their entries, downloaded once, when the PED tab shows them: {entries, alike}
-    pedEntriesOf(item) {
-        if (!item.pedEntries) item.pedEntries = this.pedOf(item).then(pedEntries);
-        return item.pedEntries;
+    // their entries, downloaded once, when its tab shows them: {entries, alike}
+    localEntriesOf(item, key) {
+        const found = item.localEntries || (item.localEntries = {});
+        if (!found[key]) found[key] = this.localOf(item, key).then(LOCAL[key].lookup.entries);
+        return found[key];
     }
 
     // the DoP page of the word of a history item, found once: {url} or {failed}; it opens at the
@@ -680,23 +731,28 @@ class DpdPanel {
     async showEntries() {
         const item = this.history[this.historyIndex], word = item.query;
         const seq = ++this.searchSeq; // a slower earlier answer must not replace a newer one
-        // the PED and MW tabs, disabled while it is not known whether they have the word
-        this.setTab('ped', t('dpd.ped-missing', { word }));
-        this.setTab('mw', t('dpd.mw-missing', { word }));
-        const ped = this.pedOf(item).then(found => {
-            if (seq == this.searchSeq) this.setTab('ped', found.headwords.length ? null : t('dpd.ped-missing', { word }));
-            return found;
+        // the tabs of the local dictionaries and the MW, disabled while it is not known whether
+        // they have the word; a dictionary that is not a tab is not looked up
+        const local = {};
+        Object.keys(LOCAL).filter(key => this.hasTab(key)).forEach(key => {
+            this.setTab(key, this.missingText(key, word));
+            local[key] = this.localOf(item, key).then(found => {
+                if (seq == this.searchSeq) this.setTab(key, found.headwords.length ? null : this.missingText(key, word));
+                return found;
+            });
         });
-        const mw = this.mwOf(item).then(found => {
+        this.setTab('mw', t('dpd.mw-missing', { word }));
+        const none = Promise.resolve({ entries: [] });
+        const mw = !this.hasTab('mw') ? none : this.mwOf(item).then(found => {
             if (seq == this.searchSeq) this.setTab('mw', found.entries.length ? null
                 : found.failed ? serverMessage(found.failed, 0) : t('dpd.mw-missing', { word }));
             return found;
         });
-        const dop = this.dopOf(item).then(found => {
+        const dop = !this.hasTab('dop') ? none : this.dopOf(item).then(found => {
             if (seq == this.searchSeq) this.setTab('dop', found.failed ? serverMessage(found.failed, 0) : null);
             return found;
         });
-        const cpd = this.cpdOf(item).then(found => {
+        const cpd = !this.hasTab('cpd') ? none : this.cpdOf(item).then(found => {
             if (seq == this.searchSeq) this.setTab('cpd', found.failed ? serverMessage(found.failed, 0) : null);
             return found;
         });
@@ -706,15 +762,17 @@ class DpdPanel {
             if (seq != this.searchSeq) return;
             if (found.url) return this.dict == 'dop' ? this.showDop(found) : this.showCpd(found);
         }
-        // the PED's entries only for its tab: the other lookups need just its index
-        const local = { ped: () => ped.then(found => found.headwords.length ? this.pedEntriesOf(item) : { entries: [] }),
-            mw: () => mw }[this.dict];
-        if (local) {
+        // the entries of a local dictionary only for its tab: the other lookups need just its index
+        const entriesOf = LOCAL[this.dict] && local[this.dict]
+            ? () => local[this.dict].then(found => found.headwords.length ? this.localEntriesOf(item, this.dict) : { entries: [] })
+            : this.dict == 'mw' ? () => mw : null;
+        if (entriesOf) {
             this.setStatus(t('dpd.loading'), true);
-            const found = await local();
+            const found = await entriesOf();
             if (seq != this.searchSeq) return;
             if (found.entries.length) {
                 if (this.dict == 'ped') return this.showPed(word, found);
+                if (LOCAL[this.dict]) return this.showPaliSinhala(this.dict, word, found);
                 return this.showMw(found);
             }
             // a word chosen in a Sanskrit field is looked up in the MW only, also when it has no
@@ -786,6 +844,28 @@ class DpdPanel {
             create('a', { href: 'https://buddhadust.net/backmatter/indexes/idx_downloads.htm', target: '_blank', rel: 'noopener' },
                 t('menu.rights'))));
         this.applyNiggahita();
+    }
+
+    // the tab of a local dictionary without the word: why
+    missingText(key, word) {
+        return key == 'ped' ? t('dpd.ped-missing', { word }) : t('dpd.ps-missing', { word, dictionary: DICTIONARIES[key].short });
+    }
+
+    // the entries of a Pāli–Sinhala dictionary for the word and its lemmas in DPD: the headword
+    // as the dictionary prints it, in the reader's script, and the definition in Sinhala
+    showPaliSinhala(key, word, { entries, alike }) {
+        this.showDictionary(key);
+        this.setStatus('');
+        const results = create('div', { class: 'ps-results' });
+        if (alike) results.appendChild(create('div', { class: 'ped-alike' }, t('dpd.ps-alike', { word, dictionary: DICTIONARIES[key].short })));
+        entries.forEach(e => {
+            const entry = create('div', { class: 'ps-entry' }, create('b', { class: 'ps-headword' }, PT(e.h)), ' ');
+            entry.appendChild(setDictionaryHtml(create('span', { class: 'ps-definition', lang: 'si' }), e.d));
+            results.appendChild(entry);
+        });
+        this.setContent(results);
+        this.setLicense(create('div', { class: 'license-line' }, t('dpd.ps-credit', { dictionary: DICTIONARIES[key].title }), ' ',
+            create('a', { href: PALI_SINHALA_SITE, target: '_blank', rel: 'noopener' }, PALI_SINHALA_SITE.replace(/^https:\/\//, ''))));
     }
 
     // the MW entries of the Sanskrit DPD gives for the word, under that Sanskrit
@@ -1050,10 +1130,7 @@ class DpdPanel {
         hide(empty(this.license));
         this.setStatus('');
         this.searchSeq++;   // no word: an answer still coming is not shown, and all tabs are open
-        this.setTab('ped', null);
-        this.setTab('mw', null);
-        this.setTab('dop', null);
-        this.setTab('cpd', null);
+        Object.keys(DICTIONARIES).forEach(key => this.setTab(key, null));
         this.showDictionary();
     }
 
@@ -1158,6 +1235,25 @@ class DpdPanel {
             menu.appendChild(create('div', { class: 'dpd-setting' }, UT(label),
                 create('label', { class: 'dpd-switch' }, box, create('span'))));
         });
+        // the dictionaries that are tabs: DPD always, at most MAX_TABS
+        menu.appendChild(create('h3', {}, t('dpd.tabs-title')));
+        menu.appendChild(create('div', { class: 'dpd-setting-note' }, t('dpd.tabs-limit', { count: MAX_TABS })));
+        const boxes = Object.keys(DICTIONARIES).map(key => {
+            const box = create('input', { type: 'checkbox', value: key });
+            box.checked = this.hasTab(key);
+            menu.appendChild(create('div', { class: 'dpd-setting' }, create('span', {}, DICTIONARIES[key].title),
+                create('label', { class: 'dpd-switch' }, box, create('span'))));
+            return box;
+        });
+        const limit = () => {
+            const count = boxes.filter(b => b.checked).length;
+            boxes.forEach(b => { b.disabled = b.value == 'dpd' || (!b.checked && count >= MAX_TABS); });
+        };
+        boxes.forEach(box => box.addEventListener('change', () => {
+            limit();
+            this.setTabs(boxes.filter(b => b.checked).map(b => b.value));
+        }));
+        limit();
         return menu;
     }
 }

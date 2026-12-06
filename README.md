@@ -33,7 +33,8 @@ It is public.
 ## Installation
 
 A fresh clone builds and runs the reader: the texts, apparatus, tree, notes,
-interface catalogs, fonts, the NCPED and the PED are in the repository. The
+interface catalogs, fonts, the NCPED, the PED and the two Pāli–Sinhala
+dictionaries are in the repository. The
 full-text search index can be built from the repository; the other data
 (dictionaries, translations, national-edition scans) come from outside it and
 are optional (see [Optional data](#optional-data)).
@@ -220,6 +221,11 @@ against that same version. Only the añña texts
 still come from the corpus VRI gave the project in 2018. VRI makes its XML
 files available for non-commercial use and asks projects to credit the
 Vipassana Research Institute when incorporating them.
+
+The Buddhadatta and Sumaṅgala Pāli–Sinhala dictionaries in `public/pali-sinhala/`
+are copied by `tools/pali-sinhala/build.mjs` from
+[pnfo/pali-sinhala-dictionary](https://github.com/pnfo/pali-sinhala-dictionary),
+which states no license; they are published here by permission.
 
 ### Permissions and licenses to verify
 

@@ -1,0 +1,18 @@
+{
+ "repository": "https://github.com/pnfo/pali-sinhala-dictionary",
+ "commit": "634f2da4814316e40ba5d05184ee7eb50d0d0173",
+ "summary": {
+  "buddhadatta": {
+   "entries": 19003,
+   "files": 55,
+   "keys": 19033,
+   "keyless": 1
+  },
+  "sumangala": {
+   "entries": 23124,
+   "files": 91,
+   "keys": 23262,
+   "keyless": 1
+  }
+ }
+}
