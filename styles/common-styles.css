@@ -75,7 +75,7 @@ body {
  * Images (the scans, the flags, the logo) are not changed.
  */
 :root[data-theme="dark"] {
-    --ink: #d4d4d4;               /* light grey: the text, 12.0:1 on the dark paper */
+    --ink: #e2e2e2;               /* light grey: the text, 13.7:1 on the dark paper */
     --paper: #181818;             /* near black */
 
     --scan-link-color: #8ab4f8;   /* 8.4:1 on the dark paper */
@@ -86,14 +86,14 @@ body {
     --pin-color: #e53935;         /* white on it 4.2:1, as a pressed pin */
     --tree-way-color: #8ab4f8;
     --pos-color: #ce93d8;         /* 7.4:1 */
-    --text-page-bg: #303030;      /* a little lighter than the paper; the ink on it 8.9:1 */
+    --text-page-bg: #303030;      /* a little lighter than the paper; the ink on it 10.2:1 */
     --reference-green: #5bbf73;   /* 7.7:1 */
     --search-reference-color: #81c995; /* 9.1:1 */
     --check-green: #66bb6a;
     --search-hit-color: #ff8a50;  /* 7.6:1 */
     --hairline: rgba(255, 255, 255, 0.16);
     --page-tag-grey: #a0a0a0;     /* 6.8:1 */
-    --highlight-bg: #4d4200;      /* the ink on it 6.8:1 */
+    --highlight-bg: #4d4200;      /* the ink on it 7.7:1 */
     --highlight-strong-bg: #6b5c00;
     --marker-color: #f0a35e;
     color-scheme: dark;
