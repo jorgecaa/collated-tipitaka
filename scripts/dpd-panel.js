@@ -97,10 +97,12 @@ const DICTIONARIES = {
 // the tabs: at most MAX_TABS, DPD always; until the reader chooses them, those of the interface
 // language: in Myanmar and Thai the dictionaries of that language next to DPD (in Thai in the place
 // of the CPD, which covers a- to k- only); in Sinhala DPD, the PED, the two Pāli–Sinhala
-// dictionaries, the DoP and the CPD
+// dictionaries, the DoP and the CPD; in English and Spanish (the Roman interfaces) also U Hoke Sein's
+// Pāḷi–Myanmar dictionary, many of whose entries have an English definition
 const MAX_TABS = 6;
+const ROMAN_TABS = ['dpd', 'ped', 'mw', 'dop', 'cpd', 'hok'];
 const DEFAULT_TABS = { si: ['dpd', 'ped', 'bud', 'sum', 'dop', 'cpd'], my: ['dpd', 'tip', 'hok', 'dvt', 'ped'], th: ['dpd', 'pth', 'ped', 'mw', 'dop'],
-    other: ['dpd', 'ped', 'mw', 'dop', 'cpd'] };
+    en: ROMAN_TABS, es: ROMAN_TABS, other: ['dpd', 'ped', 'mw', 'dop', 'cpd'] };
 // the dictionaries found by the word and its lemmas in a local copy: their lookup and the
 // messages of their tab
 const LOCAL = {
