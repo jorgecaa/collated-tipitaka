@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -46,7 +47,14 @@ func TestLookup(t *testing.T) {
 	if status != 200 || answer["alike"] != true || len(answer["keys"].([]any)) == 0 {
 		t.Fatalf("pathavi spelt alike: %d %v", status, answer)
 	}
-	if status, _ = ask("d=dhatu&q=gam"); status != 400 {
-		t.Fatalf("the roots are not a tab: %d", status)
+	// the roots: a root of DPD found by its traditional names (√gam: gamu), where DPD's extraction is
+	if _, err := os.Stat(filepath.Join(dir, dpdPanelPath)); err == nil {
+		status, answer = ask("d=dhatu&q=" + url.QueryEscape("√gam") + "&entries=1")
+		if status != 200 || len(answer["entries"].([]any)) == 0 {
+			t.Fatalf("roots of √gam: %d %v", status, answer)
+		}
+	}
+	if status, _ = ask("d=other&q=gam"); status != 400 {
+		t.Fatalf("an unknown dictionary: %d", status)
 	}
 }

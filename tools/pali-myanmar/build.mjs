@@ -1,5 +1,5 @@
 // Build server-data/db/pali-myanmar.db, the Pāḷi–Myanmar dictionaries of the panel's tabs
-// Tipiṭaka, Hoke Sein and Dhātvattha (server/palimyanmar, scripts/pali-myanmar.js), from the
+// Pāḷi–Myanmar (Tipiṭaka), Hoke Sein, Dhātvattha and Roots (server/palimyanmar, scripts/pali-myanmar.js), from the
 // database of github.com/pndaza/pali-myanmar-dictionary (its README links it: dict.db). That
 // repository states no licence; the data is not committed and is published with its origin cited.
 //
@@ -8,7 +8,8 @@
 //   1 tip    Tipiṭaka Pāḷi-Myanmar Dictionary (တိပိ)
 //   2 hok    U Hoke Sein's Pāḷi-Myanmar Dictionary (ဟုတ်စိန်)
 //   3 dvt    Dhātvattha (ဓာတွတ္ထ)
-//   4 dhatu  the roots (ဓာတု): kept in the database, not a tab
+//   4 dhatu  the roots (ဓာတု), with their senses: the Roots tab, looked up by the roots DPD gives
+//            for a word, by their names in the traditional lists (server/palimyanmar)
 //
 // Each entry is written as HTML: the content converted from Zawgyi to Unicode by Rabbit
 // (rabbit-node, MIT; the converter pndaza's app uses), with the Zawgyi kinzi sign (U+1064, written

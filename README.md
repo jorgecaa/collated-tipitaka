@@ -229,7 +229,7 @@ are copied by `tools/pali-sinhala/build.mjs` from
 which states no license; they are published here by permission.
 
 The Pāḷi–Myanmar tabs (Tipiṭaka Pāḷi–Myanmar Dictionary, U Hoke Sein's
-Pāḷi–Myanmar Dictionary and the Dhātvattha) read `server-data/db/pali-myanmar.db`,
+Pāḷi–Myanmar Dictionary, the Dhātvattha and a list of Pāḷi roots with their senses) read `server-data/db/pali-myanmar.db`,
 built by `tools/pali-myanmar/build.mjs` from the database that
 [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary)
 links (`dict.db`, converted from Zawgyi to Unicode with

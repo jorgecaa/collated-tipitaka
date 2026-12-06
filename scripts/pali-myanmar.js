@@ -1,7 +1,8 @@
 "use strict";
 
-// The Pāḷi–Myanmar dictionaries of the panel: the Tipiṭaka Pāḷi-Myanmar Dictionary, U Hoke Sein's
-// and the Dhātvattha, from the database of github.com/pndaza/pali-myanmar-dictionary, answered by
+// The Pāḷi–Myanmar dictionaries of the panel: the Tipiṭaka Pāḷi-Myanmar Dictionary, U Hoke Sein's,
+// the Dhātvattha and the roots (dhatu: looked up by the roots DPD gives for the word, which the
+// server finds by their names in the traditional lists of roots), from the database of github.com/pndaza/pali-myanmar-dictionary, answered by
 // the server (GET /pali-myanmar/lookup, server/palimyanmar) from server-data/db/pali-myanmar.db
 // (tools/pali-myanmar/build.mjs). They are looked up as the local dictionaries are
 // (local-dictionary.js): {headwords, entries}, the first only the keys (a lookup that does not
@@ -11,7 +12,7 @@
 
 import { sinhalaForms } from './pali-sinhala.js';
 
-function serverDictionary(book) {
+function serverDictionary(book, lemmaForms = sinhalaForms) {
     async function ask(words, withEntries) {
         const q = encodeURIComponent(words.join(','));
         let resp, answer;
@@ -27,7 +28,7 @@ function serverDictionary(book) {
 
     async function headwords(given) {
         const words = given.reduce((all, w) => {
-            [w].concat(sinhalaForms(w)).forEach(f => { if (!all.includes(f)) all.push(f); });
+            [w].concat(lemmaForms(w)).forEach(f => { if (!all.includes(f)) all.push(f); });
             return all;
         }, []);
         if (!words.length) return { headwords: [], alike: false };
@@ -44,4 +45,7 @@ function serverDictionary(book) {
     return { headwords, entries };
 }
 
-export const paliMyanmar = { tip: serverDictionary('tip'), hok: serverDictionary('hok'), dvt: serverDictionary('dvt') };
+export const paliMyanmar = {
+    tip: serverDictionary('tip'), hok: serverDictionary('hok'), dvt: serverDictionary('dvt'),
+    dhatu: serverDictionary('dhatu', () => []),
+};

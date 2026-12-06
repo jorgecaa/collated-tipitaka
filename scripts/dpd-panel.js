@@ -14,6 +14,8 @@
 //        (pali-sinhala.js): looked up as the PED.
 //   Tipiṭaka, Hoke Sein, Dhātvattha  three Pāḷi–Myanmar dictionaries, from the server's local
 //        database (pali-myanmar.js): looked up as the PED.
+//   Roots  the Pāḷi roots with their senses in Myanmar, from the same database: looked up by the
+//        roots DPD gives for the word.
 //   PED  the Pali Text Society's Pali-English Dictionary, from its local copy (ped.js): the
 //        entries of the word itself and of the lemmas DPD gives for it.
 //   MW   the Monier-Williams Sanskrit-English Dictionary, from the server's local database
@@ -79,6 +81,8 @@ const DICTIONARIES = {
         site: PALI_MYANMAR_SITE, myanmar: true },
     dvt: { get tab() { return t('dpd.name-dvt'); }, get title() { return t('dpd.title-dvt'); }, get short() { return this.tab; },
         site: PALI_MYANMAR_SITE, myanmar: true },
+    dhatu: { get tab() { return t('dpd.name-dhatu'); }, get title() { return t('dpd.title-dhatu'); }, get short() { return this.tab; },
+        site: PALI_MYANMAR_SITE, myanmar: true },
     ped: { tab: 'PED', title: 'PTS Pāli-English Dictionary', short: 'PTS PED', site: 'https://bhaddacak.github.io/ptsped' },
     mw: { tab: 'MW', title: 'Monier-Williams Sanskrit-English Dictionary', short: 'Monier-Williams',
         site: 'https://www.sanskrit-lexicon.uni-koeln.de' },
@@ -98,6 +102,8 @@ const LOCAL = {
     tip: { lookup: paliMyanmar.tip },
     hok: { lookup: paliMyanmar.hok },
     dvt: { lookup: paliMyanmar.dvt },
+    // looked up by the roots of the word, not by the word and its lemmas
+    dhatu: { lookup: paliMyanmar.dhatu, roots: true },
 };
 const MW_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/3.0/';
 // the credit at the foot of the DPD tab when its entries come from the server's own extraction:
@@ -670,6 +676,15 @@ class DpdPanel {
     }
 
     // the word of a history item and the lemmas DPD gives for it, each once
+    // the roots DPD gives for the word of a history item (√gam), and the word itself: a root typed
+    // in the search box, as the traditional lists write it (gamu)
+    rootsOf(item) {
+        return grammarCard.lookUp(item.query).then(card => {
+            const roots = card ? card.entries.map(e => e.root_key).filter(Boolean) : [];
+            return roots.filter((r, i) => roots.indexOf(r) == i).concat([item.query.replace(/^√/, '')]);
+        });
+    }
+
     wordAndLemmas(item) {
         return grammarCard.lookUp(item.query).then(card => {
             const lemmas = card ? card.entries.map(e => bareLemma(e.lemma)) : [];
@@ -681,7 +696,7 @@ class DpdPanel {
     // index: {headwords, alike}
     localOf(item, key) {
         const found = item.local_ || (item.local_ = {});
-        if (!found[key]) found[key] = this.wordAndLemmas(item).then(LOCAL[key].lookup.headwords);
+        if (!found[key]) found[key] = (LOCAL[key].roots ? this.rootsOf(item) : this.wordAndLemmas(item)).then(LOCAL[key].lookup.headwords);
         return found[key];
     }
     // their entries, downloaded once, when its tab shows them: {entries, alike}
@@ -869,6 +884,7 @@ class DpdPanel {
 
     // the tab of a local dictionary without the word: why
     missingText(key, word) {
+        if (key == 'dhatu') return t('dpd.roots-missing', { word, dictionary: DICTIONARIES[key].short });
         return key == 'ped' ? t('dpd.ped-missing', { word }) : t('dpd.ps-missing', { word, dictionary: DICTIONARIES[key].short });
     }
 

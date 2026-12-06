@@ -1,5 +1,5 @@
 // Package palimyanmar answers the Pāḷi–Myanmar tabs of the reader's dictionary panel (Tipiṭaka,
-// Hoke Sein, Dhātvattha): their entries, from server-data/db/pali-myanmar.db, built by
+// Hoke Sein, Dhātvattha, and the roots, dhatu): their entries, from server-data/db/pali-myanmar.db, built by
 // tools/pali-myanmar/build.mjs from the database of github.com/pndaza/pali-myanmar-dictionary.
 // That repository states no licence: the file is not committed; without it the tabs say the
 // dictionary is not installed.
@@ -8,7 +8,9 @@ package palimyanmar
 import (
 	"bytes"
 	"compress/zlib"
+	"encoding/json"
 	"io"
+	"regexp"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
@@ -17,11 +19,14 @@ import (
 
 const dbPath = "db/pali-myanmar.db"
 
+// DPD's roots, with their names in the traditional lists of roots (tools/dpd/build.py)
+const dpdPanelPath = "db/dpd-panel.db"
+
 // the most words one query may ask for, and the most entries one answer gives
 const maxWords, maxEntries = 40, 60
 
-// the dictionaries that are tabs (the roots, dhatu, are not)
-var books = map[string]bool{"tip": true, "hok": true, "dvt": true}
+// the dictionaries that are tabs
+var books = map[string]bool{"tip": true, "hok": true, "dvt": true, "dhatu": true}
 
 // Entry: an entry, its headword in Myanmar script and its text as HTML, in Myanmar
 type Entry struct {
@@ -72,6 +77,11 @@ func HandleLookup(c *fiber.Ctx) error {
 		return errorAnswer(c, fiber.StatusInternalServerError, err.Error(), "pali-myanmar-failed")
 	}
 
+	// the roots tab is keyed by the roots as the traditional lists write them (gamu, acca): a root
+	// of DPD (√gam, √acc 1) is looked up by the names DPD gives it in those lists
+	if book == "dhatu" {
+		words = traditionalNames(words)
+	}
 	keys, seen := []string{}, map[string]bool{}
 	for _, w := range words {
 		var n int
@@ -129,6 +139,60 @@ func HandleLookup(c *fiber.Ctx) error {
 		}
 	}
 	return c.JSON(fiber.Map{"keys": keys, "alike": alike, "entries": entries})
+}
+
+// "gamu", "dukha (8)", "dukkha 1", "hiṃsa, hisi": the names of a list, without their numbers
+var listNumber = regexp.MustCompile(`\s*(\(\d+\)|\d+)\s*$`)
+
+// the words with each root of DPD (√…) replaced by its names in the Dhātupāṭha, the Dhātumañjūsā
+// and the Dhātumālā (DPD's roots table); a root DPD does not have, or a server without DPD's
+// extraction, gives the root without its √; the other words stay
+func traditionalNames(words []string) []string {
+	db, err := backend.GetDB(dpdPanelPath)
+	out := []string{}
+	add := func(name string) {
+		name = strings.ToLower(strings.TrimSpace(listNumber.ReplaceAllString(name, "")))
+		if name == "" || name == "-" {
+			return
+		}
+		for _, n := range out {
+			if n == name {
+				return
+			}
+		}
+		out = append(out, name)
+	}
+	for _, w := range words {
+		if !strings.HasPrefix(w, "√") {
+			add(w)
+			continue
+		}
+		found := false
+		if err == nil {
+			var packed [][]byte
+			if db.Select(&packed, "SELECT fields FROM roots WHERE root = ? OR root LIKE ? ORDER BY root", w, w+" %") == nil {
+				for _, p := range packed {
+					var fields map[string]any
+					text, err := inflate(p)
+					if err != nil || json.Unmarshal([]byte(text), &fields) != nil {
+						continue
+					}
+					for _, list := range []string{"dhatupatha_root", "dhatumanjusa_root", "dhatumala_root"} {
+						if names, ok := fields[list].(string); ok {
+							for _, name := range strings.Split(names, ",") {
+								add(name)
+								found = true
+							}
+						}
+					}
+				}
+			}
+		}
+		if !found {
+			add(strings.TrimPrefix(listNumber.ReplaceAllString(w, ""), "√"))
+		}
+	}
+	return out
 }
 
 func inflate(data []byte) (string, error) {
