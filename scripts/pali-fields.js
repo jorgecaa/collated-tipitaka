@@ -26,16 +26,91 @@ const CAPITAL = /^[A-ZĀĪŪṄÑṬḌṆḶṂ][a-zāīūṅñṭḍṇḷṃ�
 // Pāḷi scripts lack) as written.
 export function paliFieldHtml(text, script, brackets = false) {
     if (script == 'ro') return dpdHtml(text);
-    return String(text).split(brackets ? /(<\/?(?:b|i|br\s*\/?)>)/ : /(\([^)]*\)|<\/?(?:b|i|br\s*\/?)>)/)
-        .map((part, i) => dpdHtml(i % 2 ? part : paliText(part, script))).join('');
+    if (brackets) return paliMarkedHtml(text, script);
+    return String(text).split(/(\([^)]*\))/).map((part, i) => i % 2 ? dpdHtml(part) : paliMarkedHtml(part, script)).join('');
 }
+// a word in the script, or null when it is not one of Pāḷi letters (an abbreviation, Sanskrit,
+// English). DPD's apostrophe of sandhi (saṅgh'ādiseso, hotī'ti) is kept where the next part starts
+// with a consonant; before a vowel it is left out and the parts converted as one, since in a script
+// whose vowels are signs of the letter before them that vowel joins that letter (සඞ්ඝාදිසෙසො),
+// and the parts converted apart are not the word.
+function paliWordIn(word, script) {
+    if (ENGLISH_WORDS.has(word)) return null;
+    const joined = word.replace(/['’]/g, '');
+    const lower = PALI_WORD.test(joined) ? joined : CAPITAL.test(joined) ? joined.toLowerCase() : null;
+    if (lower == null) return null;
+    if (joined == word) return paliIn(lower, script);
+    // the parts and the apostrophes between them; a part that starts with a vowel joins the one before
+    const parts = word.split(/(['’])/);
+    let out = '', pending = parts[0];
+    for (let k = 1; k < parts.length; k += 2) {
+        if (/^[aāiīuūeo]/i.test(parts[k + 1])) pending += parts[k + 1];
+        else { out += paliIn(pending.toLowerCase(), script) + parts[k]; pending = parts[k + 1]; }
+    }
+    return out + paliIn(pending.toLowerCase(), script);
+}
+// a word: letters, with an apostrophe of sandhi between them
+const WORD = /([^\s\d+\-–—>.,;:!?'’‘“”"()[\]√<>/=･·*…]+(?:['’][^\s\d+\-–—>.,;:!?'’‘“”"()[\]√<>/=･·*…]+)*)/;
 // the words of a plain text, as paliFieldHtml converts them
 export function paliText(text, script) {
     if (script == 'ro') return text;
-    return text.replace(/[^\s\d+\-–>.,;:!?'’"()[\]√<>/=･·*…]+/g, word => ENGLISH_WORDS.has(word) ? word
-        : PALI_WORD.test(word) ? paliIn(word, script)
-        : CAPITAL.test(word) ? paliIn(word.toLowerCase(), script) : word);
+    return text.split(WORD).map((part, i) => i % 2 ? paliWordIn(part, script) || part : part).join('');
 }
+
+// DPD's text with its marks (<b>, <i>, <br>), as HTML, its Pāḷi words in the script. A mark may
+// fall inside a word (DPD's examples bold a part of one: <b>a</b>bbheti): the word is converted
+// whole, since its parts converted apart are not the word in a script whose vowels are signs of
+// the letter before them, and each mark is put back at the place of the converted word that
+// answers to it: where the word converted and the part before the mark converted part ways, an
+// opening mark taken back to the start of its syllable and a closing one on to its end, so that
+// no syllable or conjunct is split.
+export function paliMarkedHtml(text, script) {
+    if (script == 'ro') return dpdHtml(text);
+    const out = [];
+    let word = [];   // the pieces of the word being read: {text} or {tag}
+    const flush = () => { if (word.length) out.push(markedWord(word, script)); word = []; };
+    String(text).split(/(<\/?(?:b|i)>|<br\s*\/?>)/).forEach((piece, i) => {
+        if (i % 2) {
+            if (/^<br/.test(piece)) { flush(); out.push('<br>'); }
+            else if (word.length) word.push({ tag: piece });
+            else out.push(piece);
+            return;
+        }
+        piece.split(WORD).forEach((part, j) => {
+            if (!part) return;
+            if (j % 2) word.push({ text: part });
+            else { flush(); out.push(escapeHtml(part)); }
+        });
+    });
+    flush();
+    return out.join('');
+}
+
+function markedWord(pieces, script) {
+    if (pieces.every(p => p.text)) {
+        const text = pieces.map(p => p.text).join(''), word = paliWordIn(text, script);
+        return escapeHtml(word == null ? text : word);
+    }
+    // with a mark inside, the apostrophes left out: the marks are placed by the letters
+    pieces = pieces.map(p => p.text ? { text: p.text.replace(/['’]/g, '') } : p);
+    const letters = pieces.map(p => p.text || '').join('');
+    const whole = paliWordIn(letters, script);
+    if (whole == null) return pieces.map(p => p.tag || escapeHtml(p.text)).join('');
+    let read = '', at = 0, html = '';
+    pieces.forEach(p => {
+        if (p.text) { read += p.text; return; }
+        let i = !read ? 0 : read.length == letters.length ? whole.length : commonStart(whole, paliIn(read.toLowerCase(), script));
+        if (i > 0 && i < whole.length) {
+            if (p.tag[1] == '/') while (i < whole.length && (MARK.test(whole[i]) || JOINER.test(whole[i - 1]))) i++;
+            else while (i > 0 && (MARK.test(whole[i]) || JOINER.test(whole[i - 1]))) i--;
+        }
+        i = Math.max(i, at);
+        html += escapeHtml(whole.slice(at, i)) + p.tag;
+        at = i;
+    });
+    return html + escapeHtml(whole.slice(at));
+}
+const commonStart = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] == b[i]) i++; return i; };
 
 export function scriptDigits(html, script) {
     if (script == 'ro') return html;

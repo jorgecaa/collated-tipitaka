@@ -18,3 +18,19 @@ test('a Pāḷi field keeps its English and its signs', () => {
     assert.equal(paliText('bhikkhu', 'ro'), 'bhikkhu');
 });
 
+
+test('DPD text with marks: a bold part of a word kept, the word converted whole', async () => {
+    const { paliMarkedHtml } = await import('../scripts/pali-fields.js');
+    assert.equal(paliMarkedHtml('<b>a</b>dosajaṃ kammaṃ', 'si'), '<b>අ</b>දොසජං කම්මං');
+    assert.equal(paliMarkedHtml('<b>gacch</b>ati', 'si'), '<b>ගච්ඡ</b>ති');
+    assert.equal(paliMarkedHtml('dhamm<b>e</b>', 'hi'), 'ध<b>म्मे</b>');
+    assert.equal(paliMarkedHtml("saṅgh'ādiseso (AN 1.189)<br>Atha", 'si'), 'සඞ්ඝාදිසෙසො (AN 1.189)<br>අථ');
+    assert.equal(paliMarkedHtml('<b>a</b>dosa', 'ro'), '<b>a</b>dosa');
+});
+
+test("the apostrophe of sandhi: kept before a consonant, the parts joined before a vowel", async () => {
+    const { paliText } = await import('../scripts/pali-fields.js');
+    assert.equal(paliText("hotī'ti", 'si'), "හොතී'ති");
+    assert.equal(paliText("saṅgh’ādiseso", 'si'), 'සඞ්ඝාදිසෙසො');
+    assert.equal(paliText("na'y'idaṃ", 'si'), "න'යිදං");
+});

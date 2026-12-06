@@ -13,7 +13,7 @@
 import { t } from './i18n.js';
 import { baseNotes, grammarCase, grammarNotation, inflectionPattern } from './dpd-tables.js';
 import { sanskritFieldHtml, sanskritRootHtml } from './sanskrit-words.js';
-import { paliFieldHtml, paliText, scriptDigits } from './pali-fields.js';
+import { paliFieldHtml, paliMarkedHtml, paliText, scriptDigits } from './pali-fields.js';
 import { appSettings } from './settings.js';
 
 const esc = value => String(value == null ? '' : value)
@@ -101,9 +101,12 @@ function grammarRows(e) {
     ]);
 }
 
+// the examples, their Pāḷi in the reader's script (a bold part of a word kept: paliMarkedHtml), the
+// name of their sutta too; the reference (MN43, VIN1.2.1) as DPD writes it
 function examples(e) {
-    return [1, 2].filter(n => e[`example_${n}`]).map(n => `<p>${markup(e[`example_${n}`])}</p>`
-        + `<p class="sutta">${esc([e[`source_${n}`], e[`sutta_${n}`]].filter(Boolean).join(' '))}</p>`).join('');
+    const script = appSettings.get('paliScript');
+    return [1, 2].filter(n => e[`example_${n}`]).map(n => `<p>${paliMarkedHtml(String(e[`example_${n}`]).replace(/\r?\n/g, '<br>'), script)}</p>`
+        + `<p class="sutta">${[esc(e[`source_${n}`]), scriptDigits(esc(paliText(e[`sutta_${n}`] || '', script)), script)].filter(Boolean).join(' ')}</p>`).join('');
 }
 
 // the families of an entry: one section per kind, with the family or families of that kind
@@ -129,7 +132,7 @@ function entryHtml(e) {
     if (e.has_frequency) sections.push(section(`${id}-frequency`, t('dpd.button-frequency'), '',
         { part: partOf({ kind: 'frequency', id: e.id }) }));
     return `<h3 class="dpd" id="${id}">${esc(e.lemma_1)}</h3>`
-        + `<div class="dpd summary"><p>${entrySummary(e)}${e.construction ? ` [${markup(String(e.construction).split('\n')[0])}]` : ''}</p></div>`
+        + `<div class="dpd summary"><p>${entrySummary(e)}${e.construction ? ` [${paliFieldHtml(String(e.construction).split('\n')[0], appSettings.get('paliScript'))}]` : ''}</p></div>`
         + `<div class="button-box">${sections.map(s => s.button).join('')}</div>`
         + sections.map(s => s.box).join('');
 }
