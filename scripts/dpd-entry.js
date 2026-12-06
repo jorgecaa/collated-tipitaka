@@ -178,8 +178,10 @@ const block = (id, title, html) => `<h3 class="dpd" id="${esc(id)}">${esc(title)
 function grammarDict(w) {
     const head = `<tr><th id="col1">${esc(t('dpd.col-word'))}</th><th id="col2">${esc(t('dpd.col-pos'))}</th>`
         + `<th id="col3">${esc(t('dpd.col-parsing'))}</th></tr>`;
+    // the word in the reader's script (the link looks up its Roman form), and the Pāḷi its parsing names
+    const script = appSettings.get('paliScript'), paliWord = text => paliText(text, script);
     const body = w.grammar.map(([lemma, pos, parsing]) =>
-        `<tr><td>${searchLink(lemma)}</td><td>${esc(grammarNotation(pos))}</td><td>${esc(grammarNotation(parsing))}</td></tr>`).join('');
+        `<tr><td>${searchLink(lemma, paliWord(lemma))}</td><td>${esc(grammarNotation(pos))}</td><td>${esc(grammarNotation(parsing, paliWord))}</td></tr>`).join('');
     return `<table class="grammar_dict"><thead>${head}</thead><tbody>${body}</tbody></table>`;
 }
 

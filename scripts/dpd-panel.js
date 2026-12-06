@@ -1139,7 +1139,9 @@ class DpdPanel {
                 if (order) {
                     const col = th.cellIndex, pali = th.id == 'col1' || th.id == 'col6';
                     const value = row => {
-                        const text = row.cells[col] ? row.cells[col].textContent.trim() : '';
+                        // a word shown in the reader's script is sorted by its Roman form, kept by its link
+                        const cell = row.cells[col], link = cell && cell.querySelector('a.dpd-search-word');
+                        const text = link ? link.getAttribute('data-word') : cell ? cell.textContent.trim() : '';
                         return pali ? paliSortKey(text) : text;
                     };
                     rows = bodyRows().sort((a, b) =>
