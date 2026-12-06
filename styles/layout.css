@@ -147,6 +147,8 @@ body.single-language .lang-toggle { display: none !important; }
 #text-view-area.no-tabs .home-view { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; }
 #text-view-area.no-tabs .tab-contents { display: none; }
 .home-view img { width: auto; height: 240px; max-height: 40vh; opacity: 0.85; }
+/* black on transparent, like the logo of the title bar: white in the dark theme (also the mobile home, mobile.css) */
+[data-theme="dark"] .home-view img { filter: invert(1); }
 /* the name under the logo, in the letters of the title bar, larger */
 .home-title {
     margin-top: 0.4em;

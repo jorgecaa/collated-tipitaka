@@ -68,7 +68,10 @@ export class MobileReader {
         this.backButton = iconButton('‹', 'mobile.back', () => this.back(), 'mobile-header-button mobile-back');
         this.brand = create('span', { class: 'mobile-brand', 'data-i18n': 'nav.title' }, t('nav.title'));
         this.beta = create('span', { class: 'mobile-beta', 'data-i18n': 'nav.beta' }, t('nav.beta'));
-        append(this.header, this.menuButton, this.backButton, this.brand, this.beta);
+        // the reference box in one touch from any screen, as the desktop keeps it above the tree
+        this.gotoButton = iconButton('', 'tree.goto', () => this.openGoto(), 'mobile-header-button mobile-goto-button');
+        this.gotoButton.appendChild(create('i', { class: 'icon icon-arrow-right', 'aria-hidden': 'true' }));
+        append(this.header, this.menuButton, this.backButton, this.brand, this.beta, this.gotoButton);
         this.toolbar = create('nav', { class: 'mobile-toolbar', 'aria-label': t('mobile.reading-controls'), 'data-i18n-label': 'mobile.reading-controls' });
         this.translationButton = named('nav.translation', () => {
             qs('#translation-toggle').click();
@@ -220,6 +223,7 @@ export class MobileReader {
         const screen = this.current();
         if (!screen) return;
         this.backButton.hidden = this.stack.length < 2;
+        this.gotoButton.hidden = screen.type === 'goto';
         this.header.setAttribute('aria-label', screen.key ? t(screen.key) : screen.title || t('nav.title'));
         this.toolbar.hidden = screen.type !== 'reading';
         if (screen.type === 'reading') {
@@ -664,9 +668,18 @@ export class MobileReader {
     // the box of the tree tab that goes to a text by its reference (tree-goto.js), on a screen of its
     // own; the text it opens comes above it, so that Back returns to the box
     openGoto() {
-        const s = this.screen('goto', '', 'tree.goto');
-        s.cleanup = borrow(qs('#goto-form'), s.el);
-        this.push(s);
+        // the box is open below the text it opened: back to it, not a second one
+        if (this.stack.some(item => item.type === 'goto')) {
+            while (this.current().type !== 'goto') this.pop();
+        } else {
+            const s = this.screen('goto', '', 'tree.goto');
+            s.cleanup = borrow(qs('#goto-form'), s.el);
+            this.push(s);
+        }
+        // ready to type: focused within the touch, so that the phone opens its keyboard
+        const input = qs('#goto-query');
+        input.focus();
+        input.select();
     }
     showResults(content, title, activate) {
         const old = this.stack.find(s => s.type === 'results');
