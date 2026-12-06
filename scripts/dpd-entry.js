@@ -28,6 +28,12 @@ const bare = lemma => String(lemma || '').replace(/\s+[\d.]+$/, '');
 // the parts of speech conjugated (verbs), the others are declined
 const VERBS = new Set(['pr', 'aor', 'fut', 'opt', 'imp', 'cond', 'perf', 'imperf']);
 
+// a lemma or a root (purisa 2, √gam 1) as a heading: in the reader's script, its number in the script's digits
+function headword(text) {
+    const script = appSettings.get('paliScript');
+    return scriptDigits(esc(paliText(String(text || ''), script)), script);
+}
+
 // a word that, clicked, is looked up in the panel
 const searchLink = (word, text = word) => `<a class="dpd-search-word" href="#" data-word="${esc(word)}">${esc(text)}</a>`;
 
@@ -131,7 +137,7 @@ function entryHtml(e) {
     });
     if (e.has_frequency) sections.push(section(`${id}-frequency`, t('dpd.button-frequency'), '',
         { part: partOf({ kind: 'frequency', id: e.id }) }));
-    return `<h3 class="dpd" id="${id}">${esc(e.lemma_1)}</h3>`
+    return `<h3 class="dpd" id="${id}">${headword(e.lemma_1)}</h3>`
         + `<div class="dpd summary"><p>${entrySummary(e)}${e.construction ? ` [${paliFieldHtml(String(e.construction).split('\n')[0], appSettings.get('paliScript'))}]` : ''}</p></div>`
         + `<div class="button-box">${sections.map(s => s.button).join('')}</div>`
         + sections.map(s => s.box).join('');
@@ -142,7 +148,7 @@ function entryHtml(e) {
 function rootHtml(r) {
     const id = `dpd-root-${r.root}`, sections = [];
     // √gam･1 a (go): the root, its class, its sign and its meaning
-    const meaning = [`${esc(r.root)}${r.root_group ? `<sup>･</sup>${esc(r.root_group)}` : ''}`, esc(r.root_sign || ''),
+    const meaning = [`${headword(r.root)}${r.root_group ? `<sup>･</sup>${headword(r.root_group)}` : ''}`, headword(r.root_sign || ''),
         r.root_meaning ? `(${esc(r.root_meaning)})` : ''].filter(Boolean).join(' ');
     sections.push(section(`${id}-grammar`, t('dpd.button-root'), `<table class="grammar">${rows([
         ['dpd.field-root-meaning', esc(r.root_meaning)],
@@ -164,7 +170,7 @@ function rootHtml(r) {
         sections.push(section(`${id}-families`, t('dpd.button-root-families'), '',
             { part: r.families.map(key => partOf({ kind: 'family', type: 'root', key })).join('|') }));
     }
-    return `<h3 class="dpd" id="${esc(id)}">${esc(r.root)}</h3>`
+    return `<h3 class="dpd" id="${esc(id)}">${headword(r.root)}</h3>`
         + `<div class="dpd summary"><p>${meaning}</p></div>`
         + `<div class="button-box">${sections.map(s => s.button).join('')}</div>`
         + sections.map(s => s.box).join('');
@@ -195,10 +201,15 @@ function variants(v) {
 
 function wordBlocks(w) {
     const key = w.key, out = [], summary = [];
+    // the form in the reader's script in the blocks where it is Pāḷi; the abbreviations, the help
+    // and the English–Pāḷi words (an English word may be of Pāḷi letters: man) as DPD writes them
+    const PALI_BLOCKS = ['deconstructor', 'grammar', 'spelling', 'see', 'variants'];
+    const inScript = text => paliText(text, appSettings.get('paliScript'));
+    const shown = inScript(key);
     const add = (kind, title, html, line) => {
         const id = `dpd-${kind}-${key}`;
         out.push(block(id, title, html));
-        summary.push(`<p class="summary"><a class="summary-link" href="#${esc(id)}">${esc(key)}</a> ${esc(line)}</p>`);
+        summary.push(`<p class="summary"><a class="summary-link" href="#${esc(id)}">${esc(PALI_BLOCKS.includes(kind) ? shown : key)}</a> ${esc(line)}</p>`);
     };
     if (w.abbrev) {
         const a = w.abbrev;
@@ -214,19 +225,20 @@ function wordBlocks(w) {
     }
     if (w.help) add('help', t('dpd.help', { word: key }), `<p>${markup(w.help)}</p>`, t('dpd.help-line'));
     if (w.deconstructor && w.deconstructor.length) {
-        add('deconstructor', t('dpd.deconstructor', { word: key }),
-            w.deconstructor.map(d => `<p>${esc(d)}</p>`).join(''), t('dpd.deconstructor-line', { first: w.deconstructor[0] }));
+        add('deconstructor', t('dpd.deconstructor', { word: shown }),
+            w.deconstructor.map(d => `<p>${esc(paliText(d, appSettings.get('paliScript')))}</p>`).join(''),
+            t('dpd.deconstructor-line', { first: paliText(w.deconstructor[0], appSettings.get('paliScript')) }));
     }
-    if (w.grammar && w.grammar.length) add('grammar', t('dpd.grammar-dict', { word: key }), grammarDict(w), t('dpd.grammar-line'));
+    if (w.grammar && w.grammar.length) add('grammar', t('dpd.grammar-dict', { word: shown }), grammarDict(w), t('dpd.grammar-line'));
     if (w.spelling && w.spelling.length) {
-        add('spelling', t('dpd.spelling', { word: key }), `<p>${w.spelling.map(s => searchLink(s)).join(', ')}</p>`,
-            t('dpd.spelling-line', { words: w.spelling.join(', ') }));
+        add('spelling', t('dpd.spelling', { word: shown }), `<p>${w.spelling.map(s => searchLink(s, inScript(s))).join(', ')}</p>`,
+            t('dpd.spelling-line', { words: w.spelling.map(inScript).join(', ') }));
     }
     if (w.see && w.see.length) {
-        add('see', t('dpd.see', { word: key }), `<p>${w.see.map(s => searchLink(s)).join(', ')}</p>`,
-            t('dpd.see-line', { words: w.see.join(', ') }));
+        add('see', t('dpd.see', { word: shown }), `<p>${w.see.map(s => searchLink(s, inScript(s))).join(', ')}</p>`,
+            t('dpd.see-line', { words: w.see.map(inScript).join(', ') }));
     }
-    if (w.variant && Object.keys(w.variant).length) add('variants', t('dpd.variants', { word: key }), variants(w.variant), t('dpd.variants-line'));
+    if (w.variant && Object.keys(w.variant).length) add('variants', t('dpd.variants', { word: shown }), variants(w.variant), t('dpd.variants-line'));
     if (w.epd && w.epd.length) {
         add('epd', t('dpd.english', { word: key }), w.epd.map(([lemma, pos, meaning]) =>
             `<p>${searchLink(bare(lemma), lemma)} ${esc(pos)}. ${esc(meaning)}</p>`).join(''),
@@ -242,12 +254,12 @@ export function renderAnswer(answer) {
     const entries = answer.entries || [], roots = answer.roots || [], words = answer.words || [];
     const summary = [], results = [];
     entries.forEach(e => {
-        summary.push(`<p class="summary"><a class="summary-link" href="#dpd-entry-${e.id}">${esc(e.lemma_1)}</a> `
+        summary.push(`<p class="summary"><a class="summary-link" href="#dpd-entry-${e.id}">${headword(e.lemma_1)}</a> `
             + `${entrySummary(e)} <a class="summary-link" href="#dpd-entry-${e.id}">►</a></p>`);
         results.push(entryHtml(e));
     });
     roots.forEach(r => {
-        summary.push(`<p class="summary"><a class="summary-link" href="#${esc(`dpd-root-${r.root}`)}">${esc(r.root)}</a> `
+        summary.push(`<p class="summary"><a class="summary-link" href="#${esc(`dpd-root-${r.root}`)}">${headword(r.root)}</a> `
             + `${esc(t('dpd.root-line', { meaning: r.root_meaning || '' }))}</p>`);
         results.push(rootHtml(r));
     });
