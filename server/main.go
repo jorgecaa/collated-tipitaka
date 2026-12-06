@@ -23,6 +23,7 @@ import (
 	"github.com/pnfo/tipitaka-go/server/dpd"
 	"github.com/pnfo/tipitaka-go/server/editionscans"
 	"github.com/pnfo/tipitaka-go/server/mw"
+	"github.com/pnfo/tipitaka-go/server/palimyanmar"
 	"github.com/pnfo/tipitaka-go/server/precompressed"
 	"github.com/pnfo/tipitaka-go/server/report"
 	"github.com/pnfo/tipitaka-go/server/scans"
@@ -169,6 +170,8 @@ func main() {
 	app.Get("/dpd/part", dpd.HandlePart)
 	// MW tab of the dictionary panel: Monier-Williams, from its local database (tools/mw/build.py)
 	app.Get("/mw/entries", mw.HandleEntries)
+	// the Pāḷi–Myanmar tabs of the dictionary panel, from their local database (tools/pali-myanmar/build.mjs)
+	app.Get("/pali-myanmar/lookup", palimyanmar.HandleLookup)
 	// DoP tab of the dictionary panel: where its frame opens (the relay above)
 	app.Get("/dop/config", dop.HandleConfig)
 	app.Get("/cpd/config", cpd.HandleConfig)

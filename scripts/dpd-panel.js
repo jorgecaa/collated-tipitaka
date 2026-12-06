@@ -12,6 +12,8 @@
 //        play buttons are removed, as the reader has no audio (the IPA stays).
 //   Buddhadatta, Sumaṅgala  the two Pāli–Sinhala dictionaries, from their local copy
 //        (pali-sinhala.js): looked up as the PED.
+//   Tipiṭaka, Hoke Sein, Dhātvattha  three Pāḷi–Myanmar dictionaries, from the server's local
+//        database (pali-myanmar.js): looked up as the PED.
 //   PED  the Pali Text Society's Pali-English Dictionary, from its local copy (ped.js): the
 //        entries of the word itself and of the lemmas DPD gives for it.
 //   MW   the Monier-Williams Sanskrit-English Dictionary, from the server's local database
@@ -30,6 +32,7 @@ import { cleanWord, toRoman, watchSelections } from './dpd-word.js';
 import { grammarCard } from './grammar-card.js';
 import { pedHeadwords, pedEntries } from './ped.js';
 import { paliSinhala } from './pali-sinhala.js';
+import { paliMyanmar } from './pali-myanmar.js';
 import { sanskritWords, mwEntries } from './mw.js';
 import { dopPage } from './dop.js';
 import { cpdPage } from './cpd.js';
@@ -56,13 +59,25 @@ const FONT_SIZES = [12, 24];
 const LAPTOP = 1600, LAPTOP_FONT = 14, FONT = 16;
 const forFont = (px, font) => Math.round(px * font / FONT);
 
-// the dictionaries of the panel, their tabs in this order; their names are proper names, not
-// interface text. The MW tab goes right after the PED tab: a dictionary added later goes after MW.
+// the dictionaries of the panel, their tabs in this order. The names of the English ones are
+// proper names, not interface text; those of the dictionaries of a language other than English
+// are in the catalogs (dpd.name-<key> for the tab and the short name, dpd.title-<key>), so that a
+// reader who does not read Roman script can tell them. The dictionaries of a language go between DPD and the PED; the MW tab goes
+// right after the PED tab; any other dictionary added later goes after MW.
 const PALI_SINHALA_SITE = 'https://github.com/pnfo/pali-sinhala-dictionary';
+const PALI_MYANMAR_SITE = 'https://github.com/pndaza/pali-myanmar-dictionary';
 const DICTIONARIES = {
     dpd: { tab: 'DPD', title: 'Digital Pāḷi Dictionary', site: 'https://dpdict.net' },
-    bud: { tab: 'Buddhadatta', title: 'Buddhadatta Pāli–Sinhala Dictionary', short: 'Buddhadatta', site: PALI_SINHALA_SITE },
-    sum: { tab: 'Sumaṅgala', title: 'Sumaṅgala Pāli–Sinhala Dictionary', short: 'Sumaṅgala', site: PALI_SINHALA_SITE },
+    bud: { get tab() { return t('dpd.name-bud'); }, get title() { return t('dpd.title-bud'); }, get short() { return this.tab; },
+        site: PALI_SINHALA_SITE },
+    sum: { get tab() { return t('dpd.name-sum'); }, get title() { return t('dpd.title-sum'); }, get short() { return this.tab; },
+        site: PALI_SINHALA_SITE },
+    tip: { get tab() { return t('dpd.name-tip'); }, get title() { return t('dpd.title-tip'); }, get short() { return this.tab; },
+        site: PALI_MYANMAR_SITE, myanmar: true },
+    hok: { get tab() { return t('dpd.name-hok'); }, get title() { return t('dpd.title-hok'); }, get short() { return this.tab; },
+        site: PALI_MYANMAR_SITE, myanmar: true },
+    dvt: { get tab() { return t('dpd.name-dvt'); }, get title() { return t('dpd.title-dvt'); }, get short() { return this.tab; },
+        site: PALI_MYANMAR_SITE, myanmar: true },
     ped: { tab: 'PED', title: 'PTS Pāli-English Dictionary', short: 'PTS PED', site: 'https://bhaddacak.github.io/ptsped' },
     mw: { tab: 'MW', title: 'Monier-Williams Sanskrit-English Dictionary', short: 'Monier-Williams',
         site: 'https://www.sanskrit-lexicon.uni-koeln.de' },
@@ -70,15 +85,18 @@ const DICTIONARIES = {
     cpd: { tab: 'CPD', title: 'A Critical Pāli Dictionary', short: 'CPD', site: 'https://cpd.uni-koeln.de' },
 };
 // the tabs: at most MAX_TABS, DPD always; until the reader chooses them, those of the interface
-// language: in Sinhala the Pāli–Sinhala dictionaries next to DPD, the PED last
+// language: in Sinhala and Myanmar the dictionaries of that language next to DPD, the PED last
 const MAX_TABS = 5;
-const DEFAULT_TABS = { si: ['dpd', 'bud', 'sum', 'ped'], other: ['dpd', 'ped', 'mw', 'dop', 'cpd'] };
+const DEFAULT_TABS = { si: ['dpd', 'bud', 'sum', 'ped'], my: ['dpd', 'tip', 'hok', 'dvt', 'ped'], other: ['dpd', 'ped', 'mw', 'dop', 'cpd'] };
 // the dictionaries found by the word and its lemmas in a local copy: their lookup and the
 // messages of their tab
 const LOCAL = {
     ped: { lookup: { headwords: pedHeadwords, entries: pedEntries } },
     bud: { lookup: paliSinhala.bud },
     sum: { lookup: paliSinhala.sum },
+    tip: { lookup: paliMyanmar.tip },
+    hok: { lookup: paliMyanmar.hok },
+    dvt: { lookup: paliMyanmar.dvt },
 };
 const MW_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/3.0/';
 // the credit at the foot of the DPD tab when its entries come from the server's own extraction:
@@ -738,7 +756,8 @@ class DpdPanel {
         Object.keys(LOCAL).filter(key => this.hasTab(key)).forEach(key => {
             this.setTab(key, this.missingText(key, word));
             local[key] = this.localOf(item, key).then(found => {
-                if (seq == this.searchSeq) this.setTab(key, found.headwords.length ? null : this.missingText(key, word));
+                if (seq == this.searchSeq) this.setTab(key, found.headwords.length ? null
+                    : found.failed ? serverMessage(found.failed, 0) : this.missingText(key, word));
                 return found;
             });
         });
@@ -855,6 +874,7 @@ class DpdPanel {
     // the entries of a Pāli–Sinhala dictionary for the word and its lemmas in DPD: the headword
     // as the dictionary prints it, in the reader's script, and the definition in Sinhala
     showPaliSinhala(key, word, { entries, alike }) {
+        if (DICTIONARIES[key].myanmar) return this.showPaliMyanmar(key, word, { entries, alike });
         this.showDictionary(key);
         this.setStatus('');
         const results = create('div', { class: 'ps-results' });
@@ -867,6 +887,19 @@ class DpdPanel {
         this.setContent(results);
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.ps-credit', { dictionary: DICTIONARIES[key].title }), ' ',
             create('a', { href: PALI_SINHALA_SITE, target: '_blank', rel: 'noopener' }, PALI_SINHALA_SITE.replace(/^https:\/\//, ''))));
+    }
+
+    // the entries of a Pāḷi–Myanmar dictionary for the word and its lemmas in DPD, as the
+    // dictionary prints them: the headword and its gender in bold, the text in Myanmar
+    showPaliMyanmar(key, word, { entries, alike }) {
+        this.showDictionary(key);
+        this.setStatus('');
+        const results = create('div', { class: 'ps-results' });
+        if (alike) results.appendChild(create('div', { class: 'ped-alike' }, t('dpd.ps-alike', { word, dictionary: DICTIONARIES[key].short })));
+        entries.forEach(e => results.appendChild(setDictionaryHtml(create('div', { class: 'ps-entry pm-entry', lang: 'my' }), e.d)));
+        this.setContent(results);
+        this.setLicense(create('div', { class: 'license-line' }, t('dpd.pm-credit', { dictionary: DICTIONARIES[key].title }), ' ',
+            create('a', { href: PALI_MYANMAR_SITE, target: '_blank', rel: 'noopener' }, PALI_MYANMAR_SITE.replace(/^https:\/\//, ''))));
     }
 
     // the MW entries of the Sanskrit DPD gives for the word, under that Sanskrit

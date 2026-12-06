@@ -53,6 +53,9 @@ server-data/db/reports.db
 # tools/mw/build.py and copied to each install, never committed
 server-data/db/mw.db
 server-data/db/mw.db.tmp
+# Pāḷi–Myanmar dictionaries (tools/pali-myanmar/build.mjs): from pndaza/pali-myanmar-dictionary, which states no licence
+server-data/db/pali-myanmar.db
+server-data/db/pali-myanmar.db.tmp
 
 # the Critical Pāli Dictionary, removed from the reader for copyright reasons: a copy left on an install is never committed
 server-data/db/cpd.db

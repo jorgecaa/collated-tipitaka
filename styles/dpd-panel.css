@@ -654,6 +654,8 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 #dpd-panel .ps-entry + .ps-entry { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--dpd-border); }
 #dpd-panel .ps-headword { font-size: 1.1em; color: var(--dpd-ink, var(--dpd-primary-text)); }
 #dpd-panel .ps-definition { font-family: 'sinhala', 'Noto Sans', sans-serif; }
+#dpd-panel .pm-entry { font-family: 'myanmar', 'Noto Sans', sans-serif; }
+#dpd-panel .pm-entry p { margin: 0 0 4px; }
 /* the grammar of the entry (gender, part of speech), as the source marks it */
 #dpd-panel .ps-gram { font-size: 0.85em; color: var(--dpd-gray); }
 

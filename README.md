@@ -120,6 +120,7 @@ others, and the reader works without all of them.
 | --- | --- | --- |
 | Grammar card and DPD tab | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, from a full DPD database ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)). Without them the card does not appear and the DPD tab asks dpdict.net. |
 | Monier-Williams tab | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| Pāḷi–Myanmar tabs | `server-data/db/pali-myanmar.db` (no license stated) | `node tools/pali-myanmar/build.mjs PATH/TO/dict.db` (the database linked from [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary)) |
 | Translations under each paragraph | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, from the unzipped `epitaka.db` and `epitaka_<lang>.db` ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
 | Scans of the national editions | `server-data/edition-scans/` | `tools/edition-scans/build.py`, from tipitaka-collation-engine and the Siam Rath and Cambodian PDFs (see [Deployment](#deployment)) |
 
@@ -227,6 +228,15 @@ are copied by `tools/pali-sinhala/build.mjs` from
 [pnfo/pali-sinhala-dictionary](https://github.com/pnfo/pali-sinhala-dictionary),
 which states no license; they are published here by permission.
 
+The Pāḷi–Myanmar tabs (Tipiṭaka Pāḷi–Myanmar Dictionary, U Hoke Sein's
+Pāḷi–Myanmar Dictionary and the Dhātvattha) read `server-data/db/pali-myanmar.db`,
+built by `tools/pali-myanmar/build.mjs` from the database that
+[pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary)
+links (`dict.db`, converted from Zawgyi to Unicode with
+[Rabbit](https://github.com/Rabbit-Converter/Rabbit-Node), MIT). Neither that
+repository nor the database states a license, and no permission has been
+obtained: the file is not committed, and the reader cites its origin.
+
 ### Permissions and licenses to verify
 
 | Material | Evidence to confirm |
@@ -237,6 +247,7 @@ which states no license; they are published here by permission.
 | Sixth Council and Buddha Jayanti scans | Source and terms of each digital copy, including repository distribution for Sixth Council scans and relay and caching for Buddha Jayanti scans. |
 | Siam Rath and Cambodian scans | Whether the original notices cover hosting the converted images on this site. |
 | PTS facsimiles | The basis for serving each scanned printing, independently of the license for the corresponding GRETIL text. |
+| Pāḷi–Myanmar dictionaries | The rights holders of the printed works (the Tipiṭaka Pāḷi–Myanmar Dictionary, which a StarDict copy attributes to Myanmar's Department of Religious Affairs (1987), U Hoke Sein's dictionary, the Dhātvattha) and whether they allow this use; pndaza's database states no license. |
 | The inherited converter | Applicable permissions for the copy included in the repository and served with the reader. |
 
 ### Cambodian Tipiṭaka scans (Kᵉ)

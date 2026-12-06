@@ -1,0 +1,47 @@
+"use strict";
+
+// The Pāḷi–Myanmar dictionaries of the panel: the Tipiṭaka Pāḷi-Myanmar Dictionary, U Hoke Sein's
+// and the Dhātvattha, from the database of github.com/pndaza/pali-myanmar-dictionary, answered by
+// the server (GET /pali-myanmar/lookup, server/palimyanmar) from server-data/db/pali-myanmar.db
+// (tools/pali-myanmar/build.mjs). They are looked up as the local dictionaries are
+// (local-dictionary.js): {headwords, entries}, the first only the keys (a lookup that does not
+// open the tab asks for no entry), the word and its lemmas in DPD, and the lemmas in the form of
+// the Burmese tradition too, which is that of the Sinhala one (bhagavantu, satthu, kārī). An
+// entry is {h: headword in Myanmar script, d: its text as HTML, in Myanmar}.
+
+import { sinhalaForms } from './pali-sinhala.js';
+
+function serverDictionary(book) {
+    async function ask(words, withEntries) {
+        const q = encodeURIComponent(words.join(','));
+        let resp, answer;
+        try {
+            resp = await fetch(`/pali-myanmar/lookup?d=${book}&q=${q}${withEntries ? '&entries=1' : ''}`);
+            answer = await resp.json().catch(() => null);
+        } catch (e) {
+            answer = null;
+        }
+        if (!resp || !resp.ok || !answer) return { keys: [], alike: false, entries: [], failed: answer || {} };
+        return answer;
+    }
+
+    async function headwords(given) {
+        const words = given.reduce((all, w) => {
+            [w].concat(sinhalaForms(w)).forEach(f => { if (!all.includes(f)) all.push(f); });
+            return all;
+        }, []);
+        if (!words.length) return { headwords: [], alike: false };
+        const found = await ask(words, false);
+        return { headwords: found.keys, alike: found.alike, failed: found.failed };
+    }
+
+    async function entries({ headwords: keys, alike }) {
+        if (!keys.length) return { entries: [], alike };
+        const found = await ask(keys, true);
+        return { entries: found.entries || [], alike };
+    }
+
+    return { headwords, entries };
+}
+
+export const paliMyanmar = { tip: serverDictionary('tip'), hok: serverDictionary('hok'), dvt: serverDictionary('dvt') };
