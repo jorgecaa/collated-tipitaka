@@ -22,9 +22,7 @@ import { paliSpanishSenses, preloadPaliSpanish } from './pali-spanish.js';
 import { sanskritFieldHtml, sanskritRootHtml } from './sanskrit-words.js';
 import { frameBusy, makePopupFrame, pointerNear, popupBar, resetFrame } from './popup-frame.js';
 import { appSettings } from './settings.js';
-import { paliIn } from './reading-diff.js';
-import { TextProcessor } from './pali-script.js';
-import { ENGLISH_WORDS } from './sanskrit-script.js';
+import { dpdHtml, paliFieldHtml, paliText, scriptDigits } from './pali-fields.js';
 import { loadRootMeanings, rootMeaning, rootMeaningTranslated } from './root-meanings.js';
 import { WARNING_SIGN } from './warning-sign.js';
 
@@ -122,44 +120,14 @@ function definitionHtml(html) {
         + `<a class="gc-definition-toggle" href="#" aria-expanded="false" hidden>${escapeHtml(t('ui.see-more'))}</a>`;
 }
 
-// DPD fields carry a little markup (bold in constructions and commentaries): keep only that
-function dpdHtml(text) {
-    return escapeHtml(text).replace(/&lt;(\/?)(b|i|br\s*\/?)&gt;/g, '<$1$2>');
-}
-
 // the rows whose words are Pāḷi, written in the reader's script
 const PALI_ROWS = ['card.derived-from', 'card.construction', 'card.synonym', 'card.antonym', 'card.root',
     'card.commentary', 'card.compound', 'card.variant'];
 // rows whose round brackets hold Pāḷi too: the Compound's, the analysis of the compound
 const PALI_BRACKETS = ['card.compound'];
-const PALI_WORD = /^[a-zāīūṅñṭḍṇḷṃṁ]+$/;
-const CAPITAL = /^[A-ZĀĪŪṄÑṬḌṆḶṂ][a-zāīūṅñṭḍṇḷṃṁ]+$/;   // a sentence's first word ("Iti", "So")
-// A Pāḷi row in the script: each word of Pāḷi letters converted (a capital only at its start: the
-// scripts have no capitals); what is in round brackets (English meanings, sources: "(MNa)",
-// "(AN 1.189)"; with brackets, converted too), the tags, the signs (√ + > and the * of a suffix:
-// *aka), the ellipses, the numbers, a few English words (ENGLISH_WORDS) and any other word (an abbreviation, Sanskrit ś ṛ ṣ, which the
-// Pāḷi scripts lack) as written.
-function paliFieldHtml(text, script, brackets = false) {
-    if (script == 'ro') return dpdHtml(text);
-    return String(text).split(brackets ? /(<\/?(?:b|i|br\s*\/?)>)/ : /(\([^)]*\)|<\/?(?:b|i|br\s*\/?)>)/)
-        .map((part, i) => dpdHtml(i % 2 ? part : paliText(part, script))).join('');
-}
-// the words of a plain text, as paliFieldHtml converts them
-function paliText(text, script) {
-    if (script == 'ro') return text;
-    return text.replace(/[^\s\d+\-–>.,;:!?'’"()[\]√<>/=･·*…]+/g, word => ENGLISH_WORDS.has(word) ? word
-        : PALI_WORD.test(word) ? paliIn(word, script)
-        : CAPITAL.test(word) ? paliIn(word.toLowerCase(), script) : word);
-}
-
 // the numbers of the root rows (the root's group, √har･1; the Sanskrit root's class, √hṛ 1) in the
 // digits of the script, outside the tags; the other rows keep theirs (references: AN 1.189)
 const ROOT_ROWS = ['card.root', 'card.sanskrit-root'];
-function scriptDigits(html, script) {
-    if (script == 'ro') return html;
-    return html.replace(/(^|>)([^<]*)/g, (all, start, text) =>
-        start + text.replace(/\d/g, digit => TextProcessor.basicConvert(digit, script)));
-}
 
 class GrammarCard {
     constructor() {

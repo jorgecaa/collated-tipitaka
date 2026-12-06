@@ -11,8 +11,10 @@
 // server carries its address in data-part; the panel (dpd-panel.js) fetches it when it opens.
 
 import { t } from './i18n.js';
-import { grammarCase, grammarNotation } from './dpd-tables.js';
+import { baseNotes, grammarCase, grammarNotation, inflectionPattern } from './dpd-tables.js';
 import { sanskritFieldHtml, sanskritRootHtml } from './sanskrit-words.js';
+import { paliFieldHtml, paliText, scriptDigits } from './pali-fields.js';
+import { appSettings } from './settings.js';
 
 const esc = value => String(value == null ? '' : value)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -56,36 +58,43 @@ function entrySummary(e) {
     return `${esc(grammarNotation(e.pos))}${e.plus_case ? ` (${esc(grammarCase(e.plus_case))})` : ''}. ${meaning}${lit}`;
 }
 
+// the rows of the Grammar section: the Pāḷi in the reader's script, as in the grammar card
+// (pali-fields.js: the words of Pāḷi letters; English meanings in brackets, signs and
+// abbreviations as DPD writes them); the numbers of the lemma and the root in the script's digits
 function grammarRows(e) {
+    const script = appSettings.get('paliScript');
+    const pali = (text, brackets = false) => paliFieldHtml(text || '', script, brackets);
     // √gam･1 a (go): the root, its class, its sign and its meaning
-    const root = e.root_key ? [`${esc(String(e.root_key).replace(/\s+\d+$/, ''))}${e.root_group ? `<sup>･</sup>${esc(e.root_group)}` : ''}`,
-        esc(e.root_sign || ''), e.root_meaning ? `(${esc(e.root_meaning)})` : ''].filter(Boolean).join(' ') : '';
+    const root = e.root_key ? [`${pali(String(e.root_key).replace(/\s+\d+$/, ''))}${e.root_group ? `<sup>･</sup>${scriptDigits(esc(e.root_group), script)}` : ''}`,
+        pali(e.root_sign || ''), e.root_meaning ? `(${esc(e.root_meaning)})` : ''].filter(Boolean).join(' ') : '';
     // "-": DPD's empty transitivity, not shown
-    const grammar = [e.grammar, e.neg, e.verb, e.trans].filter(part => part && part != '-').map(part => grammarNotation(part)).join(', ')
+    // the Pāḷi words the grammar names ("from bhikkhati") in the reader's script too
+    const paliWord = text => paliText(text, script);
+    const grammar = [e.grammar, e.neg, e.verb, e.trans].filter(part => part && part != '-').map(part => grammarNotation(part, paliWord)).join(', ')
         + (e.plus_case ? ` (${grammarCase(e.plus_case)})` : '');
     const compound = [e.compound_type, e.compound_construction && `(${e.compound_construction})`].filter(Boolean).join(' ');
     return rows([
-        ['dpd.field-lemma', esc(e.lemma_1)],
+        ['dpd.field-lemma', scriptDigits(esc(paliText(e.lemma_1 || '', script)), script)],
         ['card.grammar', esc(grammar)],
-        ['card.derived-from', esc(e.derived_from)],
-        ['dpd.field-root-family', esc(e.family_root ? `${e.family_root}` : '')],
+        ['card.derived-from', pali(e.derived_from)],
+        ['dpd.field-root-family', pali(e.family_root ? `${e.family_root}` : '')],
         ['card.root', root],
-        ['dpd.field-base', esc(e.root_base)],
-        ['card.construction', markup(e.construction || '')],
-        ['dpd.field-derivative', esc([e.derivative, e.suffix && `(${e.suffix})`].filter(Boolean).join(' '))],
+        ['dpd.field-base', pali(baseNotes(e.root_base))],
+        ['card.construction', pali(e.construction).replace(/\r?\n/g, '<br>')],
+        ['dpd.field-derivative', [pali(e.derivative), e.suffix && `(${pali(e.suffix)})`].filter(Boolean).join(' ')],
         ['dpd.field-phonetic', markup(e.phonetic || '')],
-        ['card.compound', esc(compound)],
-        ['card.antonym', esc(e.antonym)],
-        ['card.synonym', esc(e.synonym)],
-        ['card.variant', esc(e.variant)],
-        ['dpd.field-variant-phonetic', esc(e.var_phonetic)],
-        ['dpd.field-variant-text', esc(e.var_text)],
-        ['card.commentary', markup(e.commentary || '')],
+        ['card.compound', pali(compound, true)],
+        ['card.antonym', pali(e.antonym)],
+        ['card.synonym', pali(e.synonym)],
+        ['card.variant', pali(e.variant)],
+        ['dpd.field-variant-phonetic', pali(e.var_phonetic)],
+        ['dpd.field-variant-text', pali(e.var_text)],
+        ['card.commentary', pali(e.commentary).replace(/\r?\n/g, '<br>')],
         ['card.notes', markup(e.notes || '')],
         ['dpd.field-cognate', esc(e.cognate)],
         ['dpd.field-non-ia', esc(e.non_ia)],
-        ['card.sanskrit', e.sanskrit ? `<i>${sanskritFieldHtml(e.sanskrit)}</i>` : ''],
-        ['dpd.field-stem', esc([e.stem, e.pattern].filter(Boolean).join(' '))],
+        ['card.sanskrit', e.sanskrit ? `<i>${sanskritFieldHtml(e.sanskrit, script)}</i>` : ''],
+        ['dpd.field-stem', [pali(e.stem), esc(inflectionPattern(e.pattern || '', paliWord))].filter(Boolean).join(' ')],
         ['dpd.field-origin', esc(e.origin)],
         ['dpd.field-link', e.link ? String(e.link).split(/\s+/).filter(l => /^https?:\/\//.test(l))
             .map(l => `<a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a>`).join('<br>') : ''],

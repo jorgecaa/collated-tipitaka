@@ -38,7 +38,7 @@ const analysisKeys = new Map([
     ['abbrev', 'grammar.abbreviation'], ['excl', 'grammar.exclamation'], ['onom', 'grammar.onomatopoeia'],
     ['x', 'grammar.no-gender'], ['patr', 'grammar.patronymic'], ['matr', 'grammar.matronymic'],
     ['emph', 'grammar.emphatic'], ['derog', 'grammar.derogatory'], ['app', 'grammar.active-past-participle'],
-    ['base', 'grammar.base'], ['dial', 'grammar.dialect'], ['conj', 'grammar.conjunction'],
+    ['base', 'grammar.base'], ['dial', 'grammar.dialect'], ['east', 'grammar.eastern'], ['conj', 'grammar.conjunction'],
     ['&', 'grammar.and'], ['and', 'grammar.and'],
 ]);
 const termKey = term => grammarKeys.get(term) || analysisKeys.get(term);
@@ -89,6 +89,25 @@ export function grammarNotation(value, paliWord) {
         }
     }
     return analysisTerms(value) || value;
+}
+
+// the name of an inflection pattern ("ati pr", "a masc pl", "i aor isuṃ", "a2 card", "eti pr 2"):
+// its first word, the ending or the word declined alike, is Pāḷi (paliWord, with the number DPD
+// gives some patterns); the next words are DPD's terms, translated, a number as it is and any
+// other word Pāḷi too (the ending of a variant: isuṃ)
+export function inflectionPattern(value, paliWord) {
+    if (typeof paliWord != 'function') paliWord = word => word;
+    if (!value) return value;
+    const words = value.split(' '), first = /^(.*?)(\d*)$/.exec(words[0]);
+    const pali = paliWord(first[1]) + first[2];
+    const rest = words.slice(1).map(word => /^\d+$/.test(word) ? word
+        : termKey(word) ? (uiLanguage === SOURCE_LANGUAGE ? word : t(termKey(word))) : paliWord(word));
+    return [pali].concat(rest).join(' ');
+}
+
+// the notes in round brackets of a root's base ("√gam + a > gama > gaccha (irreg)"; "(caus, pass)")
+export function baseNotes(value) {
+    return String(value || '').replace(/\(([^)]*)\)/g, (all, note) => `(${grammarNotation(note)})`);
 }
 
 export function grammarCase(value) {

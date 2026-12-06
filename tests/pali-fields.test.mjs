@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { inflectedForm, paliText } from '../scripts/pali-fields.js';
+
+test('a form of an inflection table is converted whole, its ending bold from its syllable', () => {
+    assert.equal(inflectedForm('bhikkh', 'u', 'si'), 'භික්<b>ඛු</b>');
+    assert.equal(inflectedForm('gacch', 'ati', 'th'), 'คจฺฉ<b>ติ</b>');
+    // a conjunct is not split: the bold takes it whole
+    assert.equal(inflectedForm('bhikkh', 'u', 'hi'), 'भि<b>क्खु</b>');
+    assert.equal(inflectedForm('dhamm', 'e', 'my'), 'ဓ<b>မ္မေ</b>');
+    assert.equal(inflectedForm('bhikkh', 'u', 'ro'), 'bhikkh<b>u</b>');
+    assert.equal(inflectedForm('', 'eva', 'si'), '<b>එව</b>');
+    assert.equal(inflectedForm('eva', '', 'si'), 'එව');
+});
+
+test('a Pāḷi field keeps its English and its signs', () => {
+    assert.equal(paliText('√bhikkh + u', 'si'), '√භික්ඛ් + උ');
+    assert.equal(paliText('bhikkhu', 'ro'), 'bhikkhu');
+});
+

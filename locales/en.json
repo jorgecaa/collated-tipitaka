@@ -535,6 +535,7 @@
     "grammar.active-past-participle": "app",
     "grammar.base": "base",
     "grammar.dialect": "dial",
+    "grammar.eastern": "eastern",
     "grammar.conjunction": "conj",
     "grammar.and": "&",
     "grammar.word-group": "{word} group",

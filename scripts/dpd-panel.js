@@ -37,7 +37,8 @@ import { sanskritWords, mwEntries } from './mw.js';
 import { dopPage } from './dop.js';
 import { cpdPage } from './cpd.js';
 import { renderAnswer, suggestionsHtml } from './dpd-entry.js';
-import { localizeDpdTables } from './dpd-tables.js';
+import { inflectionPattern, localizeDpdTables } from './dpd-tables.js';
+import { paliInflections, paliText } from './pali-fields.js';
 import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle, position } from './dom.js';
 import { setDictionaryHtml } from './dictionary-html.js';
 
@@ -1007,6 +1008,8 @@ class DpdPanel {
         append(empty(section), create('p', { class: 'dpd-part-loading' }, t('dpd.loading')));
         Promise.all(address.split('|').map(a => this.part(a))).then(parts => {
             const box = setDictionaryHtml(create('div'), parts.join(''));
+            const script = appSettings.get('paliScript');   // before its heading is translated:
+            paliInflections(box, script, name => inflectionPattern(name, word => paliText(word, script)));
             localizeDpdTables(box);
             markApostrophes(box);
             externalLinks(box, 'noopener');
