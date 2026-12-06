@@ -121,6 +121,7 @@ others, and the reader works without all of them.
 | Grammar card and DPD tab | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, from a full DPD database ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)). Without them the card does not appear and the DPD tab asks dpdict.net. |
 | Monier-Williams tab | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
 | Pāḷi–Myanmar tabs | `server-data/db/pali-myanmar.db` (no license stated) | `node tools/pali-myanmar/build.mjs PATH/TO/dict.db` (the database linked from [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary)) |
+| Pāḷi–Thai tab | `server-data/db/pali-thai.db` (no license stated) | `node tools/pali-thai/build.mjs PATH/TO/BuddhistTermsPiTh-2.4.2` (the StarDict copy of Noppon Suwanpanich's dictionary, from [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm)) |
 | Translations under each paragraph | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, from the unzipped `epitaka.db` and `epitaka_<lang>.db` ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
 | Scans of the national editions | `server-data/edition-scans/` | `tools/edition-scans/build.py`, from tipitaka-collation-engine and the Siam Rath and Cambodian PDFs (see [Deployment](#deployment)) |
 
@@ -237,6 +238,12 @@ links (`dict.db`, converted from Zawgyi to Unicode with
 repository nor the database states a license, and no permission has been
 obtained: the file is not committed, and the reader cites its origin.
 
+The Pāḷi–Thai tab (Noppon Suwanpanich's Pāḷi–Thai–English Dictionary of Buddhist
+Terms, พจนานุกรมพระพุทธธรรม บาลี–ไทย–อังกฤษ) reads `server-data/db/pali-thai.db`, built by
+`tools/pali-thai/build.mjs` from its StarDict copy; its source is
+[nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm). The copy states no license and
+permission has been asked: the file is not committed, and the reader cites its author and origin.
+
 ### Permissions and licenses to verify
 
 | Material | Evidence to confirm |
@@ -248,6 +255,7 @@ obtained: the file is not committed, and the reader cites its origin.
 | Siam Rath and Cambodian scans | Whether the original notices cover hosting the converted images on this site. |
 | PTS facsimiles | The basis for serving each scanned printing, independently of the license for the corresponding GRETIL text. |
 | Pāḷi–Myanmar dictionaries | The rights holders of the printed works (the Tipiṭaka Pāḷi–Myanmar Dictionary, which a StarDict copy attributes to Myanmar's Department of Religious Affairs (1987), U Hoke Sein's dictionary, the Dhātvattha) and whether they allow this use; pndaza's database states no license. |
+| Pāḷi–Thai dictionary | Noppon Suwanpanich's permission to publish his dictionary on this site (asked in 2026-12); its StarDict copy states no license. |
 | The inherited converter | Applicable permissions for the copy included in the repository and served with the reader. |
 
 ### Cambodian Tipiṭaka scans (Kᵉ)

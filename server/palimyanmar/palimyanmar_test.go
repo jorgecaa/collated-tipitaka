@@ -18,7 +18,7 @@ import (
 // test is skipped where it has not been built (it is not committed).
 func TestLookup(t *testing.T) {
 	dir, _ := filepath.Abs(filepath.Join("..", "..", "server-data"))
-	if _, err := os.Stat(filepath.Join(dir, dbPath)); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, "db/pali-myanmar.db")); err != nil {
 		t.Skip("pali-myanmar.db not built")
 	}
 	backend.Init(dir)
@@ -56,5 +56,32 @@ func TestLookup(t *testing.T) {
 	}
 	if status, _ = ask("d=other&q=gam"); status != 400 {
 		t.Fatalf("an unknown dictionary: %d", status)
+	}
+}
+
+// The Pāḷi–Thai tab, from the database built by tools/pali-thai/build.mjs (skipped where it is not
+// built): a lemma of DPD finds the Thai term whose spelling folds to it (kusala: กุศล)
+func TestThaiLookup(t *testing.T) {
+	dir, _ := filepath.Abs(filepath.Join("..", "..", "server-data"))
+	if _, err := os.Stat(filepath.Join(dir, "db/pali-thai.db")); err != nil {
+		t.Skip("pali-thai.db not built")
+	}
+	backend.Init(dir)
+	app := fiber.New()
+	app.Get("/pali-thai/lookup", HandleThaiLookup)
+	res, err := app.Test(httptest.NewRequest(http.MethodGet, "/pali-thai/lookup?d=pth&q=kusala&entries=1", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(res.Body)
+	answer := map[string]any{}
+	json.Unmarshal(body, &answer)
+	entries, _ := answer["entries"].([]any)
+	if res.StatusCode != 200 || len(entries) == 0 || entries[0].(map[string]any)["h"] != "กุศล" {
+		t.Fatalf("kusala: %d %v", res.StatusCode, answer)
+	}
+	res, _ = app.Test(httptest.NewRequest(http.MethodGet, "/pali-thai/lookup?d=tip&q=kusala", nil))
+	if res.StatusCode != 400 {
+		t.Fatalf("a Myanmar dictionary asked of the Thai database: %d", res.StatusCode)
 	}
 }

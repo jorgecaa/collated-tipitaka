@@ -9,15 +9,19 @@
 // open the tab asks for no entry), the word and its lemmas in DPD, and the lemmas in the form of
 // the Burmese tradition too, which is that of the Sinhala one (bhagavantu, satthu, kārī). An
 // entry is {h: headword in Myanmar script, d: its text as HTML, in Myanmar}.
+//
+// The Pāḷi–Thai Dictionary of Buddhist Terms (pth) is answered alike, from its own database (GET
+// /pali-thai/lookup, tools/pali-thai/build.mjs): {h: the Thai term, d: its Thai and English
+// definitions as HTML}; it is looked up by the word and its lemmas in DPD only.
 
 import { sinhalaForms } from './pali-sinhala.js';
 
-function serverDictionary(book, lemmaForms = sinhalaForms) {
+function serverDictionary(book, lemmaForms = sinhalaForms, route = '/pali-myanmar/lookup') {
     async function ask(words, withEntries) {
         const q = encodeURIComponent(words.join(','));
         let resp, answer;
         try {
-            resp = await fetch(`/pali-myanmar/lookup?d=${book}&q=${q}${withEntries ? '&entries=1' : ''}`);
+            resp = await fetch(`${route}?d=${book}&q=${q}${withEntries ? '&entries=1' : ''}`);
             answer = await resp.json().catch(() => null);
         } catch (e) {
             answer = null;
@@ -49,3 +53,5 @@ export const paliMyanmar = {
     tip: serverDictionary('tip'), hok: serverDictionary('hok'), dvt: serverDictionary('dvt'),
     dhatu: serverDictionary('dhatu', () => []),
 };
+
+export const paliThai = serverDictionary('pth', () => [], '/pali-thai/lookup');

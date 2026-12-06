@@ -56,6 +56,9 @@ server-data/db/mw.db.tmp
 # Pāḷi–Myanmar dictionaries (tools/pali-myanmar/build.mjs): from pndaza/pali-myanmar-dictionary, which states no licence
 server-data/db/pali-myanmar.db
 server-data/db/pali-myanmar.db.tmp
+# Pāḷi–Thai dictionary of Buddhist terms (tools/pali-thai/build.mjs): Noppon Suwanpanich's, no licence stated (asked)
+server-data/db/pali-thai.db
+server-data/db/pali-thai.db.tmp
 
 # the Critical Pāli Dictionary, removed from the reader for copyright reasons: a copy left on an install is never committed
 server-data/db/cpd.db

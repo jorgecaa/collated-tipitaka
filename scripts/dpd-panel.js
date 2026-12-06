@@ -14,6 +14,8 @@
 //        (pali-sinhala.js): looked up as the PED.
 //   Tipiṭaka, Hoke Sein, Dhātvattha  three Pāḷi–Myanmar dictionaries, from the server's local
 //        database (pali-myanmar.js): looked up as the PED.
+//   Pāḷi–Thai  Noppon Suwanpanich's Dictionary of Buddhist Terms (Thai and English), from the
+//        server's local database (pali-myanmar.js, paliThai): looked up as the PED.
 //   Roots  the Pāḷi roots with their senses in Myanmar, from the same database: looked up by the
 //        roots DPD gives for the word.
 //   PED  the Pali Text Society's Pali-English Dictionary, from its local copy (ped.js): the
@@ -34,7 +36,7 @@ import { cleanWord, toRoman, watchSelections } from './dpd-word.js';
 import { grammarCard } from './grammar-card.js';
 import { pedHeadwords, pedEntries } from './ped.js';
 import { paliSinhala } from './pali-sinhala.js';
-import { paliMyanmar } from './pali-myanmar.js';
+import { paliMyanmar, paliThai } from './pali-myanmar.js';
 import { sanskritWords, mwEntries } from './mw.js';
 import { dopPage } from './dop.js';
 import { cpdPage } from './cpd.js';
@@ -45,7 +47,7 @@ import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle, p
 import { setDictionaryHtml } from './dictionary-html.js';
 
 const HISTORY_SIZE = 50;
-const MIN_WIDTH = 340;          // px, on windows at least MIN_WIDTH_FROM wide
+const MIN_WIDTH = 360;          // px, on windows at least MIN_WIDTH_FROM wide: room for MAX_TABS tabs
 const MIN_WIDTH_FROM = 1020;
 const MAX_WIDTH = 0.8;          // of the window
 const NARROW = 340, NARROWEST = 260; // px of the panel: the header rearranges below these
@@ -69,6 +71,7 @@ const forFont = (px, font) => Math.round(px * font / FONT);
 // right after the PED tab; any other dictionary added later goes after MW.
 const PALI_SINHALA_SITE = 'https://github.com/pnfo/pali-sinhala-dictionary';
 const PALI_MYANMAR_SITE = 'https://github.com/pndaza/pali-myanmar-dictionary';
+const PALI_THAI_SITE = 'http://www.nkgen.com/buddhist/buddhist.htm';
 const DICTIONARIES = {
     dpd: { tab: 'DPD', title: 'Digital Pāḷi Dictionary', site: 'https://dpdict.net' },
     bud: { get tab() { return t('dpd.name-bud'); }, get title() { return t('dpd.title-bud'); }, get short() { return this.tab; },
@@ -83,6 +86,8 @@ const DICTIONARIES = {
         site: PALI_MYANMAR_SITE, myanmar: true },
     dhatu: { get tab() { return t('dpd.name-dhatu'); }, get title() { return t('dpd.title-dhatu'); }, get short() { return this.tab; },
         site: PALI_MYANMAR_SITE, myanmar: true },
+    pth: { get tab() { return t('dpd.name-pth'); }, get title() { return t('dpd.title-pth'); }, get short() { return this.tab; },
+        site: PALI_THAI_SITE, thai: true },
     ped: { tab: 'PED', title: 'PTS Pāli-English Dictionary', short: 'PTS PED', site: 'https://bhaddacak.github.io/ptsped' },
     mw: { tab: 'MW', title: 'Monier-Williams Sanskrit-English Dictionary', short: 'Monier-Williams',
         site: 'https://www.sanskrit-lexicon.uni-koeln.de' },
@@ -90,9 +95,12 @@ const DICTIONARIES = {
     cpd: { tab: 'CPD', title: 'A Critical Pāli Dictionary', short: 'CPD', site: 'https://cpd.uni-koeln.de' },
 };
 // the tabs: at most MAX_TABS, DPD always; until the reader chooses them, those of the interface
-// language: in Sinhala and Myanmar the dictionaries of that language next to DPD, the PED last
-const MAX_TABS = 5;
-const DEFAULT_TABS = { si: ['dpd', 'bud', 'sum', 'ped'], my: ['dpd', 'tip', 'hok', 'dvt', 'ped'], other: ['dpd', 'ped', 'mw', 'dop', 'cpd'] };
+// language: in Myanmar and Thai the dictionaries of that language next to DPD (in Thai in the place
+// of the CPD, which covers a- to k- only); in Sinhala DPD, the PED, the two Pāli–Sinhala
+// dictionaries, the DoP and the CPD
+const MAX_TABS = 6;
+const DEFAULT_TABS = { si: ['dpd', 'ped', 'bud', 'sum', 'dop', 'cpd'], my: ['dpd', 'tip', 'hok', 'dvt', 'ped'], th: ['dpd', 'pth', 'ped', 'mw', 'dop'],
+    other: ['dpd', 'ped', 'mw', 'dop', 'cpd'] };
 // the dictionaries found by the word and its lemmas in a local copy: their lookup and the
 // messages of their tab
 const LOCAL = {
@@ -102,6 +110,7 @@ const LOCAL = {
     tip: { lookup: paliMyanmar.tip },
     hok: { lookup: paliMyanmar.hok },
     dvt: { lookup: paliMyanmar.dvt },
+    pth: { lookup: paliThai },
     // looked up by the roots of the word, not by the word and its lemmas
     dhatu: { lookup: paliMyanmar.dhatu, roots: true },
 };
@@ -224,30 +233,127 @@ class DpdPanel {
         this.dict = DICTIONARIES[appSettings.get('dpdDictionary')] ? appSettings.get('dpdDictionary') : 'dpd';
     }
 
-    // the dictionaries that are tabs, in the order of DICTIONARIES: the reader's choice, else
-    // those of the interface language
+    // the reader's choice of tabs, one per interface language: {language: [keys in their order]}.
+    // A choice kept before there was one per language (an array) becomes that of the language in use.
+    tabChoices() {
+        let chosen = appSettings.get('dpdTabs');
+        if (Array.isArray(chosen)) {
+            chosen = { [uiLanguage]: chosen };
+            appSettings.set('dpdTabs', chosen);
+        }
+        return chosen && typeof chosen == 'object' ? chosen : {};
+    }
+    // the tabs of the interface language, in this order, kept as the reader's choice for it
+    saveTabChoice(keys) {
+        appSettings.set('dpdTabs', Object.assign({}, this.tabChoices(), { [uiLanguage]: keys.filter(key => DICTIONARIES[key]).slice(0, MAX_TABS) }));
+    }
+
+    // the dictionaries that are tabs, in their order: the reader's choice for the interface language
+    // (the reader orders them by dragging them, enableTabDrag), else the defaults of that language;
+    // DPD is always one
     tabKeys() {
-        const chosen = appSettings.get('dpdTabs');
-        const keys = Array.isArray(chosen) && chosen.length ? chosen : DEFAULT_TABS[uiLanguage] || DEFAULT_TABS.other;
-        return Object.keys(DICTIONARIES).filter(key => key == 'dpd' || keys.includes(key)).slice(0, MAX_TABS);
+        const chosen = this.tabChoices()[uiLanguage];
+        const keys = (Array.isArray(chosen) && chosen.length ? chosen : DEFAULT_TABS[uiLanguage] || DEFAULT_TABS.other)
+            .filter((key, i, all) => DICTIONARIES[key] && all.indexOf(key) == i);
+        return (keys.includes('dpd') ? keys : ['dpd'].concat(keys)).slice(0, MAX_TABS);
     }
     hasTab(key) { return this.tabKeys().includes(key); }
 
     // the tabs, built again when they change; the dictionary shown, DPD when it is no longer one
     buildTabs() {
         const tabs = empty(qs('.dpd-tabs', this.root));
+        // six tabs: with less side room each, so that they fit in a row
+        this.root.classList.toggle('dpd-many-tabs', this.tabKeys().length > 5);
         this.tabKeys().forEach(key => {
             const tab = create('button', { type: 'button', role: 'tab', class: 'dpd-tab', dict: key }, DICTIONARIES[key].tab);
-            tab.addEventListener('click', () => this.setDictionary(key));
+            tab.addEventListener('click', event => {
+                // the click that ends a drag opens nothing
+                if (this.dragEnded) { this.dragEnded = false; event.preventDefault(); return; }
+                this.setDictionary(key);
+            });
             tab.disabled = this.enabled === false;
             tabs.appendChild(tab);
         });
         if (!this.hasTab(this.dict)) this.dict = 'dpd';
         document.dispatchEvent(new CustomEvent('dpd-tabs-change'));
     }
-    // the reader's choice of tabs
+    // the tabs are ordered by dragging them: pressed and moved sideways (mouse or touch), a tab follows
+    // the pointer, a line shows where it will go, and on release it goes there and the order is kept.
+    // A press that does not move is a click. Written with mouse and touch events: Chrome 51 has no
+    // pointer events, and HTML5 drag and drop does not work by touch.
+    enableTabDrag() {
+        const bar = qs('.dpd-tabs', this.root);
+        const START = 6;    // px the pointer moves before a press becomes a drag
+        let drag = null;    // {tab, x, y, moving, marker, index}
+        const point = event => event.touches ? event.touches[0] || event.changedTouches[0] : event;
+        const tabsOf = () => qsa('.dpd-tab', bar);
+        // the place the tab would go: the number of the other tabs whose middle is left of x
+        const placeAt = x => tabsOf().filter(t => t != drag.tab).filter(t => {
+            const r = t.getBoundingClientRect();
+            return r.left + r.width / 2 < x;
+        }).length;
+        const begin = event => {
+            const tab = event.target.closest && event.target.closest('.dpd-tab');
+            if (!tab || tab.disabled || (event.type == 'mousedown' && event.button != 0)) return;
+            const p = point(event);
+            drag = { tab, x: p.clientX, y: p.clientY, moving: false };
+        };
+        const move = event => {
+            if (!drag) return;
+            const p = point(event);
+            const dx = p.clientX - drag.x, dy = p.clientY - drag.y;
+            if (!drag.moving) {
+                if (Math.abs(dx) < START || Math.abs(dx) < Math.abs(dy)) {
+                    if (Math.abs(dy) >= START) drag = null;   // a vertical move: a scroll, not a drag
+                    return;
+                }
+                drag.moving = true;
+                drag.tab.classList.add('dragging');
+                drag.marker = create('span', { class: 'dpd-tab-drop' });
+                bar.appendChild(drag.marker);
+            }
+            if (event.cancelable) event.preventDefault();
+            drag.tab.style.transform = `translateX(${dx}px)`;
+            // the line: before the tab that would follow, else after the last
+            drag.index = placeAt(p.clientX);
+            const others = tabsOf().filter(t => t != drag.tab), box = bar.getBoundingClientRect();
+            const edge = drag.index < others.length ? others[drag.index].getBoundingClientRect().left - 2
+                : others[others.length - 1].getBoundingClientRect().right + 1;
+            drag.marker.style.left = `${edge - box.left}px`;
+        };
+        const end = () => {
+            if (!drag) return;
+            const done = drag;
+            drag = null;
+            if (!done.moving) return;
+            done.tab.classList.remove('dragging');
+            done.tab.style.transform = '';
+            done.marker.parentNode.removeChild(done.marker);
+            this.dragEnded = true;
+            setTimeout(() => { this.dragEnded = false; }, 0);
+            // the tab moved where it was dropped, as it is (its state, unavailable or shown, kept)
+            const others = tabsOf().filter(t => t != done.tab);
+            bar.insertBefore(done.tab, others[done.index] || null);
+            this.saveTabChoice(tabsOf().map(t => t.getAttribute('dict')));
+            document.dispatchEvent(new CustomEvent('dpd-tabs-change'));
+        };
+        bar.addEventListener('mousedown', begin);
+        bar.addEventListener('touchstart', begin, { passive: true });
+        document.addEventListener('mousemove', move);
+        document.addEventListener('touchmove', move, { passive: false });
+        document.addEventListener('mouseup', end);
+        document.addEventListener('touchend', end);
+        document.addEventListener('touchcancel', end);
+    }
+
+    // the reader's choice of tabs (the settings): the tabs kept stay in their order, a new one goes last
     setTabs(keys) {
-        appSettings.set('dpdTabs', Object.keys(DICTIONARIES).filter(key => key == 'dpd' || keys.includes(key)).slice(0, MAX_TABS));
+        const kept = this.tabKeys().filter(key => key == 'dpd' || keys.includes(key));
+        this.saveTabs(kept.concat(keys.filter(key => !kept.includes(key))));
+    }
+    // the tabs in this order, kept as the reader's choice; the dictionary shown stays shown
+    saveTabs(keys) {
+        this.saveTabChoice(keys);
         const shown = this.root.getAttribute('dictionary') || this.dict;
         this.buildTabs();
         this.showDictionary(this.hasTab(shown) ? shown : this.dict);
@@ -305,9 +411,11 @@ class DpdPanel {
             const changedEdition = spanish != (uiLanguage == 'es');
             spanish = uiLanguage == 'es';
             this.applyTexts();
-            // the tabs of the language, until the reader has chosen them
-            const before = qsa('.dpd-tab', this.root).map(tab => tab.getAttribute('dict')).join();
-            if (this.tabKeys().join() != before) this.buildTabs();
+            // the tabs of the language (the reader's choice for it, else its defaults); when they are
+            // the same, only their names change to the new language, and each keeps its state
+            const tabs = qsa('.dpd-tab', this.root);
+            if (this.tabKeys().join() != tabs.map(tab => tab.getAttribute('dict')).join()) this.buildTabs();
+            else tabs.forEach(tab => { tab.textContent = DICTIONARIES[tab.getAttribute('dict')].tab; });
             const shown = this.hasTab(this.root.getAttribute('dictionary')) ? this.root.getAttribute('dictionary') : this.dict;
             this.showDictionary(shown);
             if (changedEdition && shown == 'dpd' && this.historyIndex >= 0
@@ -317,6 +425,7 @@ class DpdPanel {
         // the tabs of the dictionaries
         this.buildTabs();
         this.showDictionary();
+        this.enableTabDrag();
 
         // header
         qs('.dpd-info-button', this.root).addEventListener('click', () => this.showInfo());
@@ -892,6 +1001,7 @@ class DpdPanel {
     // as the dictionary prints it, in the reader's script, and the definition in Sinhala
     showPaliSinhala(key, word, { entries, alike }) {
         if (DICTIONARIES[key].myanmar) return this.showPaliMyanmar(key, word, { entries, alike });
+        if (DICTIONARIES[key].thai) return this.showPaliThai(key, word, { entries, alike });
         this.showDictionary(key);
         this.setStatus('');
         const results = create('div', { class: 'ps-results' });
@@ -917,6 +1027,19 @@ class DpdPanel {
         this.setContent(results);
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.pm-credit', { dictionary: DICTIONARIES[key].title }), ' ',
             create('a', { href: PALI_MYANMAR_SITE, target: '_blank', rel: 'noopener' }, PALI_MYANMAR_SITE.replace(/^https:\/\//, ''))));
+    }
+
+    // the entries of the Pāḷi–Thai dictionary for the word and its lemmas in DPD, as the dictionary
+    // gives them: the Thai term in bold, its Thai definitions and their English
+    showPaliThai(key, word, { entries, alike }) {
+        this.showDictionary(key);
+        this.setStatus('');
+        const results = create('div', { class: 'ps-results' });
+        if (alike) results.appendChild(create('div', { class: 'ped-alike' }, t('dpd.ps-alike', { word, dictionary: DICTIONARIES[key].short })));
+        entries.forEach(e => results.appendChild(setDictionaryHtml(create('div', { class: 'ps-entry pt-entry', lang: 'th' }), e.d)));
+        this.setContent(results);
+        this.setLicense(create('div', { class: 'license-line' }, t('dpd.pt-credit', { dictionary: DICTIONARIES[key].title }), ' ',
+            create('a', { href: PALI_THAI_SITE, target: '_blank', rel: 'noopener' }, PALI_THAI_SITE.replace(/^https?:\/\//, ''))));
     }
 
     // the MW entries of the Sanskrit DPD gives for the word, under that Sanskrit

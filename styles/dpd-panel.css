@@ -24,10 +24,10 @@
 /* ---------- room for the panel ---------- */
 /* the width until the script writes it, in pixels, on the panel and on the body's padding: its
    least (MIN_WIDTH, NARROWEST in dpd-panel.js), until the reader drags its edge */
-:root { --dpd-width: 340px; }
+:root { --dpd-width: 360px; }
 /* laptops: a smaller text (LAPTOP_FONT), and so a narrower panel */
-@media screen and (max-width: 100em) { :root { --dpd-width: 298px; } }
-@media screen and (max-width: 1019px) { :root { --dpd-width: 260px; } }
+@media screen and (max-width: 100em) { :root { --dpd-width: 316px; } }
+@media screen and (max-width: 1019px) { :root { --dpd-width: 276px; } }
 body.dpd-open { padding-right: var(--dpd-width); box-sizing: border-box; }
 /* hidden: a white strip on the right edge, with a blue « in the middle, shows the panel again */
 :root { --dpd-rail-width: 28px; }
@@ -96,7 +96,7 @@ body.dpd-hidden #dpd-rail { display: flex; }
 /* laptops: a smaller text until the script writes the reader's size (LAPTOP_FONT) */
 @media screen and (max-width: 100em) { #dpd-panel { font-size: 14px; } }
 body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display: flex; }
-/* the script keeps the width in pixels, never below 340 px on windows of 1020 px or more */
+/* the script keeps the width in pixels, never below 360 px on windows of 1020 px or more */
 #dpd-panel * { box-sizing: border-box; }
 /* the reader's own styles for these elements stay outside */
 #dpd-panel span, #dpd-panel a, #dpd-panel font, #dpd-panel div, #dpd-panel p, #dpd-panel h3,
@@ -188,7 +188,8 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 #dpd-panel.dpd-disabled .dpd-head .dpd-power-button { background: #2e7d32; border-color: #2e7d32; }
 #dpd-panel.dpd-disabled .dpd-head .dpd-power-button:hover { background: #1f5f23; border-color: #1f5f23; }
 /* a narrow panel: tabs with less side room, so that the button keeps its place in their row */
-#dpd-panel.dpd-narrow .dpd-head .dpd-tab { padding-left: 6px; padding-right: 6px; }
+#dpd-panel.dpd-narrow .dpd-head .dpd-tab,
+#dpd-panel.dpd-many-tabs .dpd-head .dpd-tab { padding-left: 6px; padding-right: 6px; }
 /* disabled: the search box and the tabs are off */
 #dpd-panel.dpd-disabled .dpd-tabs,
 #dpd-panel.dpd-disabled .dpd-search,
@@ -235,7 +236,10 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 #dpd-panel .dpd-search-go i { font-size: 14px; }
 #dpd-panel .dpd-hint { margin-top: 2px; font-size: 0.7rem; text-align: center; opacity: 0.8; }
 /* the tabs of the dictionaries, above the search box: the one shown filled in the primary colour */
-#dpd-panel .dpd-tabs { display: flex; position: relative; margin-top: 6px; border-bottom: 2px solid var(--dpd-primary); }
+/* six tabs fit in a row at the panel's least width with the names of the languages' own
+   dictionaries; where they do not (a narrow window, many long names), the tabs go on a second
+   row rather than a name on two lines */
+#dpd-panel .dpd-tabs { display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; position: relative; margin-top: 6px; border-bottom: 2px solid var(--dpd-primary); }
 #dpd-panel .dpd-head .dpd-tab {
     padding: 3px 8px;
     border: 1px solid var(--dpd-border);
@@ -244,10 +248,15 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
     background: var(--dpd-fold-bg);
     color: var(--dpd-fold-text);
     font-size: 0.8em;
+    white-space: nowrap;
 }
 #dpd-panel .dpd-head .dpd-tab + .dpd-tab { margin-left: 2px; }
 #dpd-panel .dpd-head .dpd-tab:hover { border-color: var(--dpd-primary); }
 #dpd-panel .dpd-head .dpd-tab.unavailable { opacity: 0.35; cursor: default; border-color: var(--dpd-border); }
+/* a tab being dragged to another place (enableTabDrag): above the others, following the pointer;
+   the line where it will go */
+#dpd-panel .dpd-head .dpd-tab.dragging { position: relative; z-index: 2; cursor: grabbing; opacity: 0.85; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+#dpd-panel .dpd-tab-drop { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--dpd-primary); pointer-events: none; }
 /* a click on an unavailable tab: why, under it, in the colours of the tooltips */
 #dpd-panel .dpd-tab-note {
     position: absolute;
@@ -656,6 +665,11 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 #dpd-panel .ps-definition { font-family: 'sinhala', 'Noto Sans', sans-serif; }
 #dpd-panel .pm-entry { font-family: 'myanmar', 'Noto Sans', sans-serif; }
 #dpd-panel .pm-entry p { margin: 0 0 4px; }
+/* the Pāḷi–Thai dictionary: Thai in the reader's Thai face, larger to match the Latin text; each
+   English definition on a line of its own */
+#dpd-panel .pt-entry { font-family: 'thai', 'Noto Sans', sans-serif; font-size: 1.3em; line-height: 1.35; }
+#dpd-panel .pt-entry p { margin: 0 0 2px; }
+#dpd-panel .pt-en { font-family: 'Noto Sans', sans-serif; font-size: 0.75em; color: var(--dpd-gray); margin: 0 0 4px; }
 /* the grammar of the entry (gender, part of speech), as the source marks it */
 #dpd-panel .ps-gram { font-size: 0.85em; color: var(--dpd-gray); }
 

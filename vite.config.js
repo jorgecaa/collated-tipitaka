@@ -214,6 +214,7 @@ export default defineConfig({
             '/dpd': { target: 'http://localhost:8402', changeOrigin: true },
             '/mw': { target: 'http://localhost:8402', changeOrigin: true },
             '/pali-myanmar': { target: 'http://localhost:8402', changeOrigin: true },
+            '/pali-thai': { target: 'http://localhost:8402', changeOrigin: true },
             '/dop': { target: 'http://localhost:8402', changeOrigin: true },
             '/cpd': { target: 'http://localhost:8402', changeOrigin: true },
             '/edition-scans': { target: 'http://localhost:8402', changeOrigin: true },

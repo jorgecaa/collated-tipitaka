@@ -1,8 +1,10 @@
-// Package palimyanmar answers the Pāḷi–Myanmar tabs of the reader's dictionary panel (Tipiṭaka,
-// Hoke Sein, Dhātvattha, and the roots, dhatu): their entries, from server-data/db/pali-myanmar.db, built by
-// tools/pali-myanmar/build.mjs from the database of github.com/pndaza/pali-myanmar-dictionary.
-// That repository states no licence: the file is not committed; without it the tabs say the
-// dictionary is not installed.
+// Package palimyanmar answers the tabs of the reader's dictionary panel whose dictionaries are kept
+// in a database of the server, of the same form (entries, and their Roman keys): the Pāḷi–Myanmar
+// ones (Tipiṭaka, Hoke Sein, Dhātvattha, and the roots, dhatu), from server-data/db/pali-myanmar.db,
+// built by tools/pali-myanmar/build.mjs from the database of github.com/pndaza/pali-myanmar-dictionary,
+// and the Pāḷi–Thai one (pth), from server-data/db/pali-thai.db, built by tools/pali-thai/build.mjs
+// from Noppon Suwanpanich's Dictionary of Buddhist Terms. Neither states a licence: the files are
+// not committed; without one its tabs say the dictionary is not installed.
 package palimyanmar
 
 import (
@@ -17,16 +19,26 @@ import (
 	"github.com/pnfo/tipitaka-go/server/backend"
 )
 
-const dbPath = "db/pali-myanmar.db"
-
 // DPD's roots, with their names in the traditional lists of roots (tools/dpd/build.py)
 const dpdPanelPath = "db/dpd-panel.db"
 
 // the most words one query may ask for, and the most entries one answer gives
 const maxWords, maxEntries = 40, 60
 
-// the dictionaries that are tabs
-var books = map[string]bool{"tip": true, "hok": true, "dvt": true, "dhatu": true}
+// a database of dictionaries: its file, the dictionaries (books) it answers and its error codes
+// (server.<code> in the reader's catalogs; written whole, so that npm run i18n:check finds them)
+type source struct {
+	path            string
+	books           map[string]bool
+	missing, failed string
+}
+
+// HandleLookup answers the Pāḷi–Myanmar tabs (GET /pali-myanmar/lookup)
+var HandleLookup = lookup(source{"db/pali-myanmar.db", map[string]bool{"tip": true, "hok": true, "dvt": true, "dhatu": true},
+	"pali-myanmar-missing", "pali-myanmar-failed"})
+
+// HandleThaiLookup answers the Pāḷi–Thai tab (GET /pali-thai/lookup)
+var HandleThaiLookup = lookup(source{"db/pali-thai.db", map[string]bool{"pth": true}, "pali-thai-missing", "pali-thai-failed"})
 
 // Entry: an entry, its headword in Myanmar script and its text as HTML, in Myanmar
 type Entry struct {
@@ -40,13 +52,17 @@ func errorAnswer(c *fiber.Ctx, status int, text, code string) error {
 	return c.Status(status).JSON(fiber.Map{"error": text, "code": code})
 }
 
-// HandleLookup answers GET /pali-myanmar/lookup?d=tip&q=word,word,… (Roman script) with
-// {keys, alike}: the words that are keys of the dictionary, in the order asked; when none is,
-// the keys spelt alike (long vowels as short, retroflex as dental, ṅ as ṃ) and alike true.
-// With entries=1 it adds {entries}: those of the keys, in the order of the keys, each once.
-func HandleLookup(c *fiber.Ctx) error {
+// lookup answers GET …/lookup?d=tip&q=word,word,… (Roman script) with {keys, alike}: the words
+// that are keys of the dictionary, in the order asked; when none is, the keys spelt alike (long
+// vowels as short, retroflex as dental, ṅ as ṃ) and alike true. With entries=1 it adds {entries}:
+// those of the keys, in the order of the keys, each once.
+func lookup(src source) fiber.Handler {
+	return func(c *fiber.Ctx) error { return answer(c, src) }
+}
+
+func answer(c *fiber.Ctx, src source) error {
 	book := c.Query("d")
-	if !books[book] {
+	if !src.books[book] {
 		return errorAnswer(c, fiber.StatusBadRequest, "Unknown dictionary", "bad-request")
 	}
 	var words []string
@@ -58,7 +74,7 @@ func HandleLookup(c *fiber.Ctx) error {
 	if len(words) == 0 {
 		return errorAnswer(c, fiber.StatusBadRequest, "Missing q", "bad-request")
 	}
-	db, err := backend.GetDB(dbPath)
+	db, err := backend.GetDB(src.path)
 	if err == nil {
 		err = db.Ping()
 	}
@@ -67,14 +83,14 @@ func HandleLookup(c *fiber.Ctx) error {
 		err = db.Get(&tables, "SELECT count(*) FROM sqlite_master WHERE name IN ('keys', 'entries')")
 	}
 	if err != nil || tables != 2 {
-		text := "Pali-Myanmar data not available"
+		text := "Dictionary data not available (" + src.path + ")"
 		if err != nil {
 			text += ": " + err.Error()
 		}
-		return errorAnswer(c, fiber.StatusServiceUnavailable, text, "pali-myanmar-missing")
+		return errorAnswer(c, fiber.StatusServiceUnavailable, text, src.missing)
 	}
 	failed := func(err error) error {
-		return errorAnswer(c, fiber.StatusInternalServerError, err.Error(), "pali-myanmar-failed")
+		return errorAnswer(c, fiber.StatusInternalServerError, err.Error(), src.failed)
 	}
 
 	// the roots tab is keyed by the roots as the traditional lists write them (gamu, acca): a root

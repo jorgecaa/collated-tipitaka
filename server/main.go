@@ -172,6 +172,8 @@ func main() {
 	app.Get("/mw/entries", mw.HandleEntries)
 	// the Pāḷi–Myanmar tabs of the dictionary panel, from their local database (tools/pali-myanmar/build.mjs)
 	app.Get("/pali-myanmar/lookup", palimyanmar.HandleLookup)
+	// the Pāḷi–Thai tab, from its local database (tools/pali-thai/build.mjs)
+	app.Get("/pali-thai/lookup", palimyanmar.HandleThaiLookup)
 	// DoP tab of the dictionary panel: where its frame opens (the relay above)
 	app.Get("/dop/config", dop.HandleConfig)
 	app.Get("/cpd/config", cpd.HandleConfig)
