@@ -140,7 +140,7 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-notes-label { font-weight: bold; }
 #apparatus-popup .ap-notes ul { margin: 0.15rem 0 0; padding-inline-start: 1.25em; }
 #apparatus-popup .ap-dop-error { color: var(--pin-color); }
-#apparatus-popup .ap-unavailable { color: var(--icon-color); }
+#apparatus-popup .ap-unavailable, #apparatus-popup .ap-abbreviated-passage { color: var(--icon-color); }
 #apparatus-popup .ap-national { color: var(--scan-link-color); }
 #apparatus-popup .ap-scan { cursor: pointer; }
 #apparatus-popup .ap-scan:hover { text-decoration: underline; }

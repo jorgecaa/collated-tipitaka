@@ -432,6 +432,7 @@
     "apparatus.omits": "omits",
     "apparatus.omit": "omit",
     "apparatus.abbreviates": "abbreviates",
+    "apparatus.abbreviated-passage": "abbreviates the passage",
     "apparatus.inserts": "inserts",
     "apparatus.insert": "insert",
     "apparatus.throughout": "throughout",

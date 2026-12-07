@@ -416,7 +416,12 @@ class ApparatusPopup {
             ));
             const table = create('table', { class: 'ap-readings' });
             const notes = [...(details?.notes || [])];
-            const unknown = details?.unknown?.map(([wit]) => wit) || details?.unavailable || [];
+            // witnesses whose edition abbreviates the whole passage and refers the reader to where it is
+            // written (Eᵉ «repeat from Vol. I p. 163 … to p. 167»): a row of their own, not "not available"
+            const referred = (details?.unknown || []).filter(([, cause]) => cause === 'abbreviated-passage')
+                .map(([wit]) => wit);
+            const unknown = details?.unknown?.map(([wit]) => wit).filter(wit => !referred.includes(wit))
+                || details?.unavailable || [];
             const clauses = visibleClauses((noteText || '').replace(/^\d+\s+/, ''));
             const rows = new Map();
             if (lemma) rows.set('base', {
@@ -430,7 +435,7 @@ class ApparatusPopup {
                 rows.get(key).wits.push([wit, freq]);
                 if (note) notes.push([[wit], note]);
             }
-            if (rows.size || unknown.length) entry.appendChild(table);
+            if (rows.size || unknown.length || referred.length) entry.appendChild(table);
             for (const [key, { reading, silence, wits }] of rows) {
                 const isBase = key === 'base';
                 const cell = create('td', { class: 'ap-sigla' });
@@ -476,14 +481,36 @@ class ApparatusPopup {
                 table.appendChild(create('tr', { class: national ? 'ap-edition' : null }, cell, readingCell, countCell));
             }
             const stated = new Set([...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0])));
+            const siglaCell = wits => create('td', { class: 'ap-sigla' }, wits.map((wit, i) => {
+                const [siglum, title] = witnessLabel(wit);
+                return [i ? ' ' : '', create('span', { class: 'ap-witness', title }, siglum)];
+            }));
+            const passage = [...new Set(referred)].filter(wit => !stated.has(wit));
+            if (passage.length) {
+                // the siglum opens the page that sends the reader elsewhere, as an omission's does
+                const passageCell = create('td', { class: 'ap-sigla' }, passage.map((wit, i) => {
+                    const [siglum, edition] = witnessLabel(wit);
+                    const sig = create('span', { class: 'ap-wit', title: edition }, siglum);
+                    sig.classList.toggle('ap-national', NATIONAL.includes(wit));
+                    const facsimile = facs?.[wit] || '';
+                    const media = pageMedia(facsimile);
+                    if ((media.scan || media.text) && scannedEditions.includes(wit)) {
+                        sig.classList.add('ap-scan');
+                        sig.setAttribute('edition', wit);
+                        sig.setAttribute('facs', facsimile);
+                        sig.setAttribute('scan-action', 'abbreviate');
+                        sig.setAttribute('scan-reading', '');
+                        sig.setAttribute('script', script);
+                        sig.appendChild(create('i', { class: media.scan ? 'icon icon-eye ap-eye' : 'icon icon-book-open ap-eye' }));
+                    }
+                    return [i ? ' ' : '', create('span', { class: 'ap-witness' }, sig)];
+                }));
+                table.appendChild(create('tr', { class: 'ap-abbreviated-passage' }, passageCell,
+                    create('td', { colspan: '2' }, create('em', {}, t('apparatus.abbreviated-passage')))));
+            }
             const unavailable = [...new Set(unknown)].filter(wit => !stated.has(wit));
             if (unavailable.length) {
-                const witnesses = unavailable.map((wit, i) => {
-                    const [siglum, title] = witnessLabel(wit);
-                    return [i ? ' ' : '', create('span', { class: 'ap-witness', title }, siglum)];
-                });
-                table.appendChild(create('tr', { class: 'ap-unavailable' },
-                    create('td', { class: 'ap-sigla' }, witnesses),
+                table.appendChild(create('tr', { class: 'ap-unavailable' }, siglaCell(unavailable),
                     create('td', { colspan: '2' }, create('em', {}, t('apparatus.unavailable')))));
             }
             if (notes.length) {

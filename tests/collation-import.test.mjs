@@ -53,9 +53,9 @@ test('XML concord lists base witnesses independently of verified variants and si
 test('unknown witnesses keep their causes and comparisons separately from concord and variants', () => {
     const { notes: [note] } = parseCollatedXml(`<body>${unit} evaṃ
         <note type="collation" n="1" agree2="Ce" concord="Be Ms"
-        unknown="Ee:unavailable Ke:variant-like-Ce Se:omits">
+        unknown="Ee:abbreviated-passage Ke:variant-like-Ce Se:omits">
         <app lemma="evaṃ"><rdg wit="Ce" reading="eva"/></app></note></body>`);
-    assert.deepEqual(note.unknown, [['Ee', 'unavailable'], ['Ke', 'variant', 'Ce'], ['Se', 'omits']]);
+    assert.deepEqual(note.unknown, [['Ee', 'abbreviated-passage'], ['Ke', 'variant', 'Ce'], ['Se', 'omits']]);
     assert.deepEqual(note.concord, ['Ms']);
     assert.deepEqual(note.readings, [['Ce', 'eva', '']]);
 });
