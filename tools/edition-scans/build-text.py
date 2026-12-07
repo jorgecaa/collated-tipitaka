@@ -21,7 +21,9 @@ def export_texts(source, out):
         aliases = {'Iti': 'It', 'Snp': 'Sn', 'Thag': 'Th & Th', 'Thig': 'Th & Th',
                    'Ps': f'Patis {volume}', 'Tha-ap': 'Ap'}
         ref = aliases.get(book, book if volume == '0' else f'{book} {volume}')
-        page = pts.page(ref, int(number))
+        # laid out: the printed page with its editorial instructions («(repeat from p. 85 …)»),
+        # which the default text leaves out, and with the editorial amendments applied
+        page = pts.page(ref, int(number), laid_out=True)
         return '\n'.join(line.strip() for line in pts.clean(page.text, sin_llaves=True).splitlines()) if page else ''
 
     def sri_lankan(book, number):

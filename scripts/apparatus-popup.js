@@ -499,7 +499,8 @@ class ApparatusPopup {
                         sig.setAttribute('edition', wit);
                         sig.setAttribute('facs', facsimile);
                         sig.setAttribute('scan-action', 'abbreviate');
-                        sig.setAttribute('scan-reading', '');
+                        // what to look for on the page: the PTS prints «(repeat from Vol. I p. 163 …)»
+                        sig.setAttribute('scan-reading', 'repeat');
                         sig.setAttribute('script', script);
                         sig.appendChild(create('i', { class: media.scan ? 'icon icon-eye ap-eye' : 'icon icon-book-open ap-eye' }));
                     }
