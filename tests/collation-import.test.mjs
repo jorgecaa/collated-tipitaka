@@ -82,6 +82,14 @@ test('the card keeps the form an edition prints where the difference makes no va
     assert.equal(note.pageText, undefined);
 });
 
+test('a reading the collation set aside comes in as unreliable', () => {
+    const { notes: [note] } = parseCollatedXml(`<body>${unit} evaṃ
+        <note type="collation" n="1" agree2="Ce" concord="Be">
+        <app lemma="evaṃ"><rdg wit="Ce" reading="eva"/><rdg wit="Ee" reading="evam pi" unreliable="true"/><rdg wit="Se" silence="omits" unreliable="true"/><rdg wit="Ke" reading="x"/></app></note></body>`);
+    assert.deepEqual(note.readings, [['Ce', 'eva', ''], ['Ee', 'evam pi', ''], ['Se', '', 'omits']]);
+    assert.deepEqual(note.unreliable, ['Ee', 'Se']);
+});
+
 test('editions whose form was declared beforehand are shown like concordant ones', () => {
     const { notes: [note] } = parseCollatedXml(`<body>${unit} sāvatthinidānaṃ
         <note type="collation" n="1" agree2="" concord="Be" declared="Ee Ke" unknown="Se:omits">

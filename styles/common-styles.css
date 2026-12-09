@@ -50,6 +50,7 @@ body {
     --reference-green: #35a853; /* green: the counts of the editions in the apparatus popup (3.0:1 on white) */
     --search-reference-color: #1f5f23; /* dark green, as the button that enables the dictionary again under the mouse: the reference of each search hit (7.7:1 on white) */
     --check-green: #2e7d32;     /* green: the tick of the human check of the report dialog, as the button that enables the dictionary again (5.1:1 on white) */
+    --warning-color: #b45309;   /* warning orange: an unreliable reading in the apparatus popup (5.0:1 on white) */
     --search-hit-color: #cc4400; /* orange, as in the Digital Pali Reader: the words a search found, in its list of hits (4.8:1 on white) */
     --hairline: rgba(0, 0, 0, 0.12); /* the faint line between the hits of a search */
     --page-tag-grey: #666666;   /* the boxed page tags (5.7:1 on white) */
@@ -90,6 +91,7 @@ body {
     --reference-green: #5bbf73;   /* 7.7:1 */
     --search-reference-color: #81c995; /* 9.1:1 */
     --check-green: #66bb6a;
+    --warning-color: #fb923c;     /* on the dark paper */
     --search-hit-color: #ff8a50;  /* 7.6:1 */
     --hairline: rgba(255, 255, 255, 0.16);
     --page-tag-grey: #a0a0a0;     /* 6.8:1 */

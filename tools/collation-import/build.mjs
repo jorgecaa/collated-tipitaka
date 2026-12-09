@@ -31,7 +31,9 @@
 //   readings    [[witness, reading, silence, freq?, note?], …]: the concordant witnesses (Se, Ee,
 //               Ce, Ke, Ms, Ee-vl…), their reading or silence and optional frequency and DoP note;
 //               concordant are those of `agree3`/`agree2`, and of `declared` (a form declared
-//               beforehand: the opening «Sāvatthinidānaṃ» as each edition writes it)
+//               beforehand: the opening «Sāvatthinidānaṃ» as each edition writes it); also the
+//               unreliable ones (`<rdg … unreliable="true"/>`: a reading or omission the collation
+//               set aside, carried by the note, foureditions 2026-12-09), listed in `unreliable`
 //   details     {baseFreq?, concord?, concordFreq?, unknown?, notes?}: concord lists the witnesses that agree
 //               with the base lemma and concordFreq gives their individual frequencies.
 //               unknown is [[witness, cause, like?], …] for witnesses without an asserted reading.
@@ -273,12 +275,14 @@ export function parseCollatedXml(xml, data = {}) {
             let kePage = '';  // the Cambodian page of the reading, where the collation checked it: "20:1"
             let msAt = '';
             const visible = visibleClauses(text);
+            const unreliable = new Set();
             for (const rdg of (appMatch?.[2] || '').matchAll(/<rdg\b([^>]*)(?:\/>|>[\s\S]*?<\/rdg>)/g)) {
                 const r = attributes(rdg[1]);
                 for (const wit of (r.wit || '').split(/\s+/).filter(Boolean)) {
                     if (wit == 'Se' && /^\d+:\d+#/.test(r.at || '')) seAt = r.at;
                     if (wit == 'Ke') kePage = ((r.at || '').match(/^Kh (\d+:\d+)#/) || [])[1] || kePage;
                     if (wit == 'Ms') msAt = r.at || '';
+                    if (r.unreliable === 'true') unreliable.add(wit);
                     const reading = [wit, shownReading(r.reading || '', r.raw, visible[wit], wit), r.silence || ''];
                     const freq = /^\d+$/.test(r.freq || '') ? Number(r.freq) : null;
                     if (r.note) reading.push(freq, r.note);
@@ -287,7 +291,7 @@ export function parseCollatedXml(xml, data = {}) {
                 }
             }
             const readings = [...witnesses]
-                .filter(([wit]) => concordant.has(wit))
+                .filter(([wit]) => concordant.has(wit) || unreliable.has(wit))
                 .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
                 .map(([, reading]) => reading);
             const concord = lemma ? [...new Set(attr(attrs, 'concord').split(/\s+/))]
@@ -336,6 +340,7 @@ export function parseCollatedXml(xml, data = {}) {
             notes.push({ after: words.length - 1, n, text: `${n} ${text}`, lemma, readings,
                          pages: ['M', 'V', 'P', 'T'].map(ed => app[`page-${ed}`] || pages[ed]), facs, lemmaWords,
                          ...(concord.length && { concord }),
+                         ...(unreliable.size && { unreliable: [...unreliable].sort() }),
                          ...(unknown.length && { unknown }),
                          ...(Object.keys(spelling).length && { spelling }),
                          ...(Object.keys(pageText).length && { pageText }),
@@ -509,9 +514,10 @@ export function buildBook(dir, book, data, frequency = corpusFrequency(dir).coun
         if (ok) lemmaOk++;
         const entry = [word, len, note.n, note.text, note.lemma, note.readings, note.pages, note.facs];
         const baseFreq = frequency(note.lemma);
-        if (baseFreq !== undefined || note.concord || note.unknown || note.notes) {
+        if (baseFreq !== undefined || note.concord || note.unknown || note.notes || note.unreliable) {
             entry.push({ baseFreq, concord: note.concord, concordFreq: note.concordFreq,
-                unknown: note.unknown, spelling: note.spelling, pageText: note.pageText, notes: note.notes });
+                unknown: note.unknown, spelling: note.spelling, pageText: note.pageText,
+                unreliable: note.unreliable, notes: note.notes });
         }
         ((out[file] ??= {})[line] ??= []).push(entry);
     }

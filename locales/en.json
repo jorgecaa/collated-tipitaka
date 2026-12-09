@@ -446,6 +446,7 @@
     "apparatus.unknown.infull": "writes in full where the base abbreviates (not confirmed)",
     "apparatus.unknown.heading": "its own heading or colophon",
     "apparatus.unknown.like": "(as {witness})",
+    "apparatus.unreliable": "(unreliable)",
     "apparatus.inserts": "inserts",
     "apparatus.insert": "insert",
     "apparatus.throughout": "throughout",

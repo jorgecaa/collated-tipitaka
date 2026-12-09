@@ -412,7 +412,7 @@ class ApparatusPopup {
             if (entries.length > 1 && n !== null) entry.appendChild(create('div', { class: 'ap-num' }, `#${n}`));
             heads.appendChild(create('div', { class: 'ap-head' },
                 // the letters where the lemma differs from a reading of the same word are underlined
-                create('span', { class: 'ap-lemma', script }, diffNodes(lemmaPieces(lemma, readings.map(r => r[1]).filter(Boolean), script))),
+                create('span', { class: 'ap-lemma', script }, diffNodes(lemmaPieces(lemma, readings.filter(r => !(details?.unreliable || []).includes(r[0])).map(r => r[1]).filter(Boolean), script))),
                 wordZoomButton(),
                 n !== null ? create('span', { class: 'ap-num' }, `#${n}`) : [],
             ));
@@ -441,10 +441,13 @@ class ApparatusPopup {
                     ...unknown.filter(([wit, cause]) => cause === 'base' && !(details?.concord || []).includes(wit)
                         && !readings.some(([w]) => w === wit)).map(([wit]) => [wit, details?.concordFreq?.[wit]])],
             });
-            // Variant witnesses with the same reading or silence share one row.
+            // Variant witnesses with the same reading or silence share one row; an unreliable one
+            // (a reading the collation set aside, `unreliable`) has a row of its own, in orange
+            const unreliable = details?.unreliable || [];
             for (const [wit, reading, silence, freq, note] of readings) {
-                const key = reading ? `r ${reading}` : `s ${silence}`;
-                if (!rows.has(key)) rows.set(key, { reading, silence, wits: [] });
+                const isUnreliable = unreliable.includes(wit);
+                const key = (isUnreliable ? 'u ' : '') + (reading ? `r ${reading}` : `s ${silence}`);
+                if (!rows.has(key)) rows.set(key, { reading, silence, wits: [], unreliable: isUnreliable });
                 rows.get(key).wits.push([wit, freq]);
                 if (note) notes.push([[wit], note]);
             }
@@ -457,7 +460,7 @@ class ApparatusPopup {
                 if (row && !row.wits.some(([w]) => w === wit)) row.wits.push([wit]);
             }
             if (rows.size || unknown.length || referred.length || absent.length) entry.appendChild(table);
-            for (const [key, { reading, silence, wits }] of rows) {
+            for (const [key, { reading, silence, wits, unreliable: isUnreliable }] of rows) {
                 const isBase = key === 'base';
                 const cell = create('td', { class: 'ap-sigla' });
                 wits.forEach(([wit, freq], i) => {
@@ -497,6 +500,13 @@ class ApparatusPopup {
                 // A v.l. is a report of another reading, not the edition's own reading.
                 const count = new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
                 const description = t('apparatus.attestation', { count });
+                if (isUnreliable) {
+                    // Jorge, 2026-12-09: «de color naranjo de advertencia, con el mensaje entre
+                    // paréntesis (unreliable) al lado derecho de la lectura»
+                    readingCell.appendChild(create('span', { class: 'ap-unreliable-mark' }, ` ${t('apparatus.unreliable')}`));
+                    table.appendChild(create('tr', { class: 'ap-unreliable' }, cell, readingCell, create('td', {})));
+                    continue;
+                }
                 const countCell = create('td', { class: 'ap-attestation', title: description, 'aria-label': description },
                     `+${count}`);
                 table.appendChild(create('tr', { class: national ? 'ap-edition' : null }, cell, readingCell, countCell));
