@@ -42,3 +42,16 @@ test('a digital work without page or date has no invented locator', () => {
     assert.equal(citation.text, '(Mahāsaṅgīti Tipiṭaka: dn1, n.d.)');
     assert.equal(apaReference(null), null);
 });
+
+test('a page scanned from a reprint is cited by original/republished year (APA 7)', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { printings } = JSON.parse(await readFile(new URL('../scripts/pts-printings.json', import.meta.url), 'utf8'));
+    const sn5 = printings.find(p => p.book === 'SN' && p.volume === 'V');
+    assert.ok(sn5.pages.includes(42));
+    for (const p of printings) {
+        assert.ok(p.checked ? /^\d{4}\/\d{4}$/.test(p.year) : p.year === undefined, `${p.book} ${p.volume}`);
+    }
+    const citation = apaReference({ authors: 'Feer, M. L.', shortAuthor: 'Feer', role: 'Ed.',
+        year: sn5.year, title: 'The Saṃyutta-Nikāya', volume: 'Vol. V', page: '42' });
+    assert.equal(citation.text, '(Feer, 1898/1960, vol. 5, p. 42)');
+});

@@ -1,0 +1,46 @@
+{
+    "about": "PTS scan pages taken from a printing other than the one the volume table (edition-scan.js, PTS_BOOKS) cites, each read from the PDF's own title page or its verso (2026-12-09). `year` is what the in-text citation gives: original/republished (APA 7, republished works). `checked: false` marks a page whose printing could not be read (the scan has no title page): it keeps the volume's year.",
+    "printings": [
+        {
+            "book": "SN", "volume": "V",
+            "pages": [42, 43, 44, 48, 49, 52, 53, 54, 62, 192, 243, 246, 306, 310, 335, 341],
+            "year": "1898/1960",
+            "imprint": "Pali Text Society, Messrs. Luzac & Company, Ltd., 1960 (title page)",
+            "source": "archive.org: samyuttanikayaof05feer",
+            "checked": true
+        },
+        {
+            "book": "DN", "volume": "II",
+            "pages": [306],
+            "year": "1903/1947",
+            "imprint": "Oxford University Press, 1947: First Printed 1903, Reprinted 1938, Reprinted 1947 (title page verso)",
+            "source": "archive.org: in.ernet.dli.2015.198032",
+            "checked": true
+        },
+        {
+            "book": "AN", "volume": "I",
+            "pages": [81],
+            "year": "1961/1989",
+            "edition": "2nd ed.",
+            "imprint": "Second Edition: First published 1885, Second Edition 1961, Reprinted 1989 (title page and verso)",
+            "source": "The Anguttara- Nikaya Part.I (Ekaka-Nipata, Duka-Nipata, and Tika Nipata)_text.pdf",
+            "checked": true,
+            "replace": "a page of another edition: to be replaced by the 1885 first edition's when a scan of it is found"
+        },
+        {
+            "book": "Snp", "volume": "0",
+            "pages": [139],
+            "year": "1913/1948",
+            "imprint": "New edition, Geoffrey Cumberlege, Oxford University Press: First published 1913, Reprinted 1948 (title page verso)",
+            "source": "archive.org: in.ernet.dli.2015.52425",
+            "checked": true
+        },
+        {
+            "book": "Iti", "volume": "0",
+            "pages": [17],
+            "imprint": "not seen: the scan (Google Books, from Harvard's Widener Library) has no title page",
+            "source": "itivuttaka00itivgoog.pdf",
+            "checked": false
+        }
+    ]
+}

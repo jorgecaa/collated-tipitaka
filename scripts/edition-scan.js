@@ -23,6 +23,7 @@ import { frameKept, makePopupFrame, markDragHandle, popupButtons, resetFrame, se
 import { escapeLayer, LAYER } from './layers.js';
 import { editionReadingSpans, paliIn } from './reading-diff.js';
 import ptsMedia from '../server/editionscans/pts-media.json';
+import ptsPrintings from './pts-printings.json';
 import bjtBooks from './edition-bjt-books.json';
 import { copyReference } from './edition-reference.js';
 
@@ -44,7 +45,7 @@ const PTS_BOOKS = {
     DN: { title: 'The Dīgha Nikāya', volumes: {
         I: { editor: 'T. W. Rhys Davids & J. Estlin Carpenter', years: [[1, 1890]] },
         II: { editor: 'T. W. Rhys Davids & J. Estlin Carpenter', years: [[1, 1903]] },
-        III: { editor: 'J. Estlin Carpenter', years: [[1, 1910]] } } },
+        III: { editor: 'J. Estlin Carpenter', years: [[1, 1911]] } } },   // title page: 1911 (preface January 1911)
     MN: { title: 'The Majjhima-Nikāya', volumes: {
         I: { editor: 'V. Trenckner', years: [[1, 1888]] },
         II: { editor: 'Robert Chalmers', years: [[1, 1896], [145, 1898]] },
@@ -58,21 +59,21 @@ const PTS_BOOKS = {
     AN: { title: 'The Aṅguttara-Nikāya', volumes: {
         I: { editor: 'Richard Morris', years: [[1, 1885]] },
         II: { editor: 'Richard Morris', years: [[1, 1888]] },
-        III: { editor: 'E. Hardy', years: [[1, 1895]] },
+        III: { editor: 'E. Hardy', years: [[1, 1896]] },   // title page: 1896
         IV: { editor: 'E. Hardy', years: [[1, 1899]] },
         V: { editor: 'E. Hardy', years: [[1, 1900]] } } },
     // the Abhidhamma: one volume each (volume 0); the year is the scanned printing's, a reprint for
     // the Vibhaṅga (1904), the Dhātukathā (1892) and the Kathāvatthu (1894–97, two volumes in one)
-    Dhs: { title: 'The Dhammasaṅgaṇi', volumes: { 0: { editor: 'Edward Müller', years: [[1, 1885]] } } },
-    Vibh: { title: 'The Vibhaṅga', volumes: { 0: { editor: 'C. A. F. Rhys Davids', years: [[1, 1978]] } } },
-    Dhātuk: { title: 'The Dhātukathā', volumes: { 0: { editor: 'Edmund R. Gooneratne', years: [[1, 1987]] } } },
+    Dhs: { title: 'The Dhammasaṅgaṇi', volumes: { 0: { editor: 'Edward Müller', years: [[1, '1885/1978']] } } },   // scan: first published 1885, reprinted 1978
+    Vibh: { title: 'The Vibhaṅga', volumes: { 0: { editor: 'C. A. F. Rhys Davids', years: [[1, '1904/1978']] } } },   // scan: first published 1904, reprinted 1978
+    Dhātuk: { title: 'The Dhātukathā', volumes: { 0: { editor: 'Edmund R. Gooneratne', years: [[1, '1892/1987']] } } },   // scan: first published 1892, reprinted with corrections 1963, reprinted 1987
     Pp: { title: 'The Puggala-paññatti', volumes: { 0: { editor: 'Richard Morris', years: [[1, 1883]] } } },
-    Kv: { title: 'Kathāvatthu', volumes: { 0: { editor: 'Arnold C. Taylor', years: [[1, 1979]] } } },
+    Kv: { title: 'Kathāvatthu', volumes: { 0: { editor: 'Arnold C. Taylor', years: [[1, '1894/1979'], [317, '1897/1979']] } } },   // scan: vol. I 1894, vol. II (from p. 317) 1897, combined reprint 1979
     Khp: { title: 'The Khuddakapāṭha', volumes: { 0: { editor: 'Helmer Smith', years: [[1, 1915]] } } },
     Dhp: { title: 'Dhammapada', volumes: { 0: { editor: 'Oskar von Hinüber & K. R. Norman', years: [[1, 1995]] } } },
     Ud: { title: 'Udānaṃ', volumes: { 0: { editor: 'Paul Steinthal', years: [[1, 1885]] } } },
     Iti: { title: 'Itivuttaka', volumes: { 0: { editor: 'Ernst Windisch', years: [[1, 1889]] } } },
-    Snp: { title: 'Sutta-Nipāta', volumes: { 0: { editor: 'Dines Andersen & Helmer Smith', years: [[1, 1913]] } } },
+    Snp: { title: 'Sutta-Nipāta', volumes: { 0: { editor: 'Dines Andersen & Helmer Smith', years: [[1, '1913/1948']] } } },   // scan: Geoffrey Cumberlege imprint, 1913; the same imprint reads "First published 1913, Reprinted 1948"
     Vv: { title: 'Vimānavatthu and Petavatthu', volumes: { 0: { editor: 'N. A. Jayawickrama', years: [[1, 1977]] } } },
     Pv: { title: 'Vimānavatthu and Petavatthu', volumes: { 0: { editor: 'N. A. Jayawickrama', years: [[1, 1977]] } } },
     Thag: { title: 'The Thera- and Therī-gāthā', volumes: { 0: { editor: 'Hermann Oldenberg & Richard Pischel', years: [[1, 1883]] } } },
@@ -81,11 +82,11 @@ const PTS_BOOKS = {
         I: { editor: 'V. Fausböll', years: [[1, 1877]] }, II: { editor: 'V. Fausböll', years: [[1, 1879]] },
         III: { editor: 'V. Fausböll', years: [[1, 1883]] }, IV: { editor: 'V. Fausböll', years: [[1, 1887]] },
         V: { editor: 'V. Fausböll', years: [[1, 1891]] }, VI: { editor: 'V. Fausböll', years: [[1, 1896]] } } },
-    Nidd: { title: 'Mahāniddesa', volumes: { I: { editor: 'L. de la Vallée Poussin & E. J. Thomas', years: [[1, 1978]] } } },
+    Nidd: { title: 'Mahāniddesa', volumes: { I: { editor: 'L. de la Vallée Poussin & E. J. Thomas', years: [[1, '1916/1978'], [255, '1917/1978']] } } },   // scan: part I 1916, part II (from p. 255) 1917, combined reprint 1978
     Ps: { title: 'The Paṭisambhidāmagga', volumes: {
         I: { editor: 'Arnold C. Taylor', years: [[1, 1905]] }, II: { editor: 'Arnold C. Taylor', years: [[1, 1907]] } } },
     'Tha-ap': { title: 'The Apadāna of the Khuddaka Nikāya', volumes: {
-        I: { editor: 'Mary E. Lilley', years: [[1, 1925]] }, II: { editor: 'Mary E. Lilley', years: [[1, 1927]] } } },
+        I: { editor: 'Mary E. Lilley', years: [[1, '1925/2000']] }, II: { editor: 'Mary E. Lilley', years: [[1, '1927/2000']] } } },   // scan: © Pali Text Society 2000, the first edition's text
     Bv: { title: 'Buddhavaṃsa and Cariyāpiṭaka', volumes: { 0: { editor: 'N. A. Jayawickrama', years: [[1, 1974]] } } },
     Cp: { title: 'Buddhavaṃsa and Cariyāpiṭaka', volumes: { 0: { editor: 'N. A. Jayawickrama', years: [[1, 1974]] } } },
     Mil: { title: 'The Milindapañho', publisher: 'Williams and Norgate', volumes: { 0: { editor: 'V. Trenckner', years: [[1, 1880]] } } },
@@ -166,11 +167,25 @@ function bjtCitation(file) {
     return citation(v.title, v.year, v.editor || v.translator);
 }
 
+// the pages whose scan comes from another printing than the volume's (a reprint, another
+// edition: pts-printings.json, read from each PDF's title page), "SN:V:42" → its printing
+const PTS_PRINTINGS = new Map(ptsPrintings.printings.flatMap(p =>
+    p.pages.map(page => [`${p.book}:${p.volume}:${page}`, p])));
+
+// the year a PTS page is cited by: its printing's ("1898/1960", original/republished, APA 7),
+// else its volume's, by the part the page is in
+function ptsYear(book, volume, page) {
+    const printing = PTS_PRINTINGS.get(`${book}:${volume}:${+page}`);
+    if (printing?.year) return printing.year;
+    const v = PTS_BOOKS[book]?.volumes[volume];
+    return v ? (v.years.filter(([first]) => first <= +page).pop() || [])[1] : '';
+}
+
 // the book a PTS page is in, its editor as author; "" when the volume is not known
 function ptsCitation(book, volume, page) {
     const b = PTS_BOOKS[book], v = b && b.volumes[volume];
     if (!v) return '';
-    return citation(b.title, v.years.filter(([first]) => first <= +page).pop()[1], v.editor);
+    return citation(b.title, ptsYear(book, volume, page), v.editor);
 }
 
 const SCAN_NOTICES = {
@@ -367,7 +382,7 @@ function scanOf(key) {
         const media = pageMedia(key);
         if (!media.scan && !media.text) return null;
         const b = PTS_BOOKS[book], v = b && b.volumes[volume];
-        const year = v ? (v.years.filter(([first]) => first <= +page).pop() || [])[1] : '';
+        const year = ptsYear(book, volume, page);
         const volumeRef = volume == '0' ? '' : `Vol. ${volume}`;
         const apa = { ...apaEditor(v?.editor), year, title: b?.title || book, volume: volumeRef, page,
             publisher: b ? b.publisher || 'Pali Text Society' : '' };
