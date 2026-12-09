@@ -29,6 +29,10 @@ export function publicApparatus(apparatus) {
             const unknown = (details?.unknown || [])
                 .filter(([wit]) => !cambodianWitness.test(wit))
                 .map(([wit, cause, like]) => !like || cambodianWitness.test(like) ? [wit, cause] : [wit, cause, like]);
+            const spelling = Object.fromEntries(Object.entries(details?.spelling || {})
+                .filter(([wit]) => !cambodianWitness.test(wit)));
+            const pageText = Object.fromEntries(Object.entries(details?.pageText || {})
+                .filter(([wit]) => !cambodianWitness.test(wit)));
             const concordFreq = Object.fromEntries(concord.filter(wit => details.concordFreq?.[wit] != null)
                 .map(wit => [wit, details.concordFreq[wit]]));
             const notes = (details?.notes || []).map(([witnesses, note]) =>
@@ -42,6 +46,8 @@ export function publicApparatus(apparatus) {
                     ...(concord.length && { concord }),
                     ...(unavailable.length && { unavailable }),
                     ...(unknown.length && { unknown }),
+                    ...(Object.keys(spelling).length && { spelling }),
+                    ...(Object.keys(pageText).length && { pageText }),
                     ...(Object.keys(concordFreq).length && { concordFreq }),
                     ...(notes.length && { notes }) });
             }

@@ -53,11 +53,41 @@ test('XML concord lists base witnesses independently of verified variants and si
 test('unknown witnesses keep their causes and comparisons separately from concord and variants', () => {
     const { notes: [note] } = parseCollatedXml(`<body>${unit} evaṃ
         <note type="collation" n="1" agree2="Ce" concord="Be Ms"
-        unknown="Ee:abbreviated-passage Ke:variant-like-Ce Se:omits">
+        unknown="Ee:abbreviated-passage Ke:variant-like-Ce Se:omits Ce:omits-checked">
         <app lemma="evaṃ"><rdg wit="Ce" reading="eva"/></app></note></body>`);
-    assert.deepEqual(note.unknown, [['Ee', 'abbreviated-passage'], ['Ke', 'variant', 'Ce'], ['Se', 'omits']]);
+    assert.deepEqual(note.unknown, [['Ee', 'abbreviated-passage'], ['Ke', 'variant', 'Ce'], ['Se', 'omits'], ['Ce', 'omits-checked']]);
     assert.deepEqual(note.concord, ['Ms']);
     assert.deepEqual(note.readings, [['Ce', 'eva', '']]);
+});
+
+test('the text read on a printed page goes with the witnesses said to read otherwise', () => {
+    const { notes: [note] } = parseCollatedXml(`<body>${unit} evaṃ
+        <note type="collation" n="1" agree2="Ce" concord="Be"
+        unknown="Ee:variant Ke:variant-like-Ce Se:omits" unknown-reading="Ee:eva&amp;nbsp;ti|Ke:evaṃ eva|Se:x|Ms:y">
+        <app lemma="evaṃ"><rdg wit="Ce" reading="eva"/></app></note></body>`);
+    assert.deepEqual(note.pageText, { Ee: 'eva&nbsp;ti', Ke: 'evaṃ eva' });
+    const entry = [0, 1, 1, '1 Cᵉ eva', 'evaṃ', [['Ce', 'eva', '']], [], {}];
+    assert.deepEqual(publicApparatus({ 1: [[...entry, { unknown: [['Ee', 'variant'], ['Ke', 'variant']],
+        pageText: { Ee: 'eva ti', Ke: 'evaṃ eva' } }]] }),
+        { 1: [[...entry, { unknown: [['Ee', 'variant']], pageText: { Ee: 'eva ti' } }]] });
+});
+
+test('the card keeps the form an edition prints where the difference makes no variant', () => {
+    const { notes: [note] } = parseCollatedXml(`<body>${unit} evaṃ
+        <note type="collation" n="1" agree2="Ce" concord="Be"
+        unknown="Ee:spelling Ke:vowel Se:omits-heading Ms:heading" unknown-reading="Ee:evam|Ke:ēvaṃ|Ms:paṭhamo vaggo">
+        <app lemma="evaṃ"><rdg wit="Ce" reading="eva"/></app></note></body>`);
+    assert.deepEqual(note.unknown, [['Ee', 'spelling'], ['Ke', 'vowel'], ['Se', 'omits-heading'], ['Ms', 'heading']]);
+    assert.deepEqual(note.spelling, { Ee: 'evam', Ke: 'ēvaṃ', Ms: 'paṭhamo vaggo' });
+    assert.equal(note.pageText, undefined);
+});
+
+test('editions whose form was declared beforehand are shown like concordant ones', () => {
+    const { notes: [note] } = parseCollatedXml(`<body>${unit} sāvatthinidānaṃ
+        <note type="collation" n="1" agree2="" concord="Be" declared="Ee Ke" unknown="Se:omits">
+        <app lemma="sāvatthinidānaṃ"><rdg wit="Ee" reading="sāvatthi"/><rdg wit="Ke" reading="sāvatthiyaṃ"/>
+        <rdg wit="Ce" reading="sāvatthiyaṃ viharati"/></app></note></body>`);
+    assert.deepEqual(note.readings, [['Ee', 'sāvatthi', ''], ['Ke', 'sāvatthiyaṃ', '']]);
 });
 
 test('frequency and DoP notes retain their witness and word', () => {

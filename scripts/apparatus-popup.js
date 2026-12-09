@@ -63,6 +63,8 @@ export function dismissOn(popup) {
     }, { capture: true, passive: true });
 }
 
+// the card causes whose witness's form the note gives: no variant is made (foureditions `unknown`)
+const FORM_CAUSES = ['spelling', 'vowel', 'heading'];
 const NATIONAL = ['Ee', 'Ce', 'Se', 'Ke'];   // the national editions: their sigla and readings in blue
 
 const WITNESSES = {       // sigla → [printed sigla, interface text key of the edition]
@@ -420,13 +422,24 @@ class ApparatusPopup {
             // written (Eᵉ «repeat from Vol. I p. 163 … to p. 167»): a row of their own, not "not available"
             const referred = (details?.unknown || []).filter(([, cause]) => cause === 'abbreviated-passage')
                 .map(([wit]) => wit);
-            const unknown = details?.unknown?.map(([wit]) => wit).filter(wit => !referred.includes(wit))
-                || details?.unavailable || [];
+            // witnesses whose edition does not contain the unit at all (the PTS Therāpadāna ends at
+            // vagga 55): a row of their own, not "not available"
+            const absent = (details?.unknown || []).filter(([, cause]) => cause === 'absent')
+                .map(([wit]) => wit);
+            // every other witness the note says nothing of, with the cause the XML gives
+            // (`unknown="Ee:base Ke:variant-like-Ce"`): one row per cause, so a witness that was
+            // collated is not shown as "not available"
+            const unknown = (details?.unknown
+                || (details?.unavailable || []).map(wit => [wit, 'unavailable']))
+                .filter(([wit]) => !referred.includes(wit) && !absent.includes(wit));
             const clauses = visibleClauses((noteText || '').replace(/^\d+\s+/, ''));
             const rows = new Map();
             if (lemma) rows.set('base', {
                 reading: lemma,
-                wits: [['Be', details?.baseFreq], ...(details?.concord || []).map(wit => [wit, details.concordFreq?.[wit]])],
+                wits: [['Be', details?.baseFreq], ...(details?.concord || []).map(wit => [wit, details.concordFreq?.[wit]]),
+                    // the collation reads these as the base (`unknown="Ee:base"`): with the base's sigla
+                    ...unknown.filter(([wit, cause]) => cause === 'base' && !(details?.concord || []).includes(wit)
+                        && !readings.some(([w]) => w === wit)).map(([wit]) => [wit, details?.concordFreq?.[wit]])],
             });
             // Variant witnesses with the same reading or silence share one row.
             for (const [wit, reading, silence, freq, note] of readings) {
@@ -435,7 +448,15 @@ class ApparatusPopup {
                 rows.get(key).wits.push([wit, freq]);
                 if (note) notes.push([[wit], note]);
             }
-            if (rows.size || unknown.length || referred.length) entry.appendChild(table);
+            // a witness whose set-aside reading is that of a cited witness (`Ke:variant-like-Ee`)
+            // goes in that witness's row
+            for (const [wit, , like] of unknown) {
+                if (!like) continue;
+                const row = like === 'Be' ? rows.get('base')
+                    : [...rows.values()].find(({ wits }) => wits.some(([w]) => w === like));
+                if (row && !row.wits.some(([w]) => w === wit)) row.wits.push([wit]);
+            }
+            if (rows.size || unknown.length || referred.length || absent.length) entry.appendChild(table);
             for (const [key, { reading, silence, wits }] of rows) {
                 const isBase = key === 'base';
                 const cell = create('td', { class: 'ap-sigla' });
@@ -509,10 +530,41 @@ class ApparatusPopup {
                 table.appendChild(create('tr', { class: 'ap-abbreviated-passage' }, passageCell,
                     create('td', { colspan: '2' }, create('em', {}, t('apparatus.abbreviated-passage')))));
             }
-            const unavailable = [...new Set(unknown)].filter(wit => !stated.has(wit));
-            if (unavailable.length) {
-                table.appendChild(create('tr', { class: 'ap-unavailable' }, siglaCell(unavailable),
-                    create('td', { colspan: '2' }, create('em', {}, t('apparatus.unavailable')))));
+            const missing = [...new Set(absent)].filter(wit => !stated.has(wit));
+            if (missing.length) {
+                table.appendChild(create('tr', { class: 'ap-absent' }, siglaCell(missing),
+                    create('td', { colspan: '2' }, create('em', {}, t('apparatus.absent')))));
+            }
+            const causes = new Map();
+            for (const [wit, cause, like] of unknown) {
+                if (stated.has(wit) || (cause === 'base' && lemma)) continue;
+                // the form of a difference that makes no variant (spelling, vowel, own title) is
+                // shown, one row per form; so is
+                // the text read on the witness's printed page where it reads otherwise (`pageText`)
+                const reading = FORM_CAUSES.includes(cause) ? details?.spelling?.[wit] || ''
+                    : cause === 'variant' ? details?.pageText?.[wit] || '' : '';
+                const key = `${cause} ${like || ''} ${reading}`;
+                if (!causes.has(key)) causes.set(key, { cause, like, reading, wits: [] });
+                if (!causes.get(key).wits.includes(wit)) causes.get(key).wits.push(wit);
+            }
+            for (const { cause, like, reading, wits } of causes.values()) {
+                // a difference that makes no variant (spelling, vowel, own title): the reading as the
+                // edition prints it, dry, in the reading column, as the rows above (Jorge, 2026-12-08:
+                // «en la tarjeta no van comentario, va la lectura seca»)
+                if (reading && FORM_CAUSES.includes(cause)) {
+                    table.appendChild(create('tr', { class: 'ap-form' }, siglaCell(wits),
+                        create('td', { class: 'ap-reading' },
+                            create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script))),
+                        create('td', {})));
+                    continue;
+                }
+                const label = t(cause === 'unavailable' ? 'apparatus.unavailable' : `apparatus.unknown.${cause}`);
+                const said = create('em', {},
+                    like ? `${label} ${t('apparatus.unknown.like', { witness: witnessLabel(like)[0] })}` : label);
+                table.appendChild(create('tr', { class: 'ap-unavailable' }, siglaCell(wits),
+                    create('td', { colspan: '2' }, reading
+                        ? [create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)), ' ', said]
+                        : said)));
             }
             if (notes.length) {
                 entry.appendChild(create('div', { class: 'ap-notes' },

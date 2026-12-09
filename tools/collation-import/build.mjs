@@ -29,10 +29,20 @@
 //   n, text     the entry number in its unit and the entry as printed, preceded by n
 //   lemma       the lemma (Roman script; empty for "inserts …pe…")
 //   readings    [[witness, reading, silence, freq?, note?], …]: the concordant witnesses (Se, Ee,
-//               Ce, Ke, Ms, Ee-vl…), their reading or silence and optional frequency and DoP note
+//               Ce, Ke, Ms, Ee-vl…), their reading or silence and optional frequency and DoP note;
+//               concordant are those of `agree3`/`agree2`, and of `declared` (a form declared
+//               beforehand: the opening «Sāvatthinidānaṃ» as each edition writes it)
 //   details     {baseFreq?, concord?, concordFreq?, unknown?, notes?}: concord lists the witnesses that agree
 //               with the base lemma and concordFreq gives their individual frequencies.
 //               unknown is [[witness, cause, like?], …] for witnesses without an asserted reading.
+//               spelling is {witness: form} for those of unknown whose difference creates no
+//               variant: spelling or word division (`Ee:spelling`), a long or short vowel or a
+//               retroflex (`Ee:vowel`), a title of its own (`Ee:heading`); the form the edition
+//               prints, from the note (`unknown-reading`), else the collation's record (`apartan`),
+//               shown with its witness.
+//               pageText is {witness: text} for those of unknown said `variant` because the
+//               witness's printed page was read there (`unknown-reading="Ke:…|Ce:…"`,
+//               foureditions' verification/silence.py): the text it reads, shown with its witness.
 //               Standalone DoP notes are [[witnesses, text], …].
 //               Standalone entries have n = null and no numbered footnote.
 //   pages       the four VRI paginations at that point: [M, V, P, T] ("1.1"; "" if absent)
@@ -251,7 +261,9 @@ export function parseCollatedXml(xml, data = {}) {
                 lemma = '';
                 lemmaWords = 1;
             }
-            const concordant = new Set(['agree3', 'agree2', 'proved']
+            // also the editions whose reading entered by a form declared beforehand (`declared`: the
+            // opening «Sāvatthinidānaṃ» as each edition writes it), not by concordance
+            const concordant = new Set(['agree3', 'agree2', 'proved', 'declared']
                 .flatMap(k => attr(attrs, k).split(/\s+/)).filter(Boolean));
             const entry = data[`${unit}|${n}`] || {};
             const witnesses = new Map(Object.entries(entry.lecturas || {}).map(([wit, r]) => [wit,
@@ -281,11 +293,34 @@ export function parseCollatedXml(xml, data = {}) {
             const concord = lemma ? [...new Set(attr(attrs, 'concord').split(/\s+/))]
                 .filter(wit => wit && wit !== 'Be') : [];
             const concordCounts = [...attr(attrs, 'concord-freq').matchAll(/(?:^|\s)([^\s:]+):(\d+)(?=\s|$)/g)]
-                .filter(([, wit]) => concord.includes(wit))
+                // also the witnesses the collation reads as the base (`unknown="Ee:base"`)
+                .filter(([, wit]) => concord.includes(wit) || new RegExp(`(?:^|\\s)${wit}:base(?=\\s|$)`).test(attr(attrs, 'unknown')))
                 .map(([, wit, freq]) => [wit, Number(freq)]);
             const unknown = [...attr(attrs, 'unknown').matchAll(
-                /(?:^|\s)(Ce|Ee|Ke|Se|Ms):(unreached|abbreviated-passage|abbreviates|omits|variant|spelling|base|infull|heading|unavailable)(?:-like-(Be|Ce|Ee|Ke|Se|Ms))?(?=\s|$)/g)]
+                /(?:^|\s)(Ce|Ee|Ke|Se|Ms):(unreached|abbreviated-passage|abbreviates|omits-checked|omits-heading|omits|variant|spelling|vowel|base|infull|heading|absent|unavailable)(?:-like-(Be|Ce|Ee|Ke|Se|Ms))?(?=\s|$)/g)]
                 .map(([, wit, cause, like]) => like ? [wit, cause, like] : [wit, cause]);
+            // the form the note gives a witness whose difference creates no variant (spelling,
+            // vowel, own title: `unknown-reading`, foureditions 2026-12-08)
+            const formOf = Object.fromEntries(attr(attrs, 'unknown-reading').split('|')
+                .map(part => part.match(/^(Ce|Ee|Ke|Se|Ms):(.+)$/s))
+                .filter(m => m && m[2].trim()).map(([, wit, text]) => [wit, text.trim()]));
+            // else the reading of a witness that differs from the base only in spelling or word
+            // division, kept in the collation's record (`apartan`, else `lecturas`)
+            const spelling = Object.fromEntries(unknown.filter(([, cause]) => FORM_CAUSES.includes(cause))
+                .map(([wit, cause]) => [wit, formOf[wit] || (cause === 'spelling' && (entry.apartan?.[wit]?.que?.lectura
+                    || (entry.lecturas?.[wit]?.clase == 'lectura' && entry.lecturas[wit].lectura)
+                    // text of its own the collation did not make a reading (`callan: otro`)
+                    || entry.callan_texto?.[wit]
+                    // set aside where only the review table says what the note said
+                    || data[SPELLING_REPORT]?.get(`${unit}|${wit}|${lemma}`))) || ''])
+                .filter(([, reading]) => reading));
+            // the text a witness reads where its printed page was read (`unknown-reading`), for
+            // the witnesses `unknown` says `variant` of
+            const variantWits = new Set(unknown.filter(([, cause]) => cause === 'variant').map(([wit]) => wit));
+            const pageText = Object.fromEntries(attr(attrs, 'unknown-reading').split('|')
+                .map(part => part.match(/^(Ce|Ee|Ke|Se|Ms):(.+)$/s))
+                .filter(m => m && variantWits.has(m[1]) && m[2].trim())
+                .map(([, wit, text]) => [wit, text.trim()]));
             const facs = {};
             for (const ed of ['Ee', 'Ce']) if (attr(attrs, `${ed}-facs`)) facs[ed] = attr(attrs, `${ed}-facs`);
             const sePage = (attr(attrs, 'Se').match(/^\d+\.(\d+)$/) || [])[1];   // "0.324": its page
@@ -302,6 +337,8 @@ export function parseCollatedXml(xml, data = {}) {
                          pages: ['M', 'V', 'P', 'T'].map(ed => app[`page-${ed}`] || pages[ed]), facs, lemmaWords,
                          ...(concord.length && { concord }),
                          ...(unknown.length && { unknown }),
+                         ...(Object.keys(spelling).length && { spelling }),
+                         ...(Object.keys(pageText).length && { pageText }),
                          ...(concordCounts.length && { concordFreq: Object.fromEntries(concordCounts) }) });
         } else if (m[3] !== undefined) {
             open.push({ type: attr(m[3], 'type'), n: +attr(m[3], 'n'), start: words.length, text: '' });
@@ -474,7 +511,7 @@ export function buildBook(dir, book, data, frequency = corpusFrequency(dir).coun
         const baseFreq = frequency(note.lemma);
         if (baseFreq !== undefined || note.concord || note.unknown || note.notes) {
             entry.push({ baseFreq, concord: note.concord, concordFreq: note.concordFreq,
-                unknown: note.unknown, notes: note.notes });
+                unknown: note.unknown, spelling: note.spelling, pageText: note.pageText, notes: note.notes });
         }
         ((out[file] ??= {})[line] ??= []).push(entry);
     }
@@ -494,10 +531,40 @@ export function buildBook(dir, book, data, frequency = corpusFrequency(dir).coun
 
 export const readReadings = file => file ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 
+// The review table beside the collated XML (REVISION-MANUAL.tsv): of the claims set aside as
+// spelling only, the reading the note gave, by "<unit>|<witness>|<lemma>"; a key whose rows give
+// two readings is left out. Kept in the readings object under this symbol.
+export const SPELLING_REPORT = Symbol('spelling report');
+// the card causes whose witness's form the note gives (`unknown-reading`): no variant is made
+const FORM_CAUSES = ['spelling', 'vowel', 'heading'];
+const EDITION_SIGLUM = { 'PTS': 'Ee', 'cingalesa (BJT)': 'Ce', 'tailandesa': 'Se', 'Ke': 'Ke', 'Ms': 'Ms' };
+const SPELLING_REASONS = ['grafía', 'unión o división', 'sandhi de elisión', 'diferencia de forma'];
+export function readSpellingReport(dir) {
+    const file = path.join(dir, 'REVISION-MANUAL.tsv');
+    const out = new Map();
+    if (!fs.existsSync(file)) return out;
+    const [head, ...lines] = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+    const col = Object.fromEntries(head.split('\t').map((name, i) => [name, i]));
+    const seen = new Map();
+    for (const line of lines) {
+        const c = line.split('\t');
+        const wit = EDITION_SIGLUM[c[col['Edición']]];
+        if (!wit || !SPELLING_REASONS.some(r => (c[col['Por qué']] || '').startsWith(r))) continue;
+        const reading = (c[col['Qué dice la nota']] || '').replace(/^(?:[BCEKSM][ᵉ¹²]\s+)+/, '').trim();
+        if (!reading || /^(?:omits?|in full|inserts?)\b/.test(reading)) continue;
+        const key = `${c[col['Unidad']]}|${wit}|${c[col['Lema (palabras de la VRI)']]}`;
+        if (!seen.has(key)) seen.set(key, new Set());
+        seen.get(key).add(reading);
+    }
+    for (const [key, readings] of seen) if (readings.size === 1) out.set(key, [...readings][0]);
+    return out;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const dir = process.argv[2];
     if (!dir) throw new Error('usage: node build.mjs COLLATED_DIR [READINGS_JSON]');
     const data = readReadings(process.argv[3]);
+    data[SPELLING_REPORT] = readSpellingReport(dir);
     const { count: frequency } = corpusFrequency(dir);
     let total = 0, placed = 0, lemmaOk = 0;
     const lost = [];
