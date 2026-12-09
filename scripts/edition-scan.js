@@ -82,7 +82,8 @@ const PTS_BOOKS = {
         I: { editor: 'V. Fausböll', years: [[1, 1877]] }, II: { editor: 'V. Fausböll', years: [[1, 1879]] },
         III: { editor: 'V. Fausböll', years: [[1, 1883]] }, IV: { editor: 'V. Fausböll', years: [[1, 1887]] },
         V: { editor: 'V. Fausböll', years: [[1, 1891]] }, VI: { editor: 'V. Fausböll', years: [[1, 1896]] } } },
-    Nidd: { title: 'Mahāniddesa', volumes: { I: { editor: 'L. de la Vallée Poussin & E. J. Thomas', years: [[1, '1916/1978'], [255, '1917/1978']] } } },   // scan: part I 1916, part II (from p. 255) 1917, combined reprint 1978
+    // "Nidd I" names the Mahāniddesa (Nidd II is the Cūḷaniddesa), one book: no volume in its reference
+    Nidd: { title: 'Mahāniddesa', unnumbered: true, volumes: { I: { editor: 'L. de la Vallée Poussin & E. J. Thomas', years: [[1, '1916/1978'], [255, '1917/1978']] } } },   // scan: part I 1916, part II (from p. 255) 1917, combined reprint 1978
     Ps: { title: 'The Paṭisambhidāmagga', volumes: {
         I: { editor: 'Arnold C. Taylor', years: [[1, 1905]] }, II: { editor: 'Arnold C. Taylor', years: [[1, 1907]] } } },
     'Tha-ap': { title: 'The Apadāna of the Khuddaka Nikāya', volumes: {
@@ -251,16 +252,18 @@ const keCitation = volume => citation(KE_VOLUMES[+volume] ? `${KE_SERIES}, ${+vo
 // The GRETIL date is the version date in the file, when stated, rather than the
 // copyright notice common to the collection. A missing version date stays undated.
 const GRETIL_BASE = 'https://gretil.sub.uni-goettingen.de/gretil/2_pali/1_tipit/';
+// [file, year]: the year of the file's "GRETIL-Version vom …" line; where the file has none, the
+// year of its copyright notice ("… Dhammakaya Foundation, 2015").
 const GRETIL_FILES = {
     Vin: { I: ['1_vin/vin1maou', '2014'], II: ['1_vin/vin2cuou', '2015'],
         III: ['1_vin/vin3s1ou', '2015'], IV: ['1_vin/vin4s2ou', '2015'], V: ['1_vin/vin5paou', '2015'] },
     DN: { I: ['2_sut/1_digh/dighn1ou', '2014'], II: ['2_sut/1_digh/dighn2ou', '2014'], III: ['2_sut/1_digh/dighn3ou', '2014'] },
     MN: { I: ['2_sut/2_majjh/majjn1ou', '2014'], II: ['2_sut/2_majjh/majjn2ou', '2014'], III: ['2_sut/2_majjh/majjn3ou', '2014'] },
-    SN: { I: ['2_sut/3_samyu/samyu1ou'], II: ['2_sut/3_samyu/samyu2ou'], III: ['2_sut/3_samyu/samyu3ou'],
-        IV: ['2_sut/3_samyu/samyu4ou'], V: ['2_sut/3_samyu/samyu5ou'] },
-    AN: { I: ['2_sut/4_angu/angut1ou'], II: ['2_sut/4_angu/angut2ou'], III: ['2_sut/4_angu/angut3ou'],
-        IV: ['2_sut/4_angu/angut4ou'], V: ['2_sut/4_angu/angut5ou', '2014'] },
-    Khp: { 0: ['2_sut/5_khudd/khudp_ou', '2016'] }, Dhp: { 0: ['2_sut/5_khudd/dhampdou'] },
+    SN: { I: ['2_sut/3_samyu/samyu1ou', '2015'], II: ['2_sut/3_samyu/samyu2ou', '2015'], III: ['2_sut/3_samyu/samyu3ou', '2015'],
+        IV: ['2_sut/3_samyu/samyu4ou', '2015'], V: ['2_sut/3_samyu/samyu5ou', '2015'] },
+    AN: { I: ['2_sut/4_angu/angut1ou', '2015'], II: ['2_sut/4_angu/angut2ou', '2015'], III: ['2_sut/4_angu/angut3ou', '2015'],
+        IV: ['2_sut/4_angu/angut4ou', '2015'], V: ['2_sut/4_angu/angut5ou', '2014'] },
+    Khp: { 0: ['2_sut/5_khudd/khudp_ou', '2016'] }, Dhp: { 0: ['2_sut/5_khudd/dhampdou', '2015'] },
     Ud: { 0: ['2_sut/5_khudd/udana_ou', '2015'] }, Iti: { 0: ['2_sut/5_khudd/itivutou', '2015'] },
     Snp: { 0: ['2_sut/5_khudd/sutnipou', '2015'] }, Vv: { 0: ['2_sut/5_khudd/vimvatou', '2015'] },
     Pv: { 0: ['2_sut/5_khudd/petvatou', '2015'] }, Thag: { 0: ['2_sut/5_khudd/theragou', '2015'] },
@@ -270,8 +273,8 @@ const GRETIL_FILES = {
         V: ['2_sut/5_khudd/jatak5ou', '2015'], VI: ['2_sut/5_khudd/jatak6ou', '2015'] },
     Nidd: { I: ['2_sut/5_khudd/nidde1ou', '2015'] },
     Ps: { I: ['2_sut/5_khudd/patis1ou', '2015'], II: ['2_sut/5_khudd/patis2ou', '2015'] },
-    'Tha-ap': { I: ['2_sut/5_khudd/apadanou'], II: ['2_sut/5_khudd/apadanou'] },
-    Bv: { 0: ['2_sut/5_khudd/budvmsou'] }, Cp: { 0: ['2_sut/5_khudd/carpitou', '2015'] },
+    'Tha-ap': { I: ['2_sut/5_khudd/apadanou', '2015'], II: ['2_sut/5_khudd/apadanou', '2015'] },
+    Bv: { 0: ['2_sut/5_khudd/budvmsou', '2015'] }, Cp: { 0: ['2_sut/5_khudd/carpitou', '2015'] },
     Mil: { 0: ['../2_parcan/milindou', '2014'] }, Dhs: { 0: ['3_abh/dhamsgou', '2016'] },
     Vibh: { 0: ['3_abh/vibhanou', '2015'] }, Dhātuk: { 0: ['3_abh/dhatukou', '2015'] },
     Pp: { 0: ['3_abh/pugpan_ou', '2016'] }, Kv: { 0: ['3_abh/kathavou', '2015'] },
@@ -383,7 +386,7 @@ function scanOf(key) {
         if (!media.scan && !media.text) return null;
         const b = PTS_BOOKS[book], v = b && b.volumes[volume];
         const year = ptsYear(book, volume, page);
-        const volumeRef = volume == '0' ? '' : `Vol. ${volume}`;
+        const volumeRef = volume == '0' || b?.unnumbered ? '' : `Vol. ${volume}`;
         const apa = { ...apaEditor(v?.editor), year, title: b?.title || book, volume: volumeRef, page,
             publisher: b ? b.publisher || 'Pali Text Society' : '' };
         const gretil = GRETIL_FILES[book]?.[volume];
