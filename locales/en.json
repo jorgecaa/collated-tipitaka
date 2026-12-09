@@ -447,6 +447,7 @@
     "apparatus.unknown.heading": "its own heading or colophon",
     "apparatus.unknown.like": "(as {witness})",
     "apparatus.unreliable": "(unreliable)",
+    "apparatus.unreliableTitle": "Did not cross the engine’s threshold to be approved",
     "apparatus.inserts": "inserts",
     "apparatus.insert": "insert",
     "apparatus.throughout": "throughout",

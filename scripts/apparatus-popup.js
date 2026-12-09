@@ -503,7 +503,10 @@ class ApparatusPopup {
                 if (isUnreliable) {
                     // Jorge, 2026-12-09: «de color naranjo de advertencia, con el mensaje entre
                     // paréntesis (unreliable) al lado derecho de la lectura»
-                    readingCell.appendChild(create('span', { class: 'ap-unreliable-mark' }, ` ${t('apparatus.unreliable')}`));
+                    // «que un tooltip diga que no cruzó el umbral del motor para ser aprobado»
+                    const why = t('apparatus.unreliableTitle');
+                    readingCell.title = why;
+                    readingCell.appendChild(create('span', { class: 'ap-unreliable-mark', title: why, 'aria-label': why }, ` ${t('apparatus.unreliable')}`));
                     table.appendChild(create('tr', { class: 'ap-unreliable' }, cell, readingCell, create('td', {})));
                     continue;
                 }
