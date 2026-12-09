@@ -276,6 +276,7 @@ export function parseCollatedXml(xml, data = {}) {
             let msAt = '';
             const visible = visibleClauses(text);
             const unreliable = new Set();
+            const unreliableFacs = {};
             for (const rdg of (appMatch?.[2] || '').matchAll(/<rdg\b([^>]*)(?:\/>|>[\s\S]*?<\/rdg>)/g)) {
                 const r = attributes(rdg[1]);
                 for (const wit of (r.wit || '').split(/\s+/).filter(Boolean)) {
@@ -283,6 +284,9 @@ export function parseCollatedXml(xml, data = {}) {
                     if (wit == 'Ke') kePage = ((r.at || '').match(/^Kh (\d+:\d+)#/) || [])[1] || kePage;
                     if (wit == 'Ms') msAt = r.at || '';
                     if (r.unreliable === 'true') unreliable.add(wit);
+                    // the page an unreliable reading is on, where the note cites no page of its edition
+                    // (foureditions 2026-12-09: «dice que la imagen del escaneo no está disponible»)
+                    if (r.unreliable === 'true' && r.facs) unreliableFacs[wit] = r.facs;
                     const reading = [wit, shownReading(r.reading || '', r.raw, visible[wit], wit), r.silence || ''];
                     const freq = /^\d+$/.test(r.freq || '') ? Number(r.freq) : null;
                     if (r.note) reading.push(freq, r.note);
@@ -327,6 +331,7 @@ export function parseCollatedXml(xml, data = {}) {
                 .map(([, wit, text]) => [wit, text.trim()]));
             const facs = {};
             for (const ed of ['Ee', 'Ce']) if (attr(attrs, `${ed}-facs`)) facs[ed] = attr(attrs, `${ed}-facs`);
+            for (const [wit, key] of Object.entries(unreliableFacs)) if (!facs[wit]) facs[wit] = key;
             const sePage = (attr(attrs, 'Se').match(/^\d+\.(\d+)$/) || [])[1];   // "0.324": its page
             if (seAt) facs.Se = `se:${seAt}`;
             else if (seVolume && sePage) facs.Se = `se:${+seVolume}:${+sePage}`;   // "01-Mahavibhanga-1.txt": volume 1, as the pages are stored
