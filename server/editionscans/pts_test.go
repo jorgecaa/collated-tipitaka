@@ -24,7 +24,7 @@ func TestPTSVolumeMedia(t *testing.T) {
 		{"Nett/0", false, false}, {"Peṭ/0", false, false},
 		{"Dhp/0", false, true}, {"Tha-ap/I", false, true}, {"Tha-ap/II", false, true},
 		{"Bv/0", false, true}, {"Cp/0", false, true}, {"Vv/0", false, true}, {"Pv/0", false, true},
-		{"Khp/0", false, true}, {"Snp/0", false, true}, {"Nidd/I", false, true}, {"DN/I", true, true},
+		{"Khp/0", true, true}, {"Snp/0", true, true}, {"Nidd/I", false, true}, {"DN/I", true, true},
 	}
 	for _, volume := range volumes {
 		for _, media := range []struct {
