@@ -608,7 +608,9 @@ class ApparatusPopup {
                     : silence === 'abbreviates' ? t('apparatus.abbreviates') : silence);
                 if (isFull) readingCell.appendChild(create('span', { class: 'ap-in-full' }, ` ${t('apparatus.inFull')}`));
                 // A v.l. is a report of another reading, not the edition's own reading.
-                const count = new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
+                // an edition that abbreviates or omits attests no reading here: +0 (Jorge, 2026-12-12)
+                const count = silence === 'abbreviates' || silence === 'omits' ? 0
+                    : new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
                 const description = t('apparatus.attestation', { count });
                 if (isUnreliable) {
                     // Jorge, 2026-12-11: the reading bare, in black, with the warning triangle before
