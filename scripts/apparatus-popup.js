@@ -197,7 +197,8 @@ export function bindWordZoom(root, textFor) {
     const show = button => {
         const text = textFor(button), style = getComputedStyle(text);
         const margin = 8, right = visibleRight();
-        zoom.textContent = text.textContent;
+        // the whole reading, also where the card shows it shortened ("-paccaya-": data-full)
+        zoom.textContent = text.getAttribute('data-full') || text.textContent;
         Object.assign(zoom.style, {
             fontFamily: style.fontFamily, color: style.color,
             maxWidth: `${right - 2 * margin}px`, left: '0px', top: '0px',
