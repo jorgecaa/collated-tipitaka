@@ -98,11 +98,12 @@ function expandToWord(selection) {
 }
 
 // controls of the reader and of the panel never start a lookup; nor do the translations under
-// the paragraphs (E-Piṭaka) and their notices: no dictionary here has words in those languages
+// the paragraphs (E-Piṭaka) and their notices: no dictionary here has words in those languages;
+// nor the sub-paragraph numbers in the margin, text that is selected to be copied, not a word
 function isControl(target) {
     return /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName) ||
         !!target.closest('button, a.button, .dpd-search, .dpd-menu') ||
-        !!target.closest('.line-translation, .translation-ai-note, .translation-credit');
+        !!target.closest('.line-translation, .translation-ai-note, .translation-credit, .sub-num');
 }
 
 /**

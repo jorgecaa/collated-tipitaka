@@ -2,7 +2,8 @@
 
 // What is copied from the text being read. By default only the Pāli text: the page marks, notes,
 // apparatus entries, scan page dividers and translations shown among the words are left out, and
-// the number of a paragraph is followed by a space ("4. Atha kho…", not "4.Atha kho…"), each line
+// the number of a paragraph, and that of its sub-paragraph in the margin, is followed by a space
+// ("4. Atha kho…", not "4.Atha kho…"), each line
 // of the text on a line of its own. The lines not shown (those of a closed section) are left out.
 // A selection that starts and ends in translations copies the translations instead, each on a
 // line of its own and with its own line breaks. The menu's Copy setting 'references' leaves the
@@ -14,7 +15,7 @@ import { LinkHandler } from './note-tag.js';
 
 // what is shown among the words of the text but is not part of it
 const NOT_TEXT = 'pb, n, .page-divider, .line-translation, .translation-credit, .translation-ai-note, .coll-buttons, button';
-const NUMBER = '.hangnum, .titnum';
+const NUMBER = '.sub-num, .hangnum, .titnum';
 const LINE = 'div[line-ind]';
 const TRANSLATION = '.line-translation';
 

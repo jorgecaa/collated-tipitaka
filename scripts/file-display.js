@@ -38,9 +38,12 @@ function subParagraphLabels(lines, counts, script) {
     });
     return labels;
 }
-// the number drawn in the margin, in the line's own flow (text-styles.css, .sub-num): the browser
-// puts it on the baseline of the first line of the text, in any script and font
-const subNumberHtml = label => label ? `<span class="sub-num" data-sub="${escapeHtml(label)}" aria-hidden="true"></span>` : '';
+// the number set in the margin, in the line's own flow (text-styles.css, .sub-num): the browser
+// puts it on the baseline of the first line of the text, in any script and font. It is text, so
+// that it can be selected and copied (Jorge, 2026-12-11): § and a narrow no-break space before it
+const subNumberHtml = label => label
+    ? `<span class="sub-num" data-sub="${escapeHtml(label)}" aria-hidden="true"><span class="sub-num-label">\u00a7\u202f${escapeHtml(label)}</span></span>` : '';
+const subLabel = span => span.firstChild || span;
 
 // The numbers stand in the left margin of the text, --sub-gap from it (text-styles.css: 3.5 times the
 // text size, so they keep their distance when the text is enlarged); where the margin can not hold
@@ -49,7 +52,7 @@ const subNumberHtml = label => label ? `<span class="sub-num" data-sub="${escape
 // built and again whenever the pane or the text size changes.
 const subWidths = new Map();   // the width of a long number in a font: "§ 1234.56"
 function widestNumber(span) {
-    const style = getComputedStyle(span, '::before'), key = `${style.fontFamily}|${style.fontSize}`;
+    const style = getComputedStyle(subLabel(span)), key = `${style.fontFamily}|${style.fontSize}`;
     if (!subWidths.has(key)) {
         const probe = document.createElement('span');
         probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font-family:${style.fontFamily};font-size:${style.fontSize}`;
@@ -87,14 +90,14 @@ function showSubZoom(span) {
         document.body.appendChild(subZoom);
     }
     subZoom.textContent = `\u00a7\u202f${span.getAttribute('data-sub')}`; // § as in the margin (text-styles.css)
-    subZoom.style.fontFamily = getComputedStyle(span, '::before').fontFamily;
+    subZoom.style.fontFamily = getComputedStyle(subLabel(span)).fontFamily;
     subZoom.style.left = '0px';
     subZoom.style.top = '0px';
     subZoom.style.display = 'block';
     // the span has no width: the number ends at its left edge (it runs leftwards, text-styles.css)
     const box = span.getBoundingClientRect(), margin = 8;
     const w = subZoom.offsetWidth, h = subZoom.offsetHeight;
-    const numberWidth = parseFloat(getComputedStyle(span, '::before').width) || 0;
+    const numberWidth = parseFloat(getComputedStyle(subLabel(span)).width) || 0;
     const left = Math.min(Math.max(margin, box.left - numberWidth / 2 - w / 2), window.innerWidth - w - margin);
     let top = box.top - h - 6;
     if (top < margin) top = box.bottom + 6;
