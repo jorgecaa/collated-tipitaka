@@ -42,7 +42,7 @@ html, body { height: 100%; overflow: hidden; margin: 0; }
 /* the unit being read, between the tabs and the text (location-strip.js): drawn like the dedication, in
    the blue of the tree's way to the text being read (Jorge, 2026-12-11) */
 #location-strip { flex: 0 0 auto; margin: 0; padding: 3pt 8pt; text-align: center; font-size: 0.9rem; border-bottom: 1px solid var(--ink);
-    background-color: var(--paper); color: var(--tree-way-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    background-color: var(--paper); color: var(--tree-way-color); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #text-view-area.no-tabs #location-strip { display: none; }
 /* the language menu is offered only when there is more than one language */
 body.single-language .lang-toggle { display: none !important; }

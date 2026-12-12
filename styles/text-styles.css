@@ -84,7 +84,8 @@ n.click:hover::before { font-weight: 900;}
 n abbr {cursor: pointer;}
 /* critical apparatus of the four editions (four nikāyas): underlined lemma + its entry */
 w.collated, .collated-gap { text-decoration: underline; }
-w.collated-omission, .collated-gap.collated-omission { text-decoration-color: #666666; text-decoration-style: dashed; }
+/* an omission: the same black line as a variant, dotted (Jorge, 2026-12-11) */
+w.collated-omission, .collated-gap.collated-omission { text-decoration-color: currentColor; text-decoration-style: dotted; }
 n.collation { color: var(--icon-color); }
 /* with "Show On Click" the underline of the lemma already marks the apparatus entry: no asterisk;
    the VRI notes of the text are hidden */
@@ -192,7 +193,9 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #edition-scan .es-scan-pane, #edition-scan .es-text-pane { flex: 1 1 0; min-height: 0; }
 #edition-scan .es-scan-pane { display: flex; flex-direction: column; }
 #edition-scan .es-text-pane { overflow: auto; padding: 0.65rem 0.85rem; line-height: 1.5; }
-#edition-scan .es-text-pane [lang="pi-Latn"] { font-family: 'Noto Sans', sans-serif; white-space: pre-wrap; overflow-wrap: break-word; }
+#edition-scan .es-text-pane [lang="pi-Latn"] { font-family: 'Noto Sans', sans-serif; }
+/* the page's lines in every script, not only in Roman */
+#edition-scan .es-text-pane > .PT { white-space: pre-wrap; overflow-wrap: break-word; }
 #edition-scan .es-reading-match { background-color: var(--highlight-strong-bg); color: var(--ink); }
 #edition-scan .es-message { padding: 0.5rem; font-size: 0.9rem; }
 #edition-scan .es-foot { flex: 0 0 auto; padding: 0.25rem 0.5rem; border-top: 1px solid var(--ink); font-size: 0.75rem; line-height: 1.3; }

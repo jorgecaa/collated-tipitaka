@@ -26,6 +26,7 @@ import ptsMedia from '../server/editionscans/pts-media.json';
 import ptsPrintings from './pts-printings.json';
 import bjtBooks from './edition-bjt-books.json';
 import { copyReference } from './edition-reference.js';
+import { TextProcessor, Script } from './pali-script.js';
 
 const FRAME = { width: 470, height: 710 };   // px; smaller in proportion when the window is
 const MARGIN = 8;
@@ -197,6 +198,7 @@ const SCAN_NOTICES = {
 };
 export const MS_LICENSE_LABEL = 'CC0 1.0';
 const TEXT_NOTICES = {
+    Be: { key: 'copy.pali-credit' },   // the reader's own text, the VRI's: credited as a copy of it is
     Ee: { key: 'edition-scan.pts-text-rights', href: 'https://creativecommons.org/licenses/by-sa/4.0/', label: 'CC BY-SA 4.0' },
     Ms: { href: 'https://creativecommons.org/publicdomain/zero/1.0/', label: MS_LICENSE_LABEL },
 };
@@ -355,7 +357,31 @@ export function pageMedia(key) {
 // panel shows is found by the server (/scan-ref) when the page is opened. "" without either.
 export function vriPageKey(fileId, mark) {
     const m = /^(\d*)\.(\d+)$/.exec(mark || '');
-    return fileId && m && /^[\w-]+$/.test(fileId) ? `vri:${fileId}:${m[1]}.${+m[2]}` : '';
+    // a book of one volume: the apparatus writes "0.0001", the texts and the scan index ".1"
+    const volume = +m?.[1] ? String(+m[1]) : '';
+    return fileId && m && /^[\w-]+$/.test(fileId) ? `vri:${fileId}:${volume}.${+m[2]}` : '';
+}
+
+// The text of a page of the VRI edition in Roman letters, as the other editions keep theirs: the lines
+// of the reader's text (fileId.txt, in Sinhala) from the Myanmar page mark to the next, without their
+// notes and tags, each paragraph with its number. A page that began in the file before (its mark is
+// not in this file, whose first mark is the next page, or which has none) is the start of this file up
+// to its first mark; null for any other mark the file does not have.
+export function vriPageText(raw, mark) {
+    let start = raw.indexOf(`<pb M=${mark}/>`);
+    const first = /<pb M=(\d*)\.(\d+)\/>/.exec(raw), [volume, page] = mark.split('.');
+    if (start < 0 && first && !(first[1] === volume && +first[2] === +page + 1)) return null;
+    const next = raw.indexOf('<pb M=', start + 1);
+    const lines = raw.slice(start < 0 ? 0 : raw.lastIndexOf('\n', start) + 1, next < 0 ? raw.length : next).split('\n');
+    if (start >= 0) {   // the first line from the mark on
+        const head = lines[0].indexOf(`<pb M=${mark}/>`);
+        lines[0] = lines[0].slice(0, lines[0].indexOf(':') + 1) + lines[0].slice(head);
+    }
+    return lines.map(line => {
+        const [, num, text] = /^[a-z]+:(?:(\d[\d-]*):)?(.*)$/.exec(line) || [, '', line];
+        const plain = text.replace(/<n>.*?<\/n>/g, '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+        return plain ? (num ? `${num}. ` : '') + TextProcessor.convert(plain, Script.RO) : '';
+    }).filter(Boolean).join('\n');
 }
 
 // "pts:MN:I:1" → its address and a reference to show; null when the edition has no page there.
@@ -364,8 +390,10 @@ function scanOf(key) {
     const vri = /^vri:([\w-]+):(\d*\.\d+)$/.exec(key || '');
     if (vri) {
         const [, file, mark] = vri;
-        // the address of the image is asked for when the page is opened (loadPage)
-        return { ref: mark, scanRef: `/scan-ref?file=${encodeURIComponent(file)}&m=${encodeURIComponent(mark)}`, url: null };
+        // the address of the image is asked for when the page is opened (loadPage); the text is the
+        // page of the reader's own text, from its mark to the next (vriPageText)
+        return { ref: mark, scanRef: `/scan-ref?file=${encodeURIComponent(file)}&m=${encodeURIComponent(mark)}`, url: null,
+            text: `/text/${file}.txt`, page: raw => vriPageText(raw, mark) };
     }
     const ms = /^ms:([a-z][a-z0-9.-]*)$/.exec(key || '');
     if (ms) {
@@ -638,7 +666,8 @@ class EditionScan {
         this.textPane.scrollTop = 0;
         this.fitWidth = 0;
         this.fitsText = edition === 'Ee';   // only the PTS text keeps the lines of its printed page
-        const textOnly = !!scan?.text && !scan.url;
+        const textOnly = !!scan?.text && !scan.url && !scan.scanRef;
+        this.textPage = scan?.page || null;
         const name = t(`apparatus.witness.${edition.toLowerCase()}`);
         this.reference.textContent = scan ? `${name} · ${scan.ref}` : name;
         this.citation.textContent = scan?.citation || '';
@@ -646,7 +675,7 @@ class EditionScan {
         this.textApa = scan?.textApa || scan?.apa || null;
         this.scanNotice = scan?.url ? SCAN_NOTICES[edition] : null;
         this.textNotice = scan?.text ? TEXT_NOTICES[edition] || this.scanNotice : null;
-        toggle(this.modes, !scan || !!(scan.url && scan.text) || (textOnly && edition === 'Ms'));
+        toggle(this.modes, !scan || !!((scan.url || scan.scanRef) && scan.text) || (textOnly && edition === 'Ms'));
         toggle(this.scanButton, !textOnly);
         // the text first where the edition has one, the scan by its button (Jorge, 2026-12-11)
         this.setMode(scan?.text ? 'text' : 'scan');
@@ -676,7 +705,7 @@ class EditionScan {
                     loading: create('div', { class: 'es-message' }, t('dpd.loading')),
                     failure: missing()
                 });
-                this.setMode('scan');
+                if (this.scanButton.getAttribute('aria-pressed') === 'true') this.setMode('scan');   // its notice and links
             });
         } else {
             this.viewer.clear();
@@ -754,7 +783,12 @@ class EditionScan {
             return;
         }
         message('dpd.loading');
-        const request = this.textRequest = getText(this.textUrl);
+        const page = this.textPage;
+        const request = this.textRequest = getText(this.textUrl).then(raw => {
+            const text = page ? page(raw) : raw;
+            if (text == null) throw new Error('no such page');
+            return text;
+        });
         request.then(text => {
             if (this.textRequest !== request) return;
             this.pageText = text;
