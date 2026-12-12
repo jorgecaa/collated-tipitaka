@@ -132,7 +132,7 @@ export function visibleRight() {
 // The abbreviated form of a long compound in the note of the collation ("Cᵉ Sᵉ -paccaya-"), or ''
 // when the reading is not one word of more than LONG_WORD letters, or its witnesses give no single
 // such form: a form with a hyphen, shorter than the reading, whose letters are in it.
-const LONG_WORD = 12;
+const LONG_WORD = 14;   // more than this many letters: a long compound (12 until 2026-12-12)
 function shortForm(reading, forms) {
     const word = plainApostrophes(reading || '').trim();
     if (!word || /\s/.test(word) || word.length <= LONG_WORD) return '';
