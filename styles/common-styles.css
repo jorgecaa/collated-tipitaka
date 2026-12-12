@@ -100,8 +100,11 @@ body {
     --marker-color: #f0a35e;
     color-scheme: dark;
 }
-/* the Roman Pāḷi text a little lighter in the dark theme (light letters on a dark ground look
-   heavier): weight 350, a face of its own (tools/fonts/build.py); bold inside it stays bold */
+/* the Roman Pāḷi text a little heavier than the regular 400 in the light theme, whose strokes look
+   faint at the size of the text (Jorge, 2026-12-12), and lighter in the dark one (light letters on
+   a dark ground look heavier): 450 and 350, instances of the variable font (tools/fonts/build.py);
+   bold inside it stays bold */
+.tab-content[lang="pi-Latn"] { font-weight: 450; }
 :root[data-theme="dark"] .tab-content[lang="pi-Latn"] { font-weight: 350; }
 
 input,

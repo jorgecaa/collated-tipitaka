@@ -247,6 +247,7 @@ class ViewManager {
         treeToggle.addEventListener('mousedown', stopPropagation);
         treeToggle.addEventListener('click', () => {
             const tree = treeContainer();
+            if (!isVisible(tree)) document.dispatchEvent(new CustomEvent('tree-open'));   // opens on its Navigation tab (index.js)
             slide(tree, undefined, { dimension: 'width', duration: 250, done: () => this.updateTreeToggle() });
             tree.classList.toggle('user-opened');
         });
@@ -326,6 +327,7 @@ class ViewManager {
     }
     showTree() {
         const tree = treeContainer();
+        if (!isVisible(tree)) document.dispatchEvent(new CustomEvent('tree-open'));
         stop(tree);
         show(tree);
         this.updateTreeToggle();

@@ -61,6 +61,9 @@ if (import.meta.hot) {
 // button; its hits in a tab of the text area. The box of the tree tab that goes to a text by its
 // reference (tree-goto.js) opens it once the tree is loaded
 sideTabs.init();
+// the sidebar, hidden and opened again (its button, or a panel closing), always opens on the tree
+// (Navigation), not on Search (Jorge, 2026-12-12); the Search button opens it on Search
+document.addEventListener('tree-open', () => sideTabs.select('tree'));
 searchClient.init(appTree, appTabs);
 treeGoto.init(appTree, appTabs, treeReady);
 

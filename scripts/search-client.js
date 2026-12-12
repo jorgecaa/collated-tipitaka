@@ -174,8 +174,8 @@ class SearchClient {
         return isVisible(this.sidebar) && sideTabs.current == 'search';
     }
     open() {
+        if (!isVisible(this.sidebar)) vManager.showTree();   // first: shown, the sidebar is on the tree
         sideTabs.select('search');
-        if (!isVisible(this.sidebar)) vManager.showTree();
         this.input.focus();
     }
     updateButton() {

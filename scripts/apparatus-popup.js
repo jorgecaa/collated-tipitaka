@@ -246,12 +246,21 @@ const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSi
 // magnifier and its count are not broken; the sigla of a row wrap first, and then a black line at
 // their left says that those editions go together. Only when a reading alone is wider than the
 // card do the readings wrap. Run after every layout of the card and when the reader resizes it.
+// The editions of a row on several lines are grouped by a brace at their left, "{" (Jorge,
+// 2026-12-12; a straight line until then): drawn by span.ap-brace, its arms and its point in four
+// curved strokes (styles/text-styles.css), so that it stretches to any height without bending them.
 function fitReadings(root) {
     root.classList.remove('ap-wrap-readings');
     if (root.scrollWidth > root.clientWidth + 1) root.classList.add('ap-wrap-readings');
     qsa('.ap-readings td.ap-sigla', root).forEach(cell => {
         const tops = new Set(qsa('.ap-witness', cell).map(w => Math.round(w.getBoundingClientRect().top)));
-        cell.classList.toggle('ap-sigla-split', tops.size > 1);
+        const split = tops.size > 1;
+        cell.classList.toggle('ap-sigla-split', split);
+        const brace = qs(':scope > .ap-brace', cell);
+        if (split && !brace) {
+            cell.insertBefore(create('span', { class: 'ap-brace', 'aria-hidden': 'true' },
+                create('i', { class: 'ap-brace-top' }), create('i', { class: 'ap-brace-bottom' })), cell.firstChild);
+        } else if (!split && brace) remove(brace);
     });
 }
 

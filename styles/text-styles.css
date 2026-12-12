@@ -143,7 +143,19 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-reading, #apparatus-popup .ap-silence { white-space: nowrap; }
 #apparatus-popup .ap-idem { font-style: italic; }   /* the lemma itself, not repeated (apparatus.idem) */
 #apparatus-popup.ap-wrap-readings .ap-reading, #apparatus-popup.ap-wrap-readings .ap-silence { white-space: normal; }
-#apparatus-popup td.ap-sigla.ap-sigla-split { box-shadow: inset 2px 0 0 var(--ink); }
+/* the editions of a row on several lines: a brace "{" at their left (apparatus-popup.js, fitReadings),
+   its upper arm and point in the top half, its point and lower arm in the bottom one */
+#apparatus-popup td.ap-sigla.ap-sigla-split { position: relative; padding-left: 0.8rem; }
+#apparatus-popup .ap-brace { position: absolute; left: 0.15rem; top: 3px; bottom: 3px; width: 8px; pointer-events: none; }
+#apparatus-popup .ap-brace i { position: absolute; left: 0; right: 0; }
+#apparatus-popup .ap-brace .ap-brace-top { top: 0; height: 50%; }
+#apparatus-popup .ap-brace .ap-brace-bottom { top: 50%; bottom: 0; }
+#apparatus-popup .ap-brace i::before, #apparatus-popup .ap-brace i::after {
+    content: ""; position: absolute; box-sizing: content-box; width: 3px; border: 0 solid var(--ink); }
+#apparatus-popup .ap-brace .ap-brace-top::before { left: 3px; top: 0; bottom: 3px; border-left-width: 1.5px; border-top-width: 1.5px; border-top-left-radius: 4px; }
+#apparatus-popup .ap-brace .ap-brace-top::after { left: 0; bottom: 0; height: 3px; border-right-width: 1.5px; border-bottom-width: 0.75px; border-bottom-right-radius: 4px; }
+#apparatus-popup .ap-brace .ap-brace-bottom::before { left: 0; top: 0; height: 3px; border-right-width: 1.5px; border-top-width: 0.75px; border-top-right-radius: 4px; }
+#apparatus-popup .ap-brace .ap-brace-bottom::after { left: 3px; top: 3px; bottom: 0; border-left-width: 1.5px; border-bottom-width: 1.5px; border-bottom-left-radius: 4px; }
 #apparatus-popup .ap-witness { display: inline-block; white-space: nowrap; }
 #apparatus-popup .ap-frequency { margin-left: 0.2em; font-size: 0.85em; font-weight: normal; font-variant-numeric: tabular-nums; color: var(--icon-color); }
 #apparatus-popup td.ap-attestation { width: 1px; white-space: nowrap; padding-right: 0.75rem; text-align: right; font-size: 0.85em; font-weight: bold; font-variant-numeric: tabular-nums; color: var(--reference-green); }
@@ -153,10 +165,12 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-dop-error { color: var(--pin-color); }
 #apparatus-popup .ap-unavailable, #apparatus-popup .ap-abbreviated-passage, #apparatus-popup .ap-absent { color: var(--icon-color); }
 /* an unreliable reading: in black (the ink), not in the blue of the national editions, with the warning triangle */
-#apparatus-popup tr.ap-unreliable, #apparatus-popup tr.ap-unreliable .ap-wit, #apparatus-popup tr.ap-unreliable .ap-text { color: var(--ink); }
+#apparatus-popup tr.ap-unreliable, #apparatus-popup tr.ap-unreliable .ap-text { color: var(--ink); }
+/* an unreliable edition's sigla and count in the orange of the app's meanings (Jorge, 2026-12-12) */
+#apparatus-popup tr.ap-unreliable .ap-wit { color: var(--meaning-color); }
 #apparatus-popup .ap-unreliable-mark { display: inline-block; margin-right: 0.3em; line-height: 0; vertical-align: -0.12em; cursor: help; }
 #apparatus-popup .ap-unreliable-mark svg { display: block; }
-#apparatus-popup td.ap-unreliable-count { color: var(--warning-color); }
+#apparatus-popup td.ap-unreliable-count { color: var(--meaning-color); }
 #apparatus-popup .ap-national { color: var(--scan-link-color); }
 #apparatus-popup .ap-scan { cursor: pointer; }
 #apparatus-popup .ap-scan:hover { text-decoration: underline; }
@@ -588,12 +602,13 @@ pb.silent { cursor: default; }
 .tab-contents.stacked > #scan-panel { border-left: none; border-top: 1px solid var(--border-color); }
 
 /* the translation under each paragraph (translation.js): Charis SIL (SIL, since 2026-12-12; Latin,
-   Greek and Cyrillic: other scripts fall back to the browser's fonts), a little larger (it looks smaller than Noto Sans),
+   Greek and Cyrillic: other scripts fall back to the browser's fonts), at the size of the text (1.05em until
+   2026-12-12, with Gentium Plus, which looks smaller),
    apart from the Pāli by a thin line on its left; hidden with the button next to the apparatus */
 .tab-content .line-translation {
-    /* one blank line of the text above it: the text's line (1.5) in this font (1.05) */
-    display: block; margin: calc(1.5em / 1.05) 0 0.2em; padding-left: 0.6em; border-left: 1px solid var(--ink);
-    font-family: "Charis SIL", "Noto Sans", serif; font-size: 1.05em; line-height: 1.45; text-align: left; text-indent: 0;
+    /* one blank line of the text above it: the text's line (1.5) */
+    display: block; margin: 1.5em 0 0.2em; padding-left: 0.6em; border-left: 1px solid var(--ink);
+    font-family: "Charis SIL", "Noto Sans", serif; font-size: 1em; line-height: 1.45; text-align: left; text-indent: 0;
     font-weight: normal; font-style: normal; word-spacing: normal;
 }
 /* the credit at the top, in the column of the text */
@@ -602,7 +617,7 @@ pb.silent { cursor: default; }
     padding-right: max(2rem, calc((100% - var(--text-size, 16px) * 48) / 2)); }
 /* Study notice below each AI-assisted translation, in the colour of the text, after the warning triangle. */
 .tab-content .translation-ai-note { display: block; padding-left: calc(0.6em + 1px); font-family: "Noto Sans", sans-serif;
-    font-size: 0.7rem; line-height: 1.4; color: var(--ink); text-align: left; text-indent: 0; font-weight: normal; font-style: normal; word-spacing: normal; }
+    font-size: 0.7rem; line-height: 1.4; color: var(--ink); text-align: left; text-indent: 0; font-weight: bold; font-style: normal; word-spacing: normal; }   /* bold (Jorge, 2026-12-12) */
 .tab-content .translation-ai-note a { color: inherit; }
 .tab-content .translation-ai-note .warning-sign { display: inline-block; margin-right: 0.3em; vertical-align: -0.15em; }
 body.translation-hidden .line-translation, body.translation-hidden .translation-ai-note, body.translation-hidden .translation-credit { display: none; }

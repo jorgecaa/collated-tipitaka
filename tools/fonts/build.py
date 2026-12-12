@@ -10,7 +10,9 @@ fonts/noto-sans/NotoSans-<Face>.<part>.woff2 and the @font-face rules between th
 in styles/font-styles.css.
 
 The Roman Pali text in the dark theme is drawn at weight 350 (styles/common-styles.css), lighter
-than the regular 400, since light letters on a dark ground look heavier than dark on light. The
+than the regular 400, since light letters on a dark ground look heavier than dark on light; in the
+light theme at 450, a little heavier than 400, whose strokes look faint at the size of the text
+(2026-12-12). Both are made the same way (below, for 350). The
 static faces have no such weight, so it is an instance at wght 350 of Noto Sans' variable font
 (tools/fonts/source/noto-sans/NotoSans-Variable*.woff2: the googlefonts/variable-ttf fonts of the
 release NotoSans-v2.015 of github.com/notofonts/latin-greek-cyrillic, the version of the static
@@ -67,7 +69,9 @@ LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,
 PALI = ("U+0100-0101,U+012A-012B,U+015A-015B,U+015E-015F,U+016A-016B,U+0304,U+0323,U+1E0C-1E0D,U+1E24-1E25,"
         "U+1E36-1E39,U+1E40-1E47,U+1E5A-1E5D,U+1E62-1E63,U+1E6C-1E6D")
 # the faces drawn from the variable font: file, source file, weight, style
-LIGHT_FACES = [("350", "NotoSans-Variable.woff2", 350, "normal"), ("350Italic", "NotoSans-VariableItalic.woff2", 350, "italic")]
+LIGHT_FACES = [("350", "NotoSans-Variable.woff2", 350, "normal"), ("350Italic", "NotoSans-VariableItalic.woff2", 350, "italic"),
+               # the Roman Pali text in the light theme, a little heavier than the regular 400 (2026-12-12)
+               ("450", "NotoSans-Variable.woff2", 450, "normal"), ("450Italic", "NotoSans-VariableItalic.woff2", 450, "italic")]
 FACES = [  # file, weight, style
     ("Regular", "400", "normal"), ("Italic", "400", "italic"),
     ("SemiBold", "600", "normal"), ("SemiBoldItalic", "600", "italic"),
@@ -155,7 +159,7 @@ def noto_sans():
             rules.append(f"@font-face {{ font-family: 'Noto Sans'; font-weight: {weight}; font-style: {style}; font-display: swap; "
                          f"src: url('../fonts/noto-sans/{file}') format('woff2'); unicode-range: {ranges}; }}")
         print(f"Noto Sans {face}: {os.path.getsize(src) // 1024} kB -> latin {sizes[0]} kB, latin-ext {sizes[1]} kB, rest {sizes[2]} kB")
-    rules.append("/* the Roman Pāḷi text in the dark theme: an instance of the variable font at wght 350, its \"latin\" and \"latin-ext\" parts */")
+    rules.append("/* the Roman Pāḷi text: instances of the variable font at wght 350 (the dark theme) and 450 (the light one), their \"latin\" and \"latin-ext\" parts */")
     for face, source, weight, style in LIGHT_FACES:
         variable = TTFont(os.path.join(SOURCE, "noto-sans", source))
         static = instancer.instantiateVariableFont(variable, {"wght": weight, "wdth": 100})
