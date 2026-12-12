@@ -84,8 +84,9 @@ n.click:hover::before { font-weight: 900;}
 n abbr {cursor: pointer;}
 /* critical apparatus of the four editions (four nikāyas): underlined lemma + its entry */
 w.collated, .collated-gap { text-decoration: underline; }
-/* an omission: the same black line as a variant, dotted (Jorge, 2026-12-11) */
-w.collated-omission, .collated-gap.collated-omission { text-decoration-color: currentColor; text-decoration-style: dotted; }
+/* an omission of several words, and a lemma of four words or more: the same black line as a variant,
+   dotted (Jorge, 2026-12-11 and 12-12) */
+w.collated-dotted, .collated-gap.collated-dotted { text-decoration-color: currentColor; text-decoration-style: dotted; }
 n.collation { color: var(--icon-color); }
 /* with "Show On Click" the underline of the lemma already marks the apparatus entry: no asterisk;
    the VRI notes of the text are hidden */

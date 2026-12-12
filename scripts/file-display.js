@@ -634,8 +634,8 @@ export class FileDisplay {
             while (node !== line && node.nodeName != 'N') node = node.parentNode;
             if (node === line) words.push(all[i]);
         }
-        const attach = (el, entry, omitted) => {
-            if (omitted) el.classList.add('collated-omission');
+        const attach = (el, entry, dotted) => {
+            if (dotted) el.classList.add('collated-dotted');
             const list = apparatusData.get(el) || [];   // a word may be in several lemmas
             list.push(entry);
             apparatusData.set(el, list);
@@ -646,13 +646,14 @@ export class FileDisplay {
             const lemmaWords = words.slice(Math.max(0, k - len + 1), k + 1)
                 .map(w => TextProcessor.convert(TextProcessor.convertFromMixed(w.textContent), Script.RO));
             const entry = [num, text, lemmaWithApostrophes(lemma, lemmaWords), readings, pages, facs || {}, details];
-            const omitted = len > 1 && readings.some(([, reading, silence]) => !reading && silence === 'omits');
+            // dotted: an omission of several words, and any lemma of four words or more (Jorge, 2026-12-12)
+            const dotted = len >= 4 || len > 1 && readings.some(([, reading, silence]) => !reading && silence === 'omits');
             for (let j = Math.max(0, k - len + 1); j <= k; j++) {
                 words[j].classList.add('collated');
-                attach(words[j], entry, omitted);
+                attach(words[j], entry, dotted);
                 // a lemma of several words is one mark: the text between its words is
                 // underlined too and carries the same entries (when the words are siblings)
-                if (j < k) this.lemmaGap(words[j], words[j + 1]).forEach(gap => attach(gap, entry, omitted));
+                if (j < k) this.lemmaGap(words[j], words[j + 1]).forEach(gap => attach(gap, entry, dotted));
             }
             if (num === null) continue;                   // standalone DoP notes open on the word
             let top = words[k];                          // a direct child of the line, so that
