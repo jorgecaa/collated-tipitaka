@@ -131,7 +131,8 @@ class ScanPanel {
         keepReading(() => {
             toggle(this.root, v);
             this.root.parentNode.classList.toggle('with-scan', !!v);
-            fitPanels(!!v);
+            // opened, the tree folds away (Jorge, 2026-12-12) and comes back when it closes
+            fitPanels(!!v, !!v);
         });
         qs('#scan-toggle').classList.toggle('active', !!v);
         qs('#scan-toggle').setAttribute('aria-pressed', String(!!v));

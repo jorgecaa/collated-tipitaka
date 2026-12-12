@@ -5,6 +5,7 @@ import { t, UT } from './i18n.js';
 import { FileDisplay } from './file-display.js';
 import { Util, vManager } from './util.js';
 import { qs, qsa, create, append, empty, remove, insertBefore, insertAfter, on, isVisible, hide, show, toggle, offset } from './dom.js';
+import { Collection } from './note-tag.js';
 import { scanPanel } from './scan-panel.js';
 import { keepReading } from './reading-anchor.js';
 import { escapeLayer, LAYER } from './layers.js';
@@ -88,7 +89,30 @@ export class PitakaTabs {
         scanPanel.setVisible(true);
         return true;
     }
+    // a double click on a paragraph number of a text with its commentary (or a commentary with its
+    // subcommentary) beside it: both texts go to that paragraph, each with it at the top of its pane
+    // (Jorge, 2026-12-12); the paragraph numbers are those of the root text, in both. The number stays
+    // selected as any double-clicked text is.
+    alignParagraphs(span) {
+        const related = this.related;
+        const right = related?.display;
+        const left = related?.leftCommentary?.display || (related && this.files.get(related.owner));
+        if (!left?.loaded || !right?.loaded) return;
+        const from = left.root.contains(span) ? left : right.root.contains(span) ? right : null;
+        const line = span.closest('div[line-ind]');
+        if (!from || !line) return;
+        const to = from === left ? right : left;
+        const place = Collection.paragraphAt(from.data.split(/\r?\n/), Number(line.getAttribute('line-ind')) - 1);
+        if (!place) return;
+        const { lineToOpen } = Collection.findParagraph(to.data.split(/\r?\n/), ...place);
+        const target = lineToOpen && childrenOf(to.root, `[line-ind="${lineToOpen}"]`)[0];
+        from.scrollToDiv(line);
+        if (!target) return;
+        to.linkHandler.openDivToShowLine(target);
+        to.scrollToDiv(target);
+    }
     registerEvents() {
+        on(this.contents, 'dblclick', '.hangnum', (_e, span) => this.alignParagraphs(span));
         scanPanel.openBeside = () => this.openBesideWithScan();
         this.commentaryButton.addEventListener('click', e =>
             this.files.get(this.activeTabId)?.collection.openRelatedText('a', Util.wantsNewTab(e)));

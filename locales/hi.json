@@ -69,6 +69,8 @@
     "tree.pali-canon": "पालि त्रिपिटक",
     "tree.commentary": "अट्ठकथा",
     "tree.subcommentary": "टीका",
+    "location.commentary-of": "{title} की अट्ठकथा",
+    "location.subcommentary-of": "{title} की टीका",
     "tree.headings-failed": "शीर्षक लोड नहीं हो सके। फिर से प्रयास करने के लिए पुनः क्लिक करें।",
     "tree.other": "अन्य",
     "tree.goto": "संदर्भ पर जाएँ",

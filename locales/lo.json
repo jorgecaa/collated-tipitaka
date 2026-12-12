@@ -69,6 +69,8 @@
     "tree.pali-canon": "ພຣະໄຕປິດົກບາລີ",
     "tree.commentary": "ອັດຖະກະຖາ",
     "tree.subcommentary": "ຕີກາ",
+    "location.commentary-of": "ອັດຖະກະຖາ {title}",
+    "location.subcommentary-of": "ຕີກາ {title}",
     "tree.headings-failed": "ບໍ່ສາມາດໂຫຼດຫົວຂໍ້ໄດ້. ຄລິກອີກຄັ້ງເພື່ອລອງໃໝ່.",
     "tree.other": "ອື່ນໆ",
     "tree.goto": "ໄປທີ່ບົດອ້າງອີງ",

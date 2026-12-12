@@ -69,6 +69,8 @@
     "tree.pali-canon": "พระไตรปิฎกบาลี",
     "tree.commentary": "อรรถกถา",
     "tree.subcommentary": "ฎีกา",
+    "location.commentary-of": "อรรถกถา{title}",
+    "location.subcommentary-of": "ฎีกา{title}",
     "tree.headings-failed": "ไม่สามารถโหลดหัวข้อได้ คลิกอีกครั้งเพื่อลองใหม่",
     "tree.other": "อื่น ๆ",
     "tree.goto": "ไปที่การอ้างอิง",

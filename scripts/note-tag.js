@@ -385,6 +385,12 @@ export class Collection {
         for (let i = ind + 1; i < lines.length; i++) if (paraRange(lines[i])) return [paraRange(lines[i])[0], headingKey(lines, i)];
         return [0, ''];
     }
+    // [root paragraph number, type and number of its title] of the numbered paragraph line ind (0-based)
+    // of lines, or null when that line has no number
+    static paragraphAt(lines, ind) {
+        const range = paraRange(lines[ind] || '');
+        return range ? [range[0], headingKey(lines, ind)] : null;
+    }
     // {section, lineToOpen} (1-based lines) of the paragraph numbered num; the section is the innermost
     // title holding that paragraph. When num is not explained (a commentary skips paragraphs), the nearest
     // paragraph before or after it: the one under a title of the same type and number as the root

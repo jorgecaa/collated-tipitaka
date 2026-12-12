@@ -69,6 +69,8 @@
     "tree.pali-canon": "ព្រះត្រៃបិដកបាលី",
     "tree.commentary": "អដ្ឋកថា",
     "tree.subcommentary": "ដីកា",
+    "location.commentary-of": "អដ្ឋកថា {title}",
+    "location.subcommentary-of": "ដីកា {title}",
     "tree.headings-failed": "មិនអាចផ្ទុកចំណងជើងបានទេ។ ចុចម្ដងទៀតដើម្បីសាកល្បង។",
     "tree.other": "ផ្សេងៗ",
     "tree.goto": "ទៅកាន់ឯកសារយោង",

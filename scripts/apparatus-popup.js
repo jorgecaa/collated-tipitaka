@@ -14,7 +14,7 @@ import { frameBusy, frameKept, makePopupFrame, pointerNear, popupBar, resetFrame
 import { escapeLayer, LAYER } from './layers.js';
 import { WARNING_SIGN } from './warning-sign.js';
 
-const SHOW_DELAY = 500;   // ms over a word before the popup opens (time to start a selection first)
+const SHOW_DELAY = 600;   // ms over a word before the popup opens (time to start a selection first; 500 until 2026-12-12), as the grammar card
 const HIDE_DELAY = 300;   // ms after leaving, so the pointer can move into the popup
 
 // a touch screen: a tap on a word opens its popup at once, and a tap elsewhere closes it

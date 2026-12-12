@@ -152,7 +152,12 @@ qs('.theme-toggle').addEventListener('click', () => {
 });
 initCopyText();
 initReadingWidth();
-initLocationStrip(); // the unit being read, between the tabs and the text
+// the unit being read, between the tabs and the text; a commentary's kind from its collection
+initLocationStrip(fileId => {
+    const coll = fileId && appTree.getCollection(fileId);
+    const entry = coll && coll.n.find(v => v[2] === fileId);
+    return entry ? entry[0] : '';
+});
 // the button next to Text: hides the page marks, or shows them again in the last format chosen in the menu
 function updatePageTagToggle(val) {
     if (val != 'none') appSettings.set('pageTagShownFormat', val);

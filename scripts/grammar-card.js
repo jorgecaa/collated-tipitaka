@@ -26,7 +26,7 @@ import { dpdHtml, paliFieldHtml, paliText, scriptDigits } from './pali-fields.js
 import { loadRootMeanings, rootMeaning, rootMeaningTranslated } from './root-meanings.js';
 import { WARNING_SIGN } from './warning-sign.js';
 
-const SHOW_DELAY = 500;   // ms the mouse rests on a word before the card opens, time to start a selection first
+const SHOW_DELAY = 600;   // ms the mouse rests on a word before the card opens, time to start a selection first (500 until 2026-12-12)
 const HIDE_DELAY = 300;   // ms after leaving, so the pointer can move into the card
 const ASK_DELAY = 80;     // ms the mouse rests on a word before its card is asked for: none for the
                           // words it only crosses, and still in time to open at SHOW_DELAY

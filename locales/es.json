@@ -69,6 +69,8 @@
     "tree.pali-canon": "Canon Pali",
     "tree.commentary": "Comentario",
     "tree.subcommentary": "Subcomentario",
+    "location.commentary-of": "Comentario de {title}",
+    "location.subcommentary-of": "Subcomentario de {title}",
     "tree.headings-failed": "No se pudieron cargar los títulos. Haga clic de nuevo para reintentar.",
     "tree.other": "Otros",
     "tree.goto": "Ir a una referencia",

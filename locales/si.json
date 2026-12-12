@@ -69,6 +69,8 @@
     "tree.pali-canon": "පාලි ත්‍රිපිටකය",
     "tree.commentary": "අටුවාව",
     "tree.subcommentary": "ටීකාව",
+    "location.commentary-of": "{title} අටුවාව",
+    "location.subcommentary-of": "{title} ටීකාව",
     "tree.headings-failed": "මාතෘකා පූරණය කළ නොහැකි විය. නැවත උත්සාහ කිරීමට යළි ක්ලික් කරන්න.",
     "tree.other": "වෙනත්",
     "tree.goto": "යොමුවකට යන්න",

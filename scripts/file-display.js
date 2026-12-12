@@ -128,6 +128,13 @@ function pageMarkTable(lines) {
 const BUILD_BATCH = 20, BUILD_SLICE_MS = 40; // lines built together; longest slice (a long task is 50 ms)
 const escapeHtml = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// The elision "…pe…" (an abbreviation between two ellipses, "။" in Myanmar) always stands apart from
+// what is around it, a space before and one after, whatever comes there: "rattindivāni …pe… tāni"
+// for the texts' "rattindivāni…pe…tāni" (Jorge, 2026-12-12). Only shown so: the text files, their
+// offsets and the search keep it as it is; a space next to one already there shows as one.
+const ELISION = /(…|။)<w abbr>[^<]*<\/w>[^\s<…။]*(…|။)/g;
+const spaceElisions = html => html.replace(ELISION, elision => ` ${elision} `);
+
 // file ids that have an apparatus (tools/collation-import/apparatus-index.mjs). The build bundles the
 // list (virtual:apparatus-files in vite.config.js); the dev server asks for it, once. If it can not
 // be loaded every file is tried, as the missing ones just have no apparatus.
@@ -582,7 +589,7 @@ export class FileDisplay {
     // the HTML inside a line div: its number and its text, as textLineRender makes it but without
     // the apparatus, notes and page marks (finishLines adds them)
     lineContent(rendType, paraNum, text) {
-        const lineText = `<span class="line-text">${expandSelfClosing(TextProcessor.beautify(text, this.script, rendType))}</span>`;
+        const lineText = `<span class="line-text">${expandSelfClosing(spaceElisions(TextProcessor.beautify(text, this.script, rendType)))}</span>`;
         if (titleTypes.has(rendType)) return (paraNum ? `<span class="titnum">${escapeHtml(paraNum)}.</span>` : '') + lineText;
         let num = '';
         if (paraNum) num = `<span class="hangnum${paraNum.length > 4 ? ' long' : ''}">${escapeHtml(paraNum)}.</span>`;
@@ -603,7 +610,7 @@ export class FileDisplay {
      * @param {String} text 
      */
     textLineRender(text, rendType = '', lineInd = 0) {
-        text = TextProcessor.beautify(text, this.script, rendType);
+        text = spaceElisions(TextProcessor.beautify(text, this.script, rendType));
         const span = setHtml(create('span', { class: 'line-text' }), text);
         this.addApparatus(span, lineInd);
         // Notes and page tag rendering according to the settings

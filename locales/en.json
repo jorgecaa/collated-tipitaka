@@ -71,6 +71,8 @@
     "tree.pali-canon": "Pali Canon",
     "tree.commentary": "Commentary",
     "tree.subcommentary": "Subcommentary",
+    "location.commentary-of": "Commentary on {title}",
+    "location.subcommentary-of": "Subcommentary on {title}",
     "tree.headings-failed": "The headings could not be loaded. Click again to try once more.",
     "tree.other": "Other",
     "tree.goto": "Go to a reference",

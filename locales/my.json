@@ -69,6 +69,8 @@
     "tree.pali-canon": "ပါဠိ တိပိဋက",
     "tree.commentary": "အဋ္ဌကထာ",
     "tree.subcommentary": "ဋီကာ",
+    "location.commentary-of": "{title} အဋ္ဌကထာ",
+    "location.subcommentary-of": "{title} ဋီကာ",
     "tree.headings-failed": "ခေါင်းစဉ်များကို ဖွင့်၍မရပါ။ ထပ်ကြိုးစားရန် ထပ်နှိပ်ပါ။",
     "tree.other": "အခြား",
     "tree.goto": "အညွှန်းသို့ သွားရန်",
