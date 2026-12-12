@@ -345,7 +345,9 @@ export function parseCollatedXml(xml, data = {}) {
             if (ke) facs.Ke = `ke:${ke}${ke == kePageOfNote && attr(attrs, 'Ke-page') == 'inferred' ? '?' : ''}`;
             const msRef = readings.some(([wit]) => wit === 'Ms')
                 ? (msAt || attr(attrs, 'Ms') || msUnit).split(':')[0]
-                : concord.includes('Ms') ? msUnit : '';
+                // also where the collation reads it as the base or says why it has no reading, so
+                // that its siglum opens its text (Jorge, 2026-12-11: every edition opens its page)
+                : concord.includes('Ms') || unknown.some(([wit]) => wit === 'Ms') ? msUnit : '';
             if (/^[a-z][a-z0-9.-]*$/.test(msRef)) facs.Ms = `ms:${msRef}`;
             notes.push({ after: words.length - 1, n, text: `${n} ${text}`, lemma, readings,
                          pages: ['M', 'V', 'P', 'T'].map(ed => app[`page-${ed}`] || pages[ed]), facs, lemmaWords,

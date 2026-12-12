@@ -158,6 +158,14 @@ test('Mahāsaṅgīti previews use the variant address or the concordant unit', 
     assert.deepEqual(notes.map(note => note.facs.Ms), ['ms:an1.235-247', 'ms:an1.245', undefined]);
 });
 
+test('a Mahāsaṅgīti read as the base keeps the address of its unit', () => {
+    const { notes: [note] } = parseCollatedXml(`<body><note type="collation-unit" unit="MN 10" sc="mn10">Unit</note>
+        <seg type="collation" n="1">ca pajānāti</seg><note type="collation" n="1" unknown="Ms:base" Ms="mn10:40.5">‖ Eᵉ omits<app lemma="ca pajānāti">
+            <rdg wit="Ee" silence="omits"/>
+        </app></note></body>`);
+    assert.equal(note.facs.Ms, 'ms:mn10');
+});
+
 test('quarantined unit and VRI notes do not change the collated unit or base stream', () => {
     const { words, notes } = parseCollatedXml(`<body>${unit}
         <note type="collation-unit" unit="DN 2" status="quarantine">Quarantine</note>

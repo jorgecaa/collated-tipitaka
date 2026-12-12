@@ -350,9 +350,23 @@ export function pageMedia(key) {
     };
 }
 
+// The page of the VRI edition (Bᵉ) where a note is: its text and the Myanmar page mark the note
+// gives ("1.0079"), as "vri:ba1:1.79"; the scan of the Sixth Council printing that the reader's scan
+// panel shows is found by the server (/scan-ref) when the page is opened. "" without either.
+export function vriPageKey(fileId, mark) {
+    const m = /^(\d*)\.(\d+)$/.exec(mark || '');
+    return fileId && m && /^[\w-]+$/.test(fileId) ? `vri:${fileId}:${m[1]}.${+m[2]}` : '';
+}
+
 // "pts:MN:I:1" → its address and a reference to show; null when the edition has no page there.
 // Thai keys can include word positions and a continuation. Open the scan of the first page.
 function scanOf(key) {
+    const vri = /^vri:([\w-]+):(\d*\.\d+)$/.exec(key || '');
+    if (vri) {
+        const [, file, mark] = vri;
+        // the address of the image is asked for when the page is opened (loadPage)
+        return { ref: mark, scanRef: `/scan-ref?file=${encodeURIComponent(file)}&m=${encodeURIComponent(mark)}`, url: null };
+    }
     const ms = /^ms:([a-z][a-z0-9.-]*)$/.exec(key || '');
     if (ms) {
         const [, unit] = ms;
@@ -506,7 +520,8 @@ class EditionScan {
         this.readingScript = appSettings.get('paliScript');
         const [edition, key] = this.shownKey.split(' ');
         const scan = scanOf(key), name = t(`apparatus.witness.${edition.toLowerCase()}`);
-        this.reference.textContent = scan ? `${name} · ${scan.ref}` : name;
+        // Bᵉ keeps the Sixth Council page it found (loadPage)
+        if (!scan?.scanRef) this.reference.textContent = scan ? `${name} · ${scan.ref}` : name;
         this.citation.textContent = scan?.citation || '';
         this.scanApa = scan?.apa || null;
         this.textApa = scan?.textApa || scan?.apa || null;
@@ -633,7 +648,8 @@ class EditionScan {
         this.textNotice = scan?.text ? TEXT_NOTICES[edition] || this.scanNotice : null;
         toggle(this.modes, !scan || !!(scan.url && scan.text) || (textOnly && edition === 'Ms'));
         toggle(this.scanButton, !textOnly);
-        this.setMode(textOnly ? 'text' : 'scan');
+        // the text first where the edition has one, the scan by its button (Jorge, 2026-12-11)
+        this.setMode(scan?.text ? 'text' : 'scan');
         const missing = () => create('div', { class: 'es-message' }, t('edition-scan.missing'));
         if (!scan) {
             this.viewer.clear();
@@ -642,6 +658,25 @@ class EditionScan {
             this.viewer.load(scan.url, `${name} ${scan.ref}`, {
                 loading: create('div', { class: 'es-message' }, t('dpd.loading')),
                 failure: missing()
+            });
+        } else if (scan.scanRef) {
+            // Bᵉ: the Sixth Council page of the VRI page mark, as the scan panel finds it
+            const shown = this.shownKey;
+            this.viewer.clear();
+            this.view.appendChild(create('div', { class: 'es-message' }, t('dpd.loading')));
+            fetch(scan.scanRef).then(r => r.ok ? r.json() : null).catch(() => null).then(r => {
+                if (this.shownKey !== shown) return;   // another page was opened meanwhile
+                this.viewer.clear();
+                if (!r || !r.url) { this.view.appendChild(missing()); return; }
+                const volume = (r.folder || '').replace(/^\d+-/, '');
+                const label = t('scan.page-label', { volume, page: r.page });
+                this.scanUrl = r.url;
+                this.reference.textContent = `${name} · ${label}`;
+                this.viewer.load(r.url, `${name} ${label}`, {
+                    loading: create('div', { class: 'es-message' }, t('dpd.loading')),
+                    failure: missing()
+                });
+                this.setMode('scan');
             });
         } else {
             this.viewer.clear();

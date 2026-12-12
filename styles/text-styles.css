@@ -183,7 +183,8 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
     margin: 0 0.15rem; padding: 0.3em 0.75em; border: 1px solid var(--border-color);
     background: var(--paper); color: var(--ink); font: inherit; font-size: 0.85rem; cursor: pointer;
 }
-#edition-scan .es-modes button[aria-controls="edition-scan-text"] {
+/* the scan's button in red: the page opens on its text (Jorge, 2026-12-11) */
+#edition-scan .es-modes button[aria-controls="edition-scan-image"] {
     border-color: var(--pin-color); background: var(--pin-color); color: #fff;
 }
 #edition-scan .es-modes button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px currentColor; }

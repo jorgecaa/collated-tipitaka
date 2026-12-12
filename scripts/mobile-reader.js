@@ -591,7 +591,7 @@ export class MobileReader {
         if (card) details.appendChild(card);
         s.el.appendChild(details);
         if (entries.length) {
-            const variants = apparatusPopup.buildSections(entries, display.script).variants;
+            const variants = apparatusPopup.buildSections(entries, display.script, display.fileId).variants;
             variants.querySelectorAll('.ap-scan').forEach(sigla => {
                 sigla.setAttribute('role', 'button');
                 sigla.setAttribute('tabindex', '0');

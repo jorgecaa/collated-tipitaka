@@ -8,7 +8,7 @@ import { lemmaPieces, paliIn, plainApostrophes, visibleClauses } from './reading
 import { t, SOURCE_LANGUAGE, uiLanguage } from './i18n.js';
 import { appSettings } from './settings.js';
 import { append, create, empty, hide as hideElement, insertBefore, isVisible, on, prepend, qs, qsa, remove, show as showElement } from './dom.js';
-import { editionScan, pageMedia, scannedEditions, MS_LICENSE_LABEL, SCAN_TRANSITION_DELAY } from './edition-scan.js';
+import { editionScan, pageMedia, vriPageKey, MS_LICENSE_LABEL, SCAN_TRANSITION_DELAY } from './edition-scan.js';
 import { dpdCredit, popupFoot, reportDialog } from './report-dialog.js';
 import { frameBusy, frameKept, makePopupFrame, pointerNear, popupBar, resetFrame } from './popup-frame.js';
 import { escapeLayer, LAYER } from './layers.js';
@@ -211,6 +211,9 @@ function fitReadings(root) {
     });
 }
 
+// the text a word of the reader is in, or ''
+const fileOf = word => word?.closest?.('.tab-content')?.getAttribute('file-id') || '';
+
 export function placePopup(root, word) {
     hideWordZoom(root);
     const margin = 8, bottom = visibleBottom();
@@ -342,7 +345,7 @@ class ApparatusPopup {
 
     relabel() {
         if (!isVisible(this.root) || !this.entries) return;
-        const { heads, variants } = this.buildSections(this.entries, appSettings.get('paliScript'));
+        const { heads, variants } = this.buildSections(this.entries, appSettings.get('paliScript'), fileOf(this.word));
         const section = this.childOf('.gc-card');
         append(empty(this.root), popupBar(this.pinned), heads, section || [], variants, popupFoot(!!section));
     }
@@ -421,7 +424,8 @@ class ApparatusPopup {
         this.hideNow();
     }
 
-    buildSections(entries, script) {
+    // fileId: the text of the entries, for the page of the VRI edition (Bᵉ)
+    buildSections(entries, script, fileId = '') {
         // the lemmas at the top, the grammar card in the middle, the readings by edition
         // at the foot; with several entries each block of readings carries the number of its entry
         const heads = create('div', { class: 'ap-heads' }), variants = create('div', { class: 'ap-variants' });
@@ -429,7 +433,22 @@ class ApparatusPopup {
             lemma || readings.length || details?.unknown?.length || details?.unavailable?.length)) {
             variants.appendChild(create('div', { class: 'ap-title' }, t('apparatus.variants')));
         }
-        for (const [n, noteText, lemma, readings, , facs, details] of entries) {
+        for (const [n, noteText, lemma, readings, pages, facs, details] of entries) {
+            // Every siglum opens its edition's page on hover (Jorge, 2026-12-11): the scan of Bᵉ
+            // (the Sixth Council's, at the note's VRI page), Cᵉ, Eᵉ, Kᵉ and Sᵉ, and the text of Mᵉ
+            const pageKey = wit => wit === 'Be' ? vriPageKey(fileId, pages?.[0]) : facs?.[wit] || '';
+            const opensPage = (sig, wit, action, reading) => {
+                const facsimile = pageKey(wit), media = pageMedia(facsimile);
+                if (!facsimile || !(media.scan || media.text)) return sig;
+                sig.classList.add('ap-scan');
+                sig.setAttribute('edition', wit);
+                sig.setAttribute('facs', facsimile);
+                sig.setAttribute('scan-action', action);
+                sig.setAttribute('scan-reading', reading);
+                sig.setAttribute('script', script);
+                if (wit !== 'Ms') sig.appendChild(create('i', { class: media.scan ? 'icon icon-eye ap-eye' : 'icon icon-book-open ap-eye' }));
+                return sig;
+            };
             const entry = create('div', { class: 'ap-entry' });
             variants.appendChild(entry);
             if (entries.length > 1 && n !== null) entry.appendChild(create('div', { class: 'ap-num' }, `#${n}`));
@@ -496,22 +515,10 @@ class ApparatusPopup {
                     const title = isMs ? `${edition} · ${MS_LICENSE_LABEL}` : edition;
                     const sig = create('span', { class: 'ap-wit', title }, sigla);
                     sig.classList.toggle('ap-national', !isBase && NATIONAL.includes(base));
-                    const facsimile = facs?.[base] || '';
-                    const media = pageMedia(facsimile);
-                    const opensPage = isMs ? !isBase
-                        : scannedEditions.includes(base) && (!isBase || (facsimile && ['Se', 'Ke'].includes(base)));
-                    if ((media.scan || media.text) && opensPage) {
-                        sig.classList.add('ap-scan');
-                        sig.setAttribute('edition', base);
-                        sig.setAttribute('facs', facsimile);
-                        const inserted = !isBase && clauses[wit]?.match(/^inserts?\s+(.+)$/);
-                        const action = { omits: 'omit', abbreviates: 'abbreviate' }[silence]
-                            || silence || (inserted || !lemma ? 'insert' : 'read');
-                        sig.setAttribute('scan-action', action);
-                        sig.setAttribute('scan-reading', silence ? '' : plainApostrophes(inserted?.[1] || reading || ''));
-                        sig.setAttribute('script', script);
-                        if (!isMs) sig.appendChild(create('i', { class: media.scan ? 'icon icon-eye ap-eye' : 'icon icon-book-open ap-eye' }));
-                    }
+                    const inserted = !isBase && clauses[wit]?.match(/^inserts?\s+(.+)$/);
+                    const action = { omits: 'omit', abbreviates: 'abbreviate' }[silence]
+                        || silence || (inserted || !lemma ? 'insert' : 'read');
+                    opensPage(sig, base, action, silence ? '' : plainApostrophes(inserted?.[1] || reading || ''));
                     if (i) cell.appendChild(document.createTextNode(' '));
                     cell.appendChild(create('span', { class: 'ap-witness' }, sig, frequencyLabel(freq)));
                 });
@@ -545,9 +552,11 @@ class ApparatusPopup {
                 table.appendChild(create('tr', { class: national ? 'ap-edition' : null }, cell, readingCell, countCell));
             }
             const stated = new Set([...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0])));
+            // the sigla of the rows that give no reading of their own: each opens its page at the lemma
             const siglaCell = wits => create('td', { class: 'ap-sigla' }, wits.map((wit, i) => {
                 const [siglum, title] = witnessLabel(wit);
-                return [i ? ' ' : '', create('span', { class: 'ap-witness', title }, siglum)];
+                const sig = opensPage(create('span', { class: 'ap-wit', title }, siglum), wit, 'read', plainApostrophes(lemma || ''));
+                return [i ? ' ' : '', create('span', { class: 'ap-witness' }, sig)];
             }));
             const passage = [...new Set(referred)].filter(wit => !stated.has(wit));
             if (passage.length) {
@@ -556,18 +565,8 @@ class ApparatusPopup {
                     const [siglum, edition] = witnessLabel(wit);
                     const sig = create('span', { class: 'ap-wit', title: edition }, siglum);
                     sig.classList.toggle('ap-national', NATIONAL.includes(wit));
-                    const facsimile = facs?.[wit] || '';
-                    const media = pageMedia(facsimile);
-                    if ((media.scan || media.text) && scannedEditions.includes(wit)) {
-                        sig.classList.add('ap-scan');
-                        sig.setAttribute('edition', wit);
-                        sig.setAttribute('facs', facsimile);
-                        sig.setAttribute('scan-action', 'abbreviate');
-                        // what to look for on the page: the PTS prints «(repeat from Vol. I p. 163 …)»
-                        sig.setAttribute('scan-reading', 'repeat');
-                        sig.setAttribute('script', script);
-                        sig.appendChild(create('i', { class: media.scan ? 'icon icon-eye ap-eye' : 'icon icon-book-open ap-eye' }));
-                    }
+                    // what to look for on the page: the PTS prints «(repeat from Vol. I p. 163 …)»
+                    opensPage(sig, wit, 'abbreviate', 'repeat');
                     return [i ? ' ' : '', create('span', { class: 'ap-witness' }, sig)];
                 }));
                 table.appendChild(create('tr', { class: 'ap-abbreviated-passage' }, passageCell,
@@ -623,7 +622,7 @@ class ApparatusPopup {
 
     show(word, entries, script, section) {
         if (this.pinned) return;
-        const { heads, variants } = this.buildSections(entries, script);
+        const { heads, variants } = this.buildSections(entries, script, fileOf(word));
         clearTimeout(this.hideTimer);   // the hide of the word left must not take the new popup away
         editionScan.hidePreview();
         this.word = word;
