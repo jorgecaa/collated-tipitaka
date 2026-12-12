@@ -129,6 +129,50 @@ export function visibleRight() {
     return right;
 }
 
+// The abbreviated form of a long compound in the note of the collation ("Cᵉ Sᵉ -paccaya-"), or ''
+// when the reading is not one word of more than LONG_WORD letters, or its witnesses give no single
+// such form: a form with a hyphen, shorter than the reading, whose letters are in it.
+const LONG_WORD = 12;
+function shortForm(reading, forms) {
+    const word = plainApostrophes(reading || '').trim();
+    if (!word || /\s/.test(word) || word.length <= LONG_WORD) return '';
+    const form = (forms[0] || '').trim();
+    if (!form || forms.some(f => (f || '').trim() !== form) || /\s/.test(form) || !form.includes('-')
+        || form.length >= word.length || !word.includes(form.replace(/-/g, ''))) return '';
+    return form;
+}
+
+// A long compound of the base written as two words or more (its sandhi undone): the words before the
+// last, the part the base shares, abbreviated by "°" ("° pesuññamusāvādānaṃ"), when the base ends
+// with that last word (Jorge, 2026-12-12); '' otherwise.
+function splitForm(lemma, reading) {
+    const base = plainApostrophes(lemma || '').trim(), words = plainApostrophes(reading || '').trim().split(/\s+/);
+    if (!base || /\s/.test(base) || base.length <= LONG_WORD || words.length < 2) return '';
+    const last = words[words.length - 1];
+    return base.endsWith(last) && last.length < base.length ? `° ${last}` : '';
+}
+
+// The base cut as a variant's short form cuts the variant: the letters the form leaves out before and
+// after are the same in both (the shared start and end of the compound), so the base drops as many.
+// '' when they are not shared.
+function baseForm(lemma, variant, short) {
+    const base = plainApostrophes(lemma || '').trim(), word = plainApostrophes(variant || '').trim();
+    if (!base || /\s/.test(base) || base.length <= LONG_WORD) return '';
+    const open = short.startsWith('-'), close = short.endsWith('-'), core = short.replace(/^-|-$/g, '');
+    let same = 0;   // the letters base and variant share from the start, and from the end
+    while (same < Math.min(base.length, word.length) && base[same] === word[same]) same++;
+    let sameEnd = 0;
+    while (sameEnd < Math.min(base.length, word.length) - same && base[base.length - 1 - sameEnd] === word[word.length - 1 - sameEnd]) sameEnd++;
+    for (let at = word.indexOf(core); at >= 0; at = word.indexOf(core, at + 1)) {
+        const before = at, after = word.length - at - core.length;
+        if ((open ? before > 0 : before === 0) && (close ? after > 0 : after === 0)
+            && before <= same && after <= sameEnd && base.length - before - after > 0) {
+            return (open ? '-' : '') + base.slice(before, base.length - after) + (close ? '-' : '');
+        }
+    }
+    return '';
+}
+
 export function wordZoomButton() {
     const label = t('scan.zoom-in');
     return create('button', { type: 'button', class: 'icon word-zoom icon-zoom-in', 'aria-label': label, title: label });
@@ -505,6 +549,19 @@ class ApparatusPopup {
                 if (row && !row.wits.some(([w]) => w === wit)) row.wits.push([wit]);
             }
             if (rows.size || unknown.length || referred.length || absent.length) entry.appendChild(table);
+            // a long compound (one word of more than LONG_WORD letters) is shown as the note of the
+            // collation abbreviates it ("-paccaya-"), when every witness of the row has that same form,
+            // and the base cut where that form cuts its reading ("-ppaccaya-"); the whole reading on
+            // hover, and for finding it on the page (Jorge, 2026-12-12)
+            const shortOf = new Map();
+            for (const [key, row] of rows) {
+                const short = key !== 'base' && (shortForm(row.reading, row.wits.map(([wit]) => clauses[wit]))
+                    || splitForm(lemma, row.reading));
+                if (short) shortOf.set(key, short);
+            }
+            const baseShort = [...shortOf].filter(([, short]) => !short.startsWith('°'))
+                .map(([key, short]) => baseForm(lemma, rows.get(key).reading, short))
+                .find(Boolean) || '';
             for (const [key, { reading, silence, wits, unreliable: isUnreliable, full: isFull }] of rows) {
                 const isBase = key === 'base';
                 const cell = create('td', { class: 'ap-sigla' });
@@ -524,8 +581,17 @@ class ApparatusPopup {
                 });
                 // the reading in the blue of its sigla, when they are those of the national editions
                 const national = !!qs('.ap-national', cell);
-                const readingCell = reading ? create('td', { class: 'ap-reading' },
-                    create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)),
+                // a reading that is the lemma itself, of four words or more, already written at the head
+                // of the entry: "idem" instead (Jorge, 2026-12-12)
+                const idem = reading && lemma && lemma.trim().split(/\s+/).length >= 4
+                    && plainApostrophes(reading).trim() === plainApostrophes(lemma).trim();
+                const short = !idem && (isBase ? baseShort : shortOf.get(key) || '');
+                const readingCell = idem ? create('td', { class: 'ap-reading ap-idem' }, t('apparatus.idem'))
+                    : reading ? create('td', { class: 'ap-reading' },
+                    create('span', { class: 'ap-text', script, title: short ? paliIn(plainApostrophes(reading), script) : null,
+                        // the whole reading, which a double click looks up (dpd-word.js), not its short form
+                        'data-full': short ? paliIn(plainApostrophes(reading), script) : null },
+                        paliIn(plainApostrophes(short || reading), script)),
                     // VRI and the national editions have a magnifier beside the reading.
                     national || isBase ? wordZoomButton() : [],
                 ) : create('td', { class: 'ap-silence' }, silence === 'omits' ? t('apparatus.omits')

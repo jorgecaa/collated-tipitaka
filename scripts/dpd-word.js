@@ -107,6 +107,17 @@ function isControl(target) {
         !!target.closest('.line-translation, .translation-ai-note, .translation-credit, .sub-num, .hangnum');
 }
 
+// A word picked in a shortened reading of the apparatus popup ("-paccaya-", "° pesuñña…"): its
+// whole word in the reading (data-full), the one that holds the letters picked; the first word for a
+// pick with no letters of its own ("°")
+function fullWord(text, target) {
+    const holder = target && target.closest && target.closest('[data-full]');
+    if (!holder) return text;
+    const words = holder.getAttribute('data-full').split(/\s+/).filter(Boolean);
+    const core = text.replace(/[-°\s]/g, '');
+    return (core && words.find(w => w.includes(core))) || words[0] || text;
+}
+
 /**
  * Calls onWord(text, target) for a double click, or a drag that selects one word, anywhere on the
  * page, with target the element the mouse was on. A drag inside the panel is left alone: there it
@@ -123,7 +134,7 @@ export function watchSelections(panelRoot, onWord) {
             const text = window.getSelection().toString().trim();
             // one word only: a longer selection is text being selected to copy, not a lookup
             // (a phrase is looked up by typing it in the panel's search box)
-            if (text && !/\s/.test(text)) onWord(text, e.target);
+            if (text && !/\s/.test(text)) onWord(fullWord(text, e.target), e.target);
         }, 10);
     });
     document.body.addEventListener('dblclick', e => {
@@ -131,6 +142,6 @@ export function watchSelections(panelRoot, onWord) {
         const selection = window.getSelection();
         expandToWord(selection);
         const text = selection.toString().trim();
-        if (text && !/^[⇅▲▼]$/.test(text)) onWord(text, e.target); // the sort arrows of a table header
+        if (text && !/^[⇅▲▼]$/.test(text)) onWord(fullWord(text, e.target), e.target); // the sort arrows of a table header
     });
 }

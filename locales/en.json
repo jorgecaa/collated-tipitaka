@@ -434,6 +434,7 @@
     "apparatus.omits": "omits",
     "apparatus.omit": "omit",
     "apparatus.abbreviates": "abbreviates",
+    "apparatus.idem": "idem",
     "apparatus.abbreviated-passage": "abbreviates the passage",
     "apparatus.absent": "the edition does not contain this text",
     "apparatus.unknown.unreached": "its text does not reach this place",
