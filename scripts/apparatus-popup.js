@@ -444,10 +444,13 @@ class ApparatusPopup {
             // Variant witnesses with the same reading or silence share one row; an unreliable one
             // (a reading the collation set aside, `unreliable`) has a row of its own, in orange
             const unreliable = details?.unreliable || [];
+            // a reading that is the passage written in full where the base abbreviates (`inFull`)
+            const inFull = details?.inFull || [];
             for (const [wit, reading, silence, freq, note] of readings) {
                 const isUnreliable = unreliable.includes(wit);
-                const key = (isUnreliable ? 'u ' : '') + (reading ? `r ${reading}` : `s ${silence}`);
-                if (!rows.has(key)) rows.set(key, { reading, silence, wits: [], unreliable: isUnreliable });
+                const isFull = !!reading && inFull.includes(wit);
+                const key = (isUnreliable ? 'u ' : '') + (isFull ? 'f ' : '') + (reading ? `r ${reading}` : `s ${silence}`);
+                if (!rows.has(key)) rows.set(key, { reading, silence, wits: [], unreliable: isUnreliable, full: isFull });
                 rows.get(key).wits.push([wit, freq]);
                 if (note) notes.push([[wit], note]);
             }
@@ -460,7 +463,7 @@ class ApparatusPopup {
                 if (row && !row.wits.some(([w]) => w === wit)) row.wits.push([wit]);
             }
             if (rows.size || unknown.length || referred.length || absent.length) entry.appendChild(table);
-            for (const [key, { reading, silence, wits, unreliable: isUnreliable }] of rows) {
+            for (const [key, { reading, silence, wits, unreliable: isUnreliable, full: isFull }] of rows) {
                 const isBase = key === 'base';
                 const cell = create('td', { class: 'ap-sigla' });
                 wits.forEach(([wit, freq], i) => {
@@ -497,6 +500,7 @@ class ApparatusPopup {
                     national || isBase ? wordZoomButton() : [],
                 ) : create('td', { class: 'ap-silence' }, silence === 'omits' ? t('apparatus.omits')
                     : silence === 'abbreviates' ? t('apparatus.abbreviates') : silence);
+                if (isFull) readingCell.appendChild(create('span', { class: 'ap-in-full' }, ` ${t('apparatus.inFull')}`));
                 // A v.l. is a report of another reading, not the edition's own reading.
                 const count = new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
                 const description = t('apparatus.attestation', { count });

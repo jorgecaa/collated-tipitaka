@@ -34,6 +34,7 @@ export function publicApparatus(apparatus) {
             const pageText = Object.fromEntries(Object.entries(details?.pageText || {})
                 .filter(([wit]) => !cambodianWitness.test(wit)));
             const unreliable = (details?.unreliable || []).filter(wit => !cambodianWitness.test(wit));
+            const inFull = (details?.inFull || []).filter(wit => !cambodianWitness.test(wit));
             const concordFreq = Object.fromEntries(concord.filter(wit => details.concordFreq?.[wit] != null)
                 .map(wit => [wit, details.concordFreq[wit]]));
             const notes = (details?.notes || []).map(([witnesses, note]) =>
@@ -43,7 +44,7 @@ export function publicApparatus(apparatus) {
             const publicEntry = [word, length, number, quotesCambodian ? publicNote(number, publicReadings) : text,
                 lemma, publicReadings, pages, publicFacs];
             if (details?.baseFreq != null || concord.length || unknown.length || unavailable.length || notes.length
-                || unreliable.length) {
+                || unreliable.length || inFull.length) {
                 publicEntry.push({ ...(details.baseFreq != null && { baseFreq: details.baseFreq }),
                     ...(concord.length && { concord }),
                     ...(unavailable.length && { unavailable }),
@@ -51,6 +52,7 @@ export function publicApparatus(apparatus) {
                     ...(Object.keys(spelling).length && { spelling }),
                     ...(Object.keys(pageText).length && { pageText }),
                     ...(unreliable.length && { unreliable }),
+                    ...(inFull.length && { inFull }),
                     ...(Object.keys(concordFreq).length && { concordFreq }),
                     ...(notes.length && { notes }) });
             }

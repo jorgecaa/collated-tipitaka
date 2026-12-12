@@ -51,11 +51,13 @@ export function editionReadingSpans(text, reading) {
     return spans;
 }
 
-// The printed clause of each witness, including any editorial verb.
+// The printed clause of each witness, including any editorial verb. What follows «‖» are the
+// readings the note shows but does not cite (the unreliable ones, bare: foureditions 2026-12-11,
+// «‖ Sᵉ apaharite; Cᵉ omits»): clauses of their own, not part of the clause before the mark.
 const SIGLUM = { 'Bᵉ': 'Be', 'Cᵉ': 'Ce', 'Eᵉ': 'Ee', 'Sᵉ': 'Se', 'Kᵉ': 'Ke', 'Mᵉ': 'Ms' };
 export function visibleClauses(text) {
     const out = {};
-    for (const clause of text.replace(/^[^\]]*\] /, '').split('; ')) {
+    for (const clause of text.replace(/^[^\]]*\] /, '').split(/; | ?‖ ?/).filter(Boolean)) {
         const tokens = clause.split(' '), witnesses = [];
         while (tokens.length && SIGLUM[tokens[0]]) witnesses.push(SIGLUM[tokens.shift()]);
         const reading = tokens.join(' ').replace(/\s+(throughout|similarly throughout.*)$/, '');

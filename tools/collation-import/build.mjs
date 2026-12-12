@@ -33,8 +33,11 @@
 //               concordant are those of `agree3`/`agree2`, and of `declared` (a form declared
 //               beforehand: the opening «Sāvatthinidānaṃ» as each edition writes it); also the
 //               unreliable ones (`<rdg … unreliable="true"/>`: a reading or omission the collation
-//               set aside, carried by the note, foureditions 2026-12-09), listed in `unreliable`
-//   details     {baseFreq?, concord?, concordFreq?, unknown?, notes?}: concord lists the witnesses that agree
+//               set aside, carried by the note, foureditions 2026-12-09), listed in `unreliable`;
+//               the note's text lists them again, bare, after «‖» (foureditions 2026-12-11)
+//   details     {baseFreq?, concord?, concordFreq?, unknown?, notes?, inFull?}: inFull lists the witnesses
+//               whose reading is the passage written in full where the base abbreviates (`<rdg full="true">`,
+//               foureditions 2026-12-11); concord lists the witnesses that agree
 //               with the base lemma and concordFreq gives their individual frequencies.
 //               unknown is [[witness, cause, like?], …] for witnesses without an asserted reading.
 //               spelling is {witness: form} for those of unknown whose difference creates no
@@ -276,6 +279,7 @@ export function parseCollatedXml(xml, data = {}) {
             let msAt = '';
             const visible = visibleClauses(text);
             const unreliable = new Set();
+            const inFull = new Set();      // a reading written in full where the base abbreviates (`full="true"`)
             const unreliableFacs = {};
             for (const rdg of (appMatch?.[2] || '').matchAll(/<rdg\b([^>]*)(?:\/>|>[\s\S]*?<\/rdg>)/g)) {
                 const r = attributes(rdg[1]);
@@ -284,6 +288,7 @@ export function parseCollatedXml(xml, data = {}) {
                     if (wit == 'Ke') kePage = ((r.at || '').match(/^Kh (\d+:\d+)#/) || [])[1] || kePage;
                     if (wit == 'Ms') msAt = r.at || '';
                     if (r.unreliable === 'true') unreliable.add(wit);
+                    if (r.full === 'true') inFull.add(wit);
                     // the page an unreliable reading is on, where the note cites no page of its edition
                     // (foureditions 2026-12-09: «dice que la imagen del escaneo no está disponible»)
                     if (r.unreliable === 'true' && r.facs) unreliableFacs[wit] = r.facs;
@@ -346,6 +351,7 @@ export function parseCollatedXml(xml, data = {}) {
                          pages: ['M', 'V', 'P', 'T'].map(ed => app[`page-${ed}`] || pages[ed]), facs, lemmaWords,
                          ...(concord.length && { concord }),
                          ...(unreliable.size && { unreliable: [...unreliable].sort() }),
+                         ...(inFull.size && { inFull: [...inFull].sort() }),
                          ...(unknown.length && { unknown }),
                          ...(Object.keys(spelling).length && { spelling }),
                          ...(Object.keys(pageText).length && { pageText }),
@@ -519,10 +525,10 @@ export function buildBook(dir, book, data, frequency = corpusFrequency(dir).coun
         if (ok) lemmaOk++;
         const entry = [word, len, note.n, note.text, note.lemma, note.readings, note.pages, note.facs];
         const baseFreq = frequency(note.lemma);
-        if (baseFreq !== undefined || note.concord || note.unknown || note.notes || note.unreliable) {
+        if (baseFreq !== undefined || note.concord || note.unknown || note.notes || note.unreliable || note.inFull) {
             entry.push({ baseFreq, concord: note.concord, concordFreq: note.concordFreq,
                 unknown: note.unknown, spelling: note.spelling, pageText: note.pageText,
-                unreliable: note.unreliable, notes: note.notes });
+                unreliable: note.unreliable, inFull: note.inFull, notes: note.notes });
         }
         ((out[file] ??= {})[line] ??= []).push(entry);
     }
