@@ -135,6 +135,35 @@ const escapeHtml = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&l
 const ELISION = /(…|။)<w abbr>[^<]*<\/w>[^\s<…။]*(…|။)/g;
 const spaceElisions = html => html.replace(ELISION, elision => ` ${elision} `);
 
+// A note with no lemma (an insertion) whose reading is the next words of the text: [k, len, lemma,
+// readings, details] with those words as the lemma and the editions that read them moved to the base's
+// (details.concord); the entry as it was otherwise.
+const plainWord = w => w.normalize('NFC').toLowerCase().replace(/ṁ/g, 'ṃ').replace(/[^a-zāīūṃṅñṭḍṇḷ]/g, '');
+function passageAfter(words, k, len, readings, details) {
+    const textAfter = n => words.slice(k + 1, k + 1 + n)
+        .map(w => plainWord(TextProcessor.convert(TextProcessor.convertFromMixed(w.textContent), Script.RO)));
+    for (const [, reading] of readings) {
+        const parts = (reading || '').split(/\s+/).map(plainWord).filter(Boolean);
+        if (!parts.length || k + parts.length >= words.length) continue;
+        if (textAfter(parts.length).join(' ') !== parts.join(' ')) continue;
+        const same = readings.filter(([, r]) => r && r.split(/\s+/).map(plainWord).filter(Boolean).join(' ') === parts.join(' '));
+        const concord = [...(details?.concord || []), ...same.map(([wit]) => wit)];
+        const concordFreq = { ...(details?.concordFreq || {}) };
+        same.forEach(([wit, , , freq]) => { if (freq !== undefined) concordFreq[wit] = freq; });
+        return [k + parts.length, parts.length, reading, readings.filter(r => !same.includes(r)),
+            { ...(details || {}), concord, concordFreq }];
+    }
+    return [k, len, '', readings, details];
+}
+
+function insertionOn(word, readings) {
+    // basicConvert: the word's letters only, not capitalised as the start of a sentence
+    const anchor = TextProcessor.basicConvert(TextProcessor.convertFromMixed(word.textContent), Script.RO).replace(/^[^a-zāīūṃṁṅñṭḍṇḷ']+|[^a-zāīūṃṁṅñṭḍṇḷ']+$/gi, '');
+    if (!anchor) return ['', readings];
+    return [anchor, readings.map(([wit, reading, silence, ...rest]) => reading ? [wit, `${anchor} ${reading}`, silence, ...rest]
+        : silence === 'abbreviates' ? [wit, `${anchor} …pe…`, '', ...rest] : [wit, reading, silence, ...rest])];
+}
+
 // file ids that have an apparatus (tools/collation-import/apparatus-index.mjs). The build bundles the
 // list (virtual:apparatus-files in vite.config.js); the dev server asks for it, once. If it can not
 // be loaded every file is tried, as the missing ones just have no apparatus.
@@ -640,8 +669,16 @@ export class FileDisplay {
             list.push(entry);
             apparatusData.set(el, list);
         };
-        for (const [k, len, num, text, lemma, readings, pages, facs, details] of entries) {
+        for (let [k, len, num, text, lemma, readings, pages, facs, details] of entries) {
             if (!words[k]) continue;
+            // a note with no lemma ("Kᵉ Sᵉ insert …pe… ‖ Cᵉ Eᵉ maraṇadhamme … pariyesamāno") whose
+            // reading is the words of the text right after its place: those words are its lemma, and
+            // the editions that read them agree with the base (Jorge, 2026-12-12: Bᵉ was missing from it)
+            if (!lemma) [k, len, lemma, readings, details] = passageAfter(words, k, len, readings, details);
+            // a true insertion (the base has nothing there): shown on the word it follows, "samāno" in
+            // the base, "samāno maraṇadhamme … pariyesamāno" or "samāno …pe…" in the editions that add
+            // to it, so that the base has its row and the entry its lemma (Jorge, 2026-12-12)
+            if (!lemma) [lemma, readings] = insertionOn(words[k], readings);
             // the lemma with the apostrophes of its words in the text (the collation drops them)
             const lemmaWords = words.slice(Math.max(0, k - len + 1), k + 1)
                 .map(w => TextProcessor.convert(TextProcessor.convertFromMixed(w.textContent), Script.RO));
