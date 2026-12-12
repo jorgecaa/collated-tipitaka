@@ -132,7 +132,8 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-entry > .ap-num { position: static; margin-bottom: 0.1rem; }
 #apparatus-popup .ap-readings { border-collapse: collapse; width: 100%; }
 #apparatus-popup .ap-readings td { padding: 0.1rem 0.4rem 0.1rem 0; vertical-align: top; }
-#apparatus-popup .ap-sigla { font-weight: bold; }
+/* the sigla of a row on one line: a long reading wraps, not its editions (Jorge, 2026-12-11) */
+#apparatus-popup .ap-sigla { font-weight: bold; white-space: nowrap; }
 #apparatus-popup .ap-witness { display: inline-block; white-space: nowrap; }
 #apparatus-popup .ap-frequency { margin-left: 0.2em; font-size: 0.85em; font-weight: normal; font-variant-numeric: tabular-nums; color: var(--icon-color); }
 #apparatus-popup td.ap-attestation { width: 1px; white-space: nowrap; padding-right: 0.75rem; text-align: right; font-size: 0.85em; font-weight: bold; font-variant-numeric: tabular-nums; color: var(--reference-green); }
@@ -141,8 +142,11 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-notes ul { margin: 0.15rem 0 0; padding-inline-start: 1.25em; }
 #apparatus-popup .ap-dop-error { color: var(--pin-color); }
 #apparatus-popup .ap-unavailable, #apparatus-popup .ap-abbreviated-passage, #apparatus-popup .ap-absent { color: var(--icon-color); }
-#apparatus-popup tr.ap-unreliable, #apparatus-popup tr.ap-unreliable .ap-wit, #apparatus-popup tr.ap-unreliable .ap-text { color: var(--warning-color); }
-#apparatus-popup .ap-unreliable-mark { font-size: 0.85em; }
+/* an unreliable reading: in black (the ink), not in the blue of the national editions, with the warning triangle */
+#apparatus-popup tr.ap-unreliable, #apparatus-popup tr.ap-unreliable .ap-wit, #apparatus-popup tr.ap-unreliable .ap-text { color: var(--ink); }
+#apparatus-popup .ap-unreliable-mark { display: inline-block; margin-right: 0.3em; line-height: 0; vertical-align: -0.12em; cursor: help; }
+#apparatus-popup .ap-unreliable-mark svg { display: block; }
+#apparatus-popup td.ap-unreliable-count { color: var(--warning-color); }
 #apparatus-popup .ap-national { color: var(--scan-link-color); }
 #apparatus-popup .ap-scan { cursor: pointer; }
 #apparatus-popup .ap-scan:hover { text-decoration: underline; }

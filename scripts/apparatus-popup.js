@@ -12,6 +12,7 @@ import { editionScan, pageMedia, scannedEditions, MS_LICENSE_LABEL, SCAN_TRANSIT
 import { dpdCredit, popupFoot, reportDialog } from './report-dialog.js';
 import { frameBusy, frameKept, makePopupFrame, pointerNear, popupBar, resetFrame } from './popup-frame.js';
 import { escapeLayer, LAYER } from './layers.js';
+import { WARNING_SIGN } from './warning-sign.js';
 
 const SHOW_DELAY = 500;   // ms over a word before the popup opens (time to start a selection first)
 const HIDE_DELAY = 300;   // ms after leaving, so the pointer can move into the popup
@@ -442,7 +443,7 @@ class ApparatusPopup {
                         && !readings.some(([w]) => w === wit)).map(([wit]) => [wit, details?.concordFreq?.[wit]])],
             });
             // Variant witnesses with the same reading or silence share one row; an unreliable one
-            // (a reading the collation set aside, `unreliable`) has a row of its own, in orange
+            // (a reading the collation set aside, `unreliable`) has a row of its own, with a warning triangle
             const unreliable = details?.unreliable || [];
             // a reading that is the passage written in full where the base abbreviates (`inFull`)
             const inFull = details?.inFull || [];
@@ -505,17 +506,20 @@ class ApparatusPopup {
                 const count = new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
                 const description = t('apparatus.attestation', { count });
                 if (isUnreliable) {
-                    // Jorge, 2026-12-09: «de color naranjo de advertencia, con el mensaje entre
-                    // paréntesis (unreliable) al lado derecho de la lectura»
-                    // «que un tooltip diga que no cruzó el umbral del motor para ser aprobado»
+                    // Jorge, 2026-12-11: the reading bare, in black, with the warning triangle before
+                    // it; on hover, that it may be wrong and must be checked strictly; its count (+n) in orange
                     const why = t('apparatus.unreliableTitle');
                     readingCell.title = why;
-                    readingCell.appendChild(create('span', { class: 'ap-unreliable-mark', title: why, 'aria-label': why }, ` ${t('apparatus.unreliable')}`));
-                    table.appendChild(create('tr', { class: 'ap-unreliable' }, cell, readingCell, create('td', {})));
+                    const mark = create('span', { class: 'ap-unreliable-mark', role: 'img', title: why, 'aria-label': why });
+                    mark.innerHTML = WARNING_SIGN;
+                    readingCell.insertBefore(mark, readingCell.firstChild);
+                }
+                const countCell = create('td', { class: isUnreliable ? 'ap-attestation ap-unreliable-count' : 'ap-attestation',
+                    title: description, 'aria-label': description }, `+${count}`);
+                if (isUnreliable) {
+                    table.appendChild(create('tr', { class: 'ap-unreliable' }, cell, readingCell, countCell));
                     continue;
                 }
-                const countCell = create('td', { class: 'ap-attestation', title: description, 'aria-label': description },
-                    `+${count}`);
                 table.appendChild(create('tr', { class: national ? 'ap-edition' : null }, cell, readingCell, countCell));
             }
             const stated = new Set([...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0])));
