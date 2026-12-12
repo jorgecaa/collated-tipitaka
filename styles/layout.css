@@ -39,6 +39,11 @@ html, body { height: 100%; overflow: hidden; margin: 0; }
 [data-theme="dark"] .theme-toggle .icon-sun { display: inline; }
 /* the dedication under the title bar; the two are always shown */
 #dedication { margin: 0; padding: 3pt 8pt; text-align: center; font-style: italic; font-size: 0.9rem; border-bottom: 1px solid var(--ink); background-color: var(--paper); }
+/* the unit being read, between the tabs and the text (location-strip.js): drawn like the dedication, in
+   the blue of the tree's way to the text being read (Jorge, 2026-12-11) */
+#location-strip { flex: 0 0 auto; margin: 0; padding: 3pt 8pt; text-align: center; font-size: 0.9rem; border-bottom: 1px solid var(--ink);
+    background-color: var(--paper); color: var(--tree-way-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#text-view-area.no-tabs #location-strip { display: none; }
 /* the language menu is offered only when there is more than one language */
 body.single-language .lang-toggle { display: none !important; }
 /* the logo at the far left of the bar, out of the flow like the language menu, so that the title stays centred */
@@ -182,10 +187,8 @@ button.related-subcommentary, button.related-back-to-text {
 }
 button.related-subcommentary, button.related-back-to-text { background-color: var(--highlight-bg); }
 button.related-subcommentary:hover, button.related-back-to-text:hover { background-color: var(--highlight-strong-bg); }
-@media (pointer: coarse) {
-    .related-head { min-height: 49px; }
-    button.related-subcommentary, button.related-back-to-text { min-height: 44px; }
-}
+.touch-input .related-head { min-height: 49px; }   /* a finger (input-mode.js) */
+.touch-input button.related-subcommentary, .touch-input button.related-back-to-text { min-height: 44px; }
 .related-close { flex: 0 0 auto; background-color: var(--paper); color: var(--ink); }
 .related-close:hover { background-color: var(--accent-bg); color: var(--accent-text); }
 

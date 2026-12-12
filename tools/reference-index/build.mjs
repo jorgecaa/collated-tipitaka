@@ -36,6 +36,9 @@ import { referenceKey } from '../../scripts/reference-key.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TEXT = path.join(HERE, '..', '..', 'public', 'text');
 const OUT = path.join(HERE, '..', '..', 'data', 'reference-index.json');
+// where each unit of a text starts, with its reference and its title, for the strip above the text
+// that says what is being read (scripts/location-strip.js): {fileId: [[line, id, title], …]}, by line
+const UNITS_OUT = path.join(HERE, '..', '..', 'data', 'reference-units.json');
 
 const BY_CHAPTER = new Set(['s0501m', 's0519m']); // the Khuddakapāṭha and the Nettippakaraṇa
 const BODY = new Set(['bod', 'gax', 'gae', 'ind', 'uni']); // paragraph lines, as note-tag.js reads them
@@ -330,7 +333,7 @@ function readTable(dir) {
     return lines.slice(1).filter(line => line.trim()).map((line, order) => {
         const fields = line.split('\t');
         const cst = fields[at.cst], page = fields[at.page];
-        return { id: fields[at.id], book: fields[at.book], title: plain(fields[at.title]), cst,
+        return { id: fields[at.id], book: fields[at.book], title: plain(fields[at.title]), name: (fields[at.title] || '').trim(), cst,
             code: cst.split(':')[0], page: page ? pageNumber(page) : null, order };
     });
 }
@@ -343,7 +346,7 @@ function build(dir) {
         if (BOOKS[row.code]) groups.set(row.code, (groups.get(row.code) || []).concat(row));
         else without.push(row.id);
     });
-    const refs = {}, spread = new Map(), duplicates = [], report = {}, unplaced = [], untitled = [];
+    const refs = {}, units = {}, spread = new Map(), duplicates = [], report = {}, unplaced = [], untitled = [];
     for (const code of Object.keys(BOOKS)) {   // in the order of the texts
         const group = groups.get(code);
         if (!group) continue;
@@ -357,6 +360,8 @@ function build(dir) {
             count.methods[hit.method] = (count.methods[hit.method] || 0) + 1;
             count.sections[hit.matched ? 'named' : hit.section ? 'above' : 'none']++;
             if (!hit.section) untitled.push(row.id);
+            // the unit starts at its title, or at its line when it has none
+            (units[hit.fileId] || (units[hit.fileId] = [])).push([hit.section || hit.line, row.id, row.name]);
             const key = referenceKey(row.id);
             if (key in refs) duplicates.push(row.id);
             else refs[key] = [hit.fileId, hit.section, hit.line];
@@ -374,7 +379,8 @@ function build(dir) {
         }
     }));
     const unused = [...Object.keys(CORRECTED), ...EACH_PARAGRAPH].filter(id => !rows.some(row => row.id == id));
-    return { rows, without, refs, duplicates, report, unplaced, untitled, folded, own, unused };
+    for (const list of Object.values(units)) list.sort((a, b) => a[0] - b[0]);
+    return { rows, without, refs, units, duplicates, report, unplaced, untitled, folded, own, unused };
 }
 
 const list = (ids, most = 12) => `${ids.slice(0, most).join(', ')}${ids.length > most ? ` … (${ids.length})` : ''}`;
@@ -403,8 +409,11 @@ function main() {
     const json = JSON.stringify({ source: "foureditions, data/derived/foureditions.tsv: each unit's id and the line of public/text where it starts",
         refs: built.refs });
     fs.writeFileSync(OUT, json + '\n');
+    const unitsJson = JSON.stringify(built.units);
+    fs.writeFileSync(UNITS_OUT, unitsJson + '\n');
     print(built);
     console.log(`Wrote ${path.relative(process.cwd(), OUT)} (${(json.length / 1024).toFixed(0)} kB, ${Object.keys(built.refs).length} keys)`);
+    console.log(`Wrote ${path.relative(process.cwd(), UNITS_OUT)} (${(unitsJson.length / 1024).toFixed(0)} kB, ${Object.values(built.units).reduce((n, l) => n + l.length, 0)} units in ${Object.keys(built.units).length} files)`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) == fileURLToPath(import.meta.url)) main();

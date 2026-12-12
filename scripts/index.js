@@ -1,4 +1,5 @@
 import './vendor.js'; // first: the globals the other modules use ($, dialogPolyfill)
+import './input-mode.js'; // a finger or a mouse: the class touch-input of <html>, before anything is drawn
 import { qs, qsa, create, append, empty, fromHtml, on } from './dom.js';
 import { initTranslationToggle } from './translation.js';
 import { paliScriptInfo } from './pali-script.js';
@@ -18,6 +19,7 @@ import { dpdPanel } from './dpd-panel.js';
 import { grammarCard } from './grammar-card.js';
 import { FileDisplay } from './file-display.js';
 import { initCopyText } from './copy-text.js';
+import { initLocationStrip } from './location-strip.js';
 import { initReadingWidth } from './reading-width.js';
 import { applyTheme } from './theme.js';
 import { MobileReader } from './mobile-reader.js';
@@ -150,6 +152,7 @@ qs('.theme-toggle').addEventListener('click', () => {
 });
 initCopyText();
 initReadingWidth();
+initLocationStrip(); // the unit being read, between the tabs and the text
 // the button next to Text: hides the page marks, or shows them again in the last format chosen in the menu
 function updatePageTagToggle(val) {
     if (val != 'none') appSettings.set('pageTagShownFormat', val);

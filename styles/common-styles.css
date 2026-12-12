@@ -21,7 +21,7 @@ body {
  * left, under the mouse on the buttons of the top bar, and in the tabs and fold buttons of the
  * dictionary panel, the red pin that keeps a popup open (--pin-color), and the blue of the tree's
  * way to the text being read: the down chevrons of the unfolded branches and the text of the active
- * tab (--tree-way-color), the purple part of speech at the top right of the grammar card
+ * tab, and the strip above the text that names the unit being read (--tree-way-color), the purple part of speech at the top right of the grammar card
  * (--pos-color), and the light grey under the page of the Thai edition, shown as text beside the
  * apparatus popup (--text-page-bg).
  * In the dark theme (below) the ink is light and the paper dark: the same rules, inverted.
@@ -507,17 +507,18 @@ div.menu-item-dialog {
     }
 }
 
-/* A finger, not a mouse (pointer: coarse): every control at least 44 px each way, the size the
-   platform guides ask for (WCAG 2.5.5, Apple HIG); with a mouse the 24 px of WCAG 2.5.8 hold */
-@media (pointer: coarse) {
-    #search-bar-div .button, .title-bar .button, .pane-close, .coll-button, .tab-list-button,
-    .custom-radio .option, .custom-radio .group, .menu-list-item, .tab-head, .tab-list-item, .tab-menu-item,
-    .pitaka-tree .tree-divider, .pitaka-tree li > a, .options-close {
-        min-height: 44px; box-sizing: border-box;
-    }
-    #search-bar-div .search-center .button, #search-bar-div > button.button, #search-bar-div #apparatus-toggle,
-    .title-bar .button, .pane-close, .coll-button, .tab-list-button, .options-close { min-width: 44px; }
-    .pitaka-tree li > a, .tab-list-item, .tab-menu-item, .menu-list-item { display: flex; align-items: center; }
-    .pitaka-tree .tree-divider { display: flex; align-items: center; }
-    .help-button { display: inline-block; min-width: 44px; min-height: 44px; text-align: center; }
+/* A finger, not a mouse (.touch-input on <html>, set by input-mode.js from the input in use): every
+   control at least 44 px each way, the size the platform guides ask for (WCAG 2.5.5, Apple HIG);
+   with a mouse the 24 px of WCAG 2.5.8 hold */
+.touch-input #search-bar-div .button, .touch-input .title-bar .button, .touch-input .pane-close, .touch-input .coll-button,
+.touch-input .tab-list-button, .touch-input .custom-radio .option, .touch-input .custom-radio .group, .touch-input .menu-list-item,
+.touch-input .tab-head, .touch-input .tab-list-item, .touch-input .tab-menu-item, .touch-input .pitaka-tree .tree-divider,
+.touch-input .pitaka-tree li > a, .touch-input .options-close, .touch-input .side-tab {
+    min-height: 44px; box-sizing: border-box;
 }
+.touch-input #search-bar-div .search-center .button, .touch-input #search-bar-div > button.button,
+.touch-input #search-bar-div #apparatus-toggle, .touch-input .title-bar .button, .touch-input .pane-close,
+.touch-input .coll-button, .touch-input .tab-list-button, .touch-input .options-close { min-width: 44px; }
+.touch-input .pitaka-tree li > a, .touch-input .tab-list-item, .touch-input .tab-menu-item, .touch-input .menu-list-item { display: flex; align-items: center; }
+.touch-input .pitaka-tree .tree-divider { display: flex; align-items: center; }
+.touch-input .help-button { display: inline-block; min-width: 44px; min-height: 44px; text-align: center; }

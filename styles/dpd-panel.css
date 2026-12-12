@@ -740,15 +740,11 @@ body.dpd-bottom #dpd-panel .dpd-resize::before {
 .dpd-resize-cover.rows { cursor: row-resize; }
 .dpd-resize-cover.rows .dpd-resize-guide { right: 0; bottom: auto; width: auto; height: 2px; }
 /* a finger: the side edge wider too */
-@media (pointer: coarse) {
-    #dpd-panel .dpd-resize { left: -12px; width: 24px; }
-}
+.touch-input #dpd-panel .dpd-resize { left: -12px; width: 24px; }
 
-/* the header's buttons: at least 24 px each way (WCAG 2.5.8); 44 px for a finger */
+/* the header's buttons: at least 24 px each way (WCAG 2.5.8); 44 px for a finger (input-mode.js) */
 #dpd-panel .dpd-head .dpd-actions button { min-width: 24px; min-height: 24px; justify-content: center; }
-@media (pointer: coarse) {
-    #dpd-panel .dpd-head .dpd-actions button, #dpd-panel .dpd-head .dpd-hide-button,
-    #dpd-panel .dpd-tab, #dpd-panel .dpd-search-go { min-width: 44px; min-height: 44px; }
-    #dpd-panel .dpd-search input { min-height: 44px; }
-    #dpd-panel .dpd-top { padding-right: 52px; }
-}
+.touch-input #dpd-panel .dpd-head .dpd-actions button, .touch-input #dpd-panel .dpd-head .dpd-hide-button,
+.touch-input #dpd-panel .dpd-tab, .touch-input #dpd-panel .dpd-search-go { min-width: 44px; min-height: 44px; }
+.touch-input #dpd-panel .dpd-search input { min-height: 44px; }
+.touch-input #dpd-panel .dpd-top { padding-right: 52px; }
