@@ -45,6 +45,9 @@ server-data/apparatus-full/
 # scans of the national editions for the apparatus popup: built by tools/edition-scans/build.py
 # and copied to each install, never committed
 server-data/edition-scans/
+# scans of the commentaries: built by tools/commentary-scans/build.py (its cache of sheets is in
+# node_modules/.cache/commentary-scans/); copied to each install
+server-data/commentary-scans/
 
 # the problems readers report from the popups (server/report): written by the server, never committed
 server-data/db/reports.db

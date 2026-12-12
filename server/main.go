@@ -129,8 +129,15 @@ func main() {
 	if err := scans.Init(scansPath); err != nil {
 		color.Yellow("Scans not available (%s): %s", scansPath, err)
 	}
+	// the commentaries' scans (tools/commentary-scans/build.py): their own index and folders, served
+	// under /scans/ too (a file the first directory does not have is looked for in the second)
+	commentaryScansPath := getPathToFile(filepath.Join("server-data", "commentary-scans"))
+	if err := scans.AddIndex(commentaryScansPath); err != nil {
+		color.Yellow("Scans of the commentaries not available (%s): %s", commentaryScansPath, err)
+	}
 	app.Get("/scan-ref", scans.HandleScanRef)
 	app.Static("/scans", scansPath, fiber.Static{MaxAge: 86400})
+	app.Static("/scans", commentaryScansPath, fiber.Static{MaxAge: 86400})
 
 	// Scans of the national editions, shown by the apparatus popup next to their readings
 	editionScansPath := getPathToFile(filepath.Join("server-data", "edition-scans"))

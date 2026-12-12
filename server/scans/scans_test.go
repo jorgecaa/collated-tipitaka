@@ -254,3 +254,39 @@ func TestHandleScanRefErrorsAndMultiVolume(t *testing.T) {
 		}
 	})
 }
+
+func TestAddIndexCommentaryScans(t *testing.T) {
+	app := setupScansApp(t)
+	t.Cleanup(func() { folderDirs = map[string]string{} })
+	other := t.TempDir()
+	add := index{
+		Files:   map[string]textFile{"ga1": {Volumes: map[string]string{"1": "a11-mn1-mulapannasa-1"}, Marks: []string{"1.5", "1.6"}}},
+		Folders: map[string]folder{"a11-mn1-mulapannasa-1": {LastPage: 429, Missing: []int{420, 421}}},
+	}
+	data, _ := json.Marshal(add)
+	if err := os.WriteFile(filepath.Join(other, "vri_index.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(other, "a11-mn1-mulapannasa-1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(other, "a11-mn1-mulapannasa-1", "0005.png"), []byte("png"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := AddIndex(other); err != nil {
+		t.Fatal(err)
+	}
+	status, _, r := queryScanRef(t, app, "file=ga1&m=1.5")
+	if status != http.StatusOK || r.Status != "ok" || r.URL != "/scans/a11-mn1-mulapannasa-1/0005.png" || r.LastPage != 429 {
+		t.Fatalf("got HTTP %d, %+v", status, r)
+	}
+	if _, _, r := queryScanRef(t, app, "file=ga1&m=1.420"); r.Status != "missing" {
+		t.Fatalf("page 420: got status %q, want missing", r.Status)
+	}
+	if _, _, r := queryScanRef(t, app, "file=ba5&m=1.378"); r.Status == "" {
+		t.Fatalf("the root index was lost: %+v", r)
+	}
+	if err := AddIndex(other); err == nil {
+		t.Fatal("adding the same texts twice must fail")
+	}
+}

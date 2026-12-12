@@ -391,7 +391,7 @@ class ScanPanel {
             this.view.appendChild(this.missingPage(page));
         } else {
             const name = String(page).padStart(4, '0');
-            const volume = this.volume.folder.replace(/^\d+-/, '');
+            const volume = this.volume.folder.replace(/^a?\d+-/, '');
             this.viewer.load(`/scans/${this.volume.folder}/${name}.png`, t('scan.page-label', { volume, page }), {
                 loading: (loading => { loading.classList.add('scan-image-message'); return loading; })(UT('dpd.loading')),
                 failure: this.missingPage(page),
@@ -424,7 +424,7 @@ class ScanPanel {
     showLabel(p, note) {
         if (!this.volume) return;
         this.labelNote = note || ''; // kept, to show it again when the interface language changes
-        const volume = this.volume.folder.replace(/^\d+-/, '');
+        const volume = this.volume.folder.replace(/^a?\d+-/, '');
         const ref = qs('.scan-ref', this.root);
         ref.textContent = t('scan.page-label', { volume, page: p });
         ref.setAttribute('title', note || '');
