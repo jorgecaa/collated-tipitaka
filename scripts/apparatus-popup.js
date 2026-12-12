@@ -198,6 +198,19 @@ function frameExtra(style) {
 const WIDEST = 40;   // rem: the width limit for long variant rows or tall content
 const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
+// Each row of readings on one line as far as the card allows (Jorge, 2026-12-11): a reading, its
+// magnifier and its count are not broken; the sigla of a row wrap first, and then a black line at
+// their left says that those editions go together. Only when a reading alone is wider than the
+// card do the readings wrap. Run after every layout of the card and when the reader resizes it.
+function fitReadings(root) {
+    root.classList.remove('ap-wrap-readings');
+    if (root.scrollWidth > root.clientWidth + 1) root.classList.add('ap-wrap-readings');
+    qsa('.ap-readings td.ap-sigla', root).forEach(cell => {
+        const tops = new Set(qsa('.ap-witness', cell).map(w => Math.round(w.getBoundingClientRect().top)));
+        cell.classList.toggle('ap-sigla-split', tops.size > 1);
+    });
+}
+
 export function placePopup(root, word) {
     hideWordZoom(root);
     const margin = 8, bottom = visibleBottom();
@@ -250,7 +263,8 @@ export function placePopup(root, word) {
     const variants = qs('.ap-variants', root);
     if (variants && wideLimit > widthLimit) {
         variants.style.width = 'max-content';
-        widthLimit = Math.min(wideLimit, Math.max(widthLimit, variants.offsetWidth));
+        // rounded up: a width rounded down by a fraction of a pixel wraps the row again
+        widthLimit = Math.min(wideLimit, Math.max(widthLimit, Math.ceil(variants.getBoundingClientRect().width)));
         variants.style.width = '';
         root.style.maxWidth = `${widthLimit}px`;
     }
@@ -307,6 +321,14 @@ class ApparatusPopup {
             onPin: pinned => { this.pinned = pinned; },
             onClose: () => this.close(),
             onEnd: () => { if (!this.root.matches(':hover')) this.scheduleHide(); },
+            onResize: () => fitReadings(this.root),
+        });
+        // the rows fitted again after each layout and, where the browser can tell, while resized
+        this.root.addEventListener('popup:layout', () => fitReadings(this.root));
+        if (window.ResizeObserver) new ResizeObserver(() => { if (isVisible(this.root)) fitReadings(this.root); }).observe(this.root);
+        // a font that comes after the card was sized (the icons, a bold face) widens its rows: sized again
+        if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => {
+            if (isVisible(this.root) && !frameKept(this.root) && this.word) placePopup(this.root, this.word);
         });
         on(this.root, 'click', '.rp-open', () => {
             this.hideNow();

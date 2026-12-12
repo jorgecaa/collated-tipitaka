@@ -132,8 +132,14 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-entry > .ap-num { position: static; margin-bottom: 0.1rem; }
 #apparatus-popup .ap-readings { border-collapse: collapse; width: 100%; }
 #apparatus-popup .ap-readings td { padding: 0.1rem 0.4rem 0.1rem 0; vertical-align: top; }
-/* the sigla of a row on one line: a long reading wraps, not its editions (Jorge, 2026-12-11) */
-#apparatus-popup .ap-sigla { font-weight: bold; white-space: nowrap; }
+/* each row on one line as far as the card allows (fitReadings in apparatus-popup.js): the reading,
+   its magnifier and its count are not broken; the sigla wrap first, and a black line at their left
+   then says that those editions go together; the readings wrap only when one is wider than the card */
+#apparatus-popup .ap-sigla { font-weight: bold; }
+#apparatus-popup .ap-readings td.ap-sigla { padding-left: 0.35rem; }
+#apparatus-popup .ap-reading, #apparatus-popup .ap-silence { white-space: nowrap; }
+#apparatus-popup.ap-wrap-readings .ap-reading, #apparatus-popup.ap-wrap-readings .ap-silence { white-space: normal; }
+#apparatus-popup td.ap-sigla.ap-sigla-split { box-shadow: inset 2px 0 0 var(--ink); }
 #apparatus-popup .ap-witness { display: inline-block; white-space: nowrap; }
 #apparatus-popup .ap-frequency { margin-left: 0.2em; font-size: 0.85em; font-weight: normal; font-variant-numeric: tabular-nums; color: var(--icon-color); }
 #apparatus-popup td.ap-attestation { width: 1px; white-space: nowrap; padding-right: 0.75rem; text-align: right; font-size: 0.85em; font-weight: bold; font-variant-numeric: tabular-nums; color: var(--reference-green); }
