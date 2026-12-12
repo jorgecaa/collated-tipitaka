@@ -564,8 +564,12 @@ pb.silent { cursor: default; }
 /* the rule of a page that starts at a title (note-tag.js) is hidden with the title's section */
 .tab-contents.with-scan div[tt]:not(.open) > .page-divider { display: none; }
 #scan-panel { border-left: 1px solid var(--border-color); }
-#scan-panel .scan-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
-#scan-panel .scan-ref { overflow: hidden; text-overflow: ellipsis; font-size: smaller; }
+/* the label centred on the panel, the buttons at its right (Jorge, 2026-12-12): three columns, the
+   middle one the label's, the outer ones equal */
+#scan-panel .scan-head { display: grid; grid-template-columns: 1fr minmax(0, max-content) 1fr; align-items: center; padding: 2px 6px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+#scan-panel .scan-head .scan-ref { grid-column: 2; text-align: center; min-width: 0; font-weight: 600; }   /* a title: semibold */
+#scan-panel .scan-head .scan-tools { grid-column: 3; justify-self: end; }
+#scan-panel .scan-ref { overflow: hidden; text-overflow: ellipsis; font-size: smaller; color: var(--scan-link-color); }   /* book, volume and page, in the blue of the page dividers */
 #scan-panel .scan-rights { flex: 0 0 auto; padding: 2px 6px; border-top: 1px solid var(--border-color); font-size: smaller; }
 #scan-panel .scan-alignment-warning {
     order: -1;
@@ -583,13 +587,13 @@ pb.silent { cursor: default; }
 }
 .tab-contents.stacked > #scan-panel { border-left: none; border-top: 1px solid var(--border-color); }
 
-/* the translation under each paragraph (translation.js): Gentium Plus (SIL, Google Fonts; Latin,
+/* the translation under each paragraph (translation.js): Charis SIL (SIL, since 2026-12-12; Latin,
    Greek and Cyrillic: other scripts fall back to the browser's fonts), a little larger (it looks smaller than Noto Sans),
    apart from the Pāli by a thin line on its left; hidden with the button next to the apparatus */
 .tab-content .line-translation {
     /* one blank line of the text above it: the text's line (1.5) in this font (1.05) */
     display: block; margin: calc(1.5em / 1.05) 0 0.2em; padding-left: 0.6em; border-left: 1px solid var(--ink);
-    font-family: "Gentium Plus", "Noto Sans", serif; font-size: 1.05em; line-height: 1.45; text-align: left; text-indent: 0;
+    font-family: "Charis SIL", "Noto Sans", serif; font-size: 1.05em; line-height: 1.45; text-align: left; text-indent: 0;
     font-weight: normal; font-style: normal; word-spacing: normal;
 }
 /* the credit at the top, in the column of the text */

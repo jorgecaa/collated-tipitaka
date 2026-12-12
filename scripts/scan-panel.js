@@ -16,6 +16,8 @@ import { qs, fromHtml, create, toggle } from './dom.js';
 import { pageDividers, dividerMarks } from './note-tag.js';
 import { keepReading } from './reading-anchor.js';
 import { fitPanels } from './reading-width.js';
+import { bookOf } from './tree-book.js';
+import { TextProcessor } from './pali-script.js';
 
 const READING_MARGIN = 8;   // px below the top edge of the text that count as "read"
 // the M marks a line div holds: for a title, first those of the pages whose divider it holds
@@ -386,8 +388,23 @@ class ScanPanel {
         this.message('');
         if (!this.volume || this.volume.folder != r.folder) {
             this.volume = { folder: r.folder, lastPage: r.lastPage, missing: new Set(r.missing || []),
+                // the label's book (the tree's, in Sinhala; '' until known) and volume (of the M marks)
+                book: '', number: r.volume || '',
                 // printed area of each page (scans/zones.py); without it the whole sheet is shown
                 zones: fetch(`/scans/${r.folder}/_zones.json`).then(x => x.ok ? x.json() : {}).catch(() => ({})) };
+        }
+        // the book of the text the page was asked for (a folder may hold the pages of two); a page
+        // asked for without its file (the next page, the first one at opening) is of the text followed
+        const file = r.file || this.lastText?.fileId;
+        if (file && file !== this.volume.file) {
+            const volume = this.volume;
+            volume.file = file;
+            if (r.volume !== undefined) volume.number = r.volume || '';
+            bookOf(file).then(book => {
+                if (this.volume !== volume || volume.file !== file) return;
+                volume.book = book;
+                if (this.page) this.showLabel(this.page, this.labelNote);
+            });
         }
         this.page = page;
         if (this.volume.missing.has(page)) {
@@ -395,8 +412,7 @@ class ScanPanel {
             this.view.appendChild(this.missingPage(page));
         } else {
             const name = String(page).padStart(4, '0');
-            const volume = this.volume.folder.replace(/^[at]?\d+-/, '');
-            this.viewer.load(`/scans/${this.volume.folder}/${name}.png`, t('scan.page-label', { volume, page }), {
+            this.viewer.load(`/scans/${this.volume.folder}/${name}.png`, this.labelText(page), {
                 loading: (loading => { loading.classList.add('scan-image-message'); return loading; })(UT('dpd.loading')),
                 failure: this.missingPage(page),
                 zone: this.volume.zones.then(zones => zones[name]),
@@ -425,12 +441,21 @@ class ScanPanel {
         }
     }
 
+    labelText(p) {
+        const { book, number } = this.volume;
+        const name = book ? TextProcessor.convert(book, appSettings.get('paliScript')) : '';
+        return !name ? t('scan.page-label-page', { page: p })
+            : number ? t('scan.page-label', { book: name, volume: number, page: p })
+            : t('scan.page-label-no-volume', { book: name, page: p });
+    }
+
+    // the page shown, by its book, volume and page: "Mūlapaṇṇāsapāḷi, vol. 1, p. 170" (Jorge,
+    // 2026-12-12), the book in the reader's script, from the tree
     showLabel(p, note) {
         if (!this.volume) return;
         this.labelNote = note || ''; // kept, to show it again when the interface language changes
-        const volume = this.volume.folder.replace(/^[at]?\d+-/, '');
         const ref = qs('.scan-ref', this.root);
-        ref.textContent = t('scan.page-label', { volume, page: p });
+        ref.textContent = this.labelText(p);
         ref.setAttribute('title', note || '');
     }
 

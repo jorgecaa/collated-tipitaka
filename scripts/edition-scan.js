@@ -12,6 +12,7 @@
 // See server/editionscans and tools/edition-scans/build.py.
 
 import { locale, t } from './i18n.js';
+import { bookOf } from './tree-book.js';
 import { appSettings } from './settings.js';
 import { rightsLink } from './util.js';
 import { append, create, getText, hide, insertBefore, isVisible, show, toggle } from './dom.js';
@@ -384,21 +385,7 @@ const SCAN_YEARS = {
 // cache): the nearest branch above the file named …pāḷi, else the branch that holds it; '' if none
 let tree = null;
 function vriBook(fileId) {
-    tree = tree || fetch('./json/full-tree.json').then(r => r.ok ? r.json() : []).catch(() => []);
-    return tree.then(root => {
-        const find = (nodes, above) => {
-            for (const node of nodes) {
-                const kind = ['m', 'a', 't'].find(k => node[`f${k}`] === fileId);
-                if (kind) return above.map(branch => branch[kind]).filter(Boolean);
-                const found = node.c && find(node.c, above.concat(node));
-                if (found) return found;
-            }
-            return null;
-        };
-        const names = find(root, []) || [];
-        const book = [...names].reverse().find(name => /පාළි$/.test(name)) || names[names.length - 1] || '';
-        return book ? TextProcessor.convert(book, Script.RO) : '';
-    });
+    return bookOf(fileId).then(book => book ? TextProcessor.convert(book, Script.RO) : '');
 }
 
 // The text of a page of the VRI edition in Roman letters, as the other editions keep theirs: the lines
@@ -438,6 +425,7 @@ function scanOf(key) {
         const locator = { volume: volume ? `Vol. ${volume}` : '', page: String(+page) };
         return { ref: mark, scanRef: `/scan-ref?file=${encodeURIComponent(file)}&m=${encodeURIComponent(mark)}`, url: null,
             text: `/text/${file}.txt`, page: raw => vriPageText(raw, mark), book: () => vriBook(file),
+            treeBook: () => bookOf(file),   // in Sinhala, for the label of the scan
             apa: { title: VRI_TITLE, ...locator },
             textApa: { shortAuthor: 'Vipassana Research Institute', year: '2024', title: VRI_TITLE, ...locator } };
     }
@@ -743,13 +731,17 @@ class EditionScan {
             }).catch(() => {});
             this.viewer.clear();
             this.view.appendChild(create('div', { class: 'es-message' }, t('dpd.loading')));
-            fetch(scan.scanRef).then(r => r.ok ? r.json() : null).catch(() => null).then(r => {
+            Promise.all([fetch(scan.scanRef).then(r => r.ok ? r.json() : null).catch(() => null),
+                scan.treeBook().catch(() => '')]).then(([r, book]) => {
                 if (this.shownKey !== shown) return;   // another page was opened meanwhile
                 this.viewer.clear();
                 if (!r || !r.url) { this.view.appendChild(missing()); return; }
-                const volume = (r.folder || '').replace(/^\d+-/, '');
                 if (SCAN_YEARS[r.folder]) this.scanApa.year = String(SCAN_YEARS[r.folder]);
-                const label = t('scan.page-label', { volume, page: r.page });
+                // as the scan panel labels it: book, volume and page (Jorge, 2026-12-12)
+                const bookName = book ? TextProcessor.convert(book, appSettings.get('paliScript')) : '';
+                const label = !bookName ? t('scan.page-label-page', { page: r.page })
+                    : r.volume ? t('scan.page-label', { book: bookName, volume: r.volume, page: r.page })
+                    : t('scan.page-label-no-volume', { book: bookName, page: r.page });
                 this.scanUrl = r.url;
                 this.reference.textContent = `${name} · ${label}`;
                 this.viewer.load(r.url, `${name} ${label}`, {

@@ -29,7 +29,11 @@ the names "Gentium" and "SIL", and a cut copy would be a Modified Version that m
 cc5661d4) only compressed to WOFF2, without transforming the glyph tables, so that every table but
 head (its checksum and the flag WOFF2 sets) is the same byte for byte (FAQ 2.2.1). Its
 unicode-range is all the font has, so that a translation in a script it lacks (Hindi, Thai...)
-downloads nothing. Both licences are copied next to the fonts; their rules go between their own
+downloads nothing. Charis SIL (the translation under each paragraph since 2026-12-12; Gentium Plus
+stays for the editorial documents) is served whole in the same way and for the same reason
+(Reserved Font Names "Charis" and "SIL"): tools/fonts/source/charis-sil/ holds the TTFs of Charis
+SIL 6.200 (Fedora's sil-charis-fonts, as SIL publishes them) compressed to WOFF2 in that way, with
+its OFL. The licences are copied next to the fonts; their rules go between their own
 markers in styles/font-styles.css. Playball comes from the same commit (ofl/playball).
 
 The icons are Lucide (lucide.dev, ISC; the icons it took from Feather, MIT), drawn from the icon
@@ -77,6 +81,7 @@ TITLE = "A Collated Tipit\u0323aka"   # the title bar (index.html), with the com
 GENTIUM_FACES = [  # file, weight, style
     ("Regular", "400", "normal"), ("Italic", "400", "italic"), ("Bold", "700", "normal"), ("BoldItalic", "700", "italic"),
 ]
+CHARIS_FACES = GENTIUM_FACES
 CSS_PATH = os.path.join(ROOT, "styles", "font-styles.css")
 
 ICON_CSS_PATH = os.path.join(ROOT, "styles", "icons.css")
@@ -196,7 +201,7 @@ def own_fonts():
     out_dir = os.path.join(ROOT, "fonts", "gentium-plus")
     os.makedirs(out_dir, exist_ok=True)
     rules.append("/* SIL OFL, see fonts/gentium-plus/OFL.txt (Reserved Font Names \"Gentium\" and \"SIL\": served whole, "
-                 "not cut): the translation under each paragraph, downloaded only when one is shown */")
+                 "not cut): the editorial documents */")
     for face, weight, style in GENTIUM_FACES:
         file = f"GentiumPlus-{face}.woff2"
         src = os.path.join(SOURCE, "gentium-plus", file)
@@ -206,6 +211,20 @@ def own_fonts():
                      f"src: url('../fonts/gentium-plus/{file}') format('woff2'); unicode-range: {ranges}; }}")
         print(f"Gentium Plus {face}: {os.path.getsize(src) // 1024} kB, whole")
     shutil.copyfile(os.path.join(SOURCE, "gentium-plus", "OFL.txt"), os.path.join(out_dir, "OFL.txt"))
+    # Charis SIL: whole, as it is
+    out_dir = os.path.join(ROOT, "fonts", "charis-sil")
+    os.makedirs(out_dir, exist_ok=True)
+    rules.append("/* SIL OFL, see fonts/charis-sil/OFL.txt (Reserved Font Names \"Charis\" and \"SIL\": served whole, "
+                 "not cut): the translation under each paragraph, downloaded only when one is shown */")
+    for face, weight, style in CHARIS_FACES:
+        file = f"CharisSIL-{face}.woff2"
+        src = os.path.join(SOURCE, "charis-sil", file)
+        shutil.copyfile(src, os.path.join(out_dir, file))
+        ranges = as_ranges(set(TTFont(src).getBestCmap()))
+        rules.append(f"@font-face {{ font-family: 'Charis SIL'; font-weight: {weight}; font-style: {style}; font-display: swap; "
+                     f"src: url('../fonts/charis-sil/{file}') format('woff2'); unicode-range: {ranges}; }}")
+        print(f"Charis SIL {face}: {os.path.getsize(src) // 1024} kB, whole")
+    shutil.copyfile(os.path.join(SOURCE, "charis-sil", "OFL.txt"), os.path.join(out_dir, "OFL.txt"))
     rules.append(OWN_END)
     write_rules(OWN_BEGIN, OWN_END, rules)
 
