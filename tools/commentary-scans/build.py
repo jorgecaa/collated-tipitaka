@@ -1,4 +1,5 @@
-"""Scans of the Sixth Council commentaries (aṭṭhakathā), for the scan panel of the commentary texts.
+"""Scans of the Sixth Council commentaries (aṭṭhakathā) and subcommentaries (ṭīkā, TIKA_VOLUMES),
+for the scan panel of their texts.
 
 The source is a folder of PDFs ("atthakatha-side-by-side") in which every sheet holds, on the left,
 a Roman transcription of a page and, on the right, the scanned Burmese page, embedded as one
@@ -25,7 +26,9 @@ the transcription of the page of that number (verify.mjs does it for every mark)
 Not committed (server-data/); copy server-data/commentary-scans/ to each install.
 
 Usage: python3 tools/commentary-scans/build.py PATH/TO/atthakatha-side-by-side [folder…]
-       (the folders to build; none: all. The index is written each time, from what is built.)
+       python3 tools/commentary-scans/build.py PATH/TO/tika-side-by-side [folder…]
+       (the folders to build, of the PDFs in that folder; none: all of them. The index, of the
+       commentaries and the subcommentaries, is written each time from what is built.)
        python3 tools/commentary-scans/build.py PATH/TO/atthakatha-side-by-side --train
        (learns digit_templates.json from the scans in the cache; then build again)
 """
@@ -97,6 +100,48 @@ VOLUMES = [
     ("51_Vism_Visuddhimagga_1.pdf", [("a52-visuddhimagga-1", {"pa": "1"})]),
     ("52_Vism_Visuddhimagga_2.pdf", [("a53-visuddhimagga-2", {"pb": "2"})]),
 ]
+
+# the subcommentaries (ṭīkā), from the PDFs of "tika-side-by-side", in the same way. "6a*a" is the
+# files of 6a whose name ends in "a" after its number (6a0a: the anuṭīkā beside the mūlaṭīkā 6a0).
+# A PDF of two books numbered apart gives two folders.
+_PANCA = ("6c", "6d", "6e", "6f", "6g")
+TIKA_VOLUMES = [
+    ("01_ViT_Saratthadipani_1.pdf", [("t01-vin-saratthadipani-1", {"5a": "1"})]),
+    ("02_ViT_Saratthadipani_2.pdf", [("t02-vin-saratthadipani-2", {"5a": "2"})]),
+    ("03_ViT_Saratthadipani_3.pdf", [("t03-vin-saratthadipani-3", {p: "3" for p in ("5b", "5c", "5d", "5e")})]),
+    ("04_ViT_Vimativinodani_1.pdf", [("t04-vin-vimativinodani-1", {"5i": "1"})]),
+    ("05_ViT_Vimativinodani_2.pdf", [("t05-vin-vimativinodani-2", {"5i": "2"})]),
+    ("06_ViT_Vajirabuddhi.pdf", [("t06-vin-vajirabuddhi", {"5h": ""})]),
+    ("07_ViT_Kankhavitarani.pdf", [("t07-vin-kankhavitarani-tika", {"5k": ""})]),
+    ("08_DiT_Silakkhandhavagga.pdf", [("t08-dn1-silakkhandhavagga", {"ka": "1"})]),
+    ("09_DiT_Sadhuvilasini_1.pdf", [("t09-dn1-sadhuvilasini-1", {"ka*a": "1"})]),
+    ("10_DiT_Sadhuvilasini_2.pdf", [("t10-dn1-sadhuvilasini-2", {"ka*a": "2"})]),
+    ("11_DiT_Mahavagga.pdf", [("t11-dn2-mahavagga", {"kb": "2"})]),
+    ("12_DiT_Pathikavagga.pdf", [("t12-dn3-pathikavagga", {"kc": "3"})]),
+    ("13_MaT_Mulapannasa_1.pdf", [("t13-mn1-mulapannasa-1", {"la": "1"})]),
+    ("14_MaT_Mulapannasa_2.pdf", [("t14-mn1-mulapannasa-2", {"la": "2"})]),
+    ("15_MaT_Majjhima_Uparipannasa.pdf", [("t15-mn2-mn3-majjhima-uparipannasa", {"lb": "2", "lc": "2"})]),
+    ("16_SaT_Samyutta_1.pdf", [("t16-sn1-sagathavagga", {"ma": "1"})]),
+    ("17_SaT_Samyutta_2.pdf", [("t17-sn2-sn5-nidana-mahavagga", {p: "2" for p in ("mb", "mc", "md", "me")})]),
+    ("18_AnT_Anguttara_1.pdf", [("t18-an1-ekakanipata", {"na": "1"})]),
+    ("19_AnT_Anguttara_2.pdf", [("t19-an2-duka-catukka", {p: "2" for p in ("nb", "nc", "nd")})]),
+    ("20_AnT_Anguttara_3.pdf", [("t20-an3-pancaka-ekadasaka", {p: "3" for p in ("ne", "nf", "ng", "nh", "ni", "nj", "nk")})]),
+    ("21_KhuT_Netti.pdf", [("t21-kn-netti-tika", {"oq": ""}), ("t22-kn-nettivibhavini", {"oq*a": ""})]),
+    ("22_AbhiT_Dhammasangani.pdf", [("t23-abh-dhammasangani-mula", {"6a": ""}),
+                                    ("t24-abh-dhammasangani-anu", {"6a*a": ""})]),
+    ("23_AbhiT_Vibhanga.pdf", [("t25-abh-vibhanga-mula", {"6b": ""}), ("t26-abh-vibhanga-anu", {"6b*a": ""})]),
+    ("24_AbhiT_Pancapakarana.pdf", [("t27-abh-pancapakarana-mula", {p: "" for p in _PANCA}),
+                                    ("t28-abh-pancapakarana-anu", {p + "*a": "" for p in _PANCA})]),
+    ("25_VsmT_Visuddhimagga_1.pdf", [("t29-visuddhimagga-mahatika-1", {"pc": "1"})]),
+    ("26_VsmT_Visuddhimagga_2.pdf", [("t30-visuddhimagga-mahatika-2", {"pd": "2"})]),
+]
+VOLUMES = VOLUMES + TIKA_VOLUMES
+
+
+def prefix_of(file_id):
+    """The key of a VRI file in VOLUMES: its first two letters, with "*a" when its name ends in "a"
+    after its number (6a0a → 6a*a)."""
+    return file_id[:2] + ("*a" if re.search(r"\da$", file_id) else "")
 
 HEADER = re.compile(r"(?:^|\s)(\d{1,4})\s*$|^(\d{1,4})\s")
 NEAR = 3   # sheets around a number where another must agree with its offset
@@ -499,6 +544,8 @@ def train(source):
     whose scan the first templates read as that number."""
     pairs = []
     for pdf_name, _ in VOLUMES:
+        if not os.path.exists(os.path.join(source, pdf_name)):
+            continue
         runs = pages_of(header_numbers(os.path.join(source, pdf_name)))
         cache = CACHE / pathlib.Path(pdf_name).stem
         pairs += [(cache / f"S{i + 1:04d}.png", n) for run in runs for i, n in run.items()
@@ -541,7 +588,7 @@ def write_index():
     texts = ROOT / "public" / "text"
     for path in sorted(texts.glob("*.txt")):
         f = path.stem
-        volumes = prefixes.get(f[:2])
+        volumes = prefixes.get(prefix_of(f))
         if not volumes or f[:1] == ".":
             continue
         text = path.read_text(encoding="utf-8")
@@ -571,6 +618,8 @@ def main():
     for pdf_name, folders in VOLUMES:
         if wanted and not wanted & {f for f, _ in folders}:
             continue
+        if not os.path.exists(os.path.join(source, pdf_name)):
+            continue   # a PDF of the other folder (commentaries or subcommentaries)
         for line in build_pdf(source, pdf_name, folders, workers):
             print(line, flush=True)
     write_index()

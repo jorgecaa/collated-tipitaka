@@ -23,14 +23,19 @@ const fold = s => s.replace(/[ÈÊ|ÓÔÑÒÄÉ~]/g, c => FONT[c]).normalize('NF
     .toLowerCase().replace(/[^a-z]+/g, ' ').trim();
 
 function main() {
-    const source = process.argv[2];
-    if (!source) throw new Error('usage: node tools/commentary-scans/verify.mjs PATH/TO/atthakatha-side-by-side');
+    // the folders of the PDFs (atthakatha-side-by-side, tika-side-by-side): the texts of a folder whose
+    // PDF is in none of them are left out
+    const sources = process.argv.slice(2);
+    if (!sources.length) throw new Error('usage: node tools/commentary-scans/verify.mjs PATH/TO/atthakatha-side-by-side [PATH/TO/tika-side-by-side]');
+    const pdfOf = name => sources.map(s => path.join(s, name)).find(p => fs.existsSync(p));
     const index = JSON.parse(fs.readFileSync(path.join(OUT, 'vri_index.json'), 'utf8'));
     const sheets = new Map();   // folder → { pages, texts }
     const folder = name => {
         if (!sheets.has(name)) {
             const rec = JSON.parse(fs.readFileSync(path.join(OUT, name, '_pages.json'), 'utf8'));
-            const text = execFileSync('pdftotext', ['-layout', path.join(source, rec.source), '-'], { maxBuffer: 1 << 28 }).toString('utf8');
+            const pdf = pdfOf(rec.source);
+            if (!pdf) { sheets.set(name, null); return null; }
+            const text = execFileSync('pdftotext', ['-layout', pdf, '-'], { maxBuffer: 1 << 28 }).toString('utf8');
             const raw = text.split('\f');
             const byNumber = {};   // the transcription's page number (as build.py numbered it) → its text
             for (const [n, sheet] of Object.entries(rec.transcription)) byNumber[+n] = fold(raw[sheet - 1] || '');
@@ -47,6 +52,7 @@ function main() {
             const page = fixes[position] ?? +m[2];
             position++;
             const name = volumes[m[1]];
+            if (!folder(name)) continue;
             const count = report[name] || (report[name] = { marks: 0, found: 0, noImage: 0, other: [] });
             count.marks++;
             const { pages, byNumber } = folder(name);
