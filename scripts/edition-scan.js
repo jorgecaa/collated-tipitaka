@@ -363,6 +363,23 @@ export function vriPageKey(fileId, mark) {
 }
 
 const VRI_TITLE = 'Chaṭṭha Saṅgāyana Tipiṭaka';
+// the year each scanned volume of the Sixth Council edition prints on its title page (the Christian
+// year of its imprint line; 03 prints only the Buddhist and Burmese years, 2501 and 1319, which 01
+// prints as 1957; 23 has no title page: its cover's), by the folder of its scans
+const SCAN_YEARS = {
+    '01-vin-parajika': 1957, '02-vin-pacittiya': 1954, '03-vin-mahavagga': 1957, '04-vin-culavagga': 1958,
+    '05-vin-parivara': 1954, '06-dn1-silakkhandhavagga': 1956, '07-dn2-mahavagga': 1956, '08-dn3-pathikavagga': 1956,
+    '09-mn1-mulapannasa': 1956, '10-mn2-majjhimapannasa': 1956, '11-mn3-uparipannasa': 1957,
+    '12-sn1-sagatha-nidana': 1957, '13-sn2-khandha-salayatana': 1957, '14-sn3-mahavagga': 1957,
+    '15-an1-nipata-01-04': 1959, '16-an2-nipata-05-07': 1960, '17-an3-nipata-08-11': 1960,
+    '18-kn01-khp-dhp-ud-iti-snp': 1961, '19-kn02-vv-pv-thag-thig': 1960, '20-kn03-apadana-1': 1960,
+    '21-kn04-apadana-2-bv-cp': 1956, '22-kn05-jataka-1': 1960, '23-kn06-jataka-2': 1960, '24-kn07-mahaniddesa': 1960,
+    '25-kn08-culaniddesa': 1956, '26-kn09-patisambhidamagga': 1956, '27-kn10-netti-petakopadesa': 1960,
+    '28-kn11-milindapanha': 1960, '29-abh01-dhammasangani': 1961, '30-abh02-vibhanga': 1958,
+    '31-abh03-dhatukatha-puggalapannatti': 1955, '32-abh04-kathavatthu': 1955, '33-abh05-yamaka-1': 1955,
+    '34-abh06-yamaka-2': 1958, '35-abh07-yamaka-3': 1958, '36-abh08-patthana-1': 1961, '37-abh09-patthana-2': 1959,
+    '38-abh10-patthana-3': 1961, '39-abh11-patthana-4': 1961, '40-abh12-patthana-5': 1960
+};
 // the book of a VRI text in Roman letters, from the tree (full-tree.json, already in the browser's
 // cache): the nearest branch above the file named …pāḷi, else the branch that holds it; '' if none
 let tree = null;
@@ -731,6 +748,7 @@ class EditionScan {
                 this.viewer.clear();
                 if (!r || !r.url) { this.view.appendChild(missing()); return; }
                 const volume = (r.folder || '').replace(/^\d+-/, '');
+                if (SCAN_YEARS[r.folder]) this.scanApa.year = String(SCAN_YEARS[r.folder]);
                 const label = t('scan.page-label', { volume, page: r.page });
                 this.scanUrl = r.url;
                 this.reference.textContent = `${name} · ${label}`;

@@ -61,7 +61,7 @@ const defaultSettings = { // to be used when not found in local storage
     apparatus: 'shown', // the critical apparatus: 'shown' or 'hidden', with the button next to the page marks
     textSize: '16',
     paliScript: Script.RO,
-    tabViewFormat: 'disabled',
+    tabViewFormat: 'tabbed',
     copyFormat: 'clean',
     theme: 'auto',
 };
@@ -108,6 +108,14 @@ class AppSettings {
             }
             this.settings.pageTagFormat = 'none';
             this.settings.pageTagsHiddenOnce = true;
+            localStorage.setItem('settings', JSON.stringify(this.settings));
+        }
+
+        // the reader starts in tabs (Jorge, 2026-12-12): once, settings saved before then (which held the
+        // old default, Single, whether chosen or not) start in tabs too; a later choice is kept
+        if (!this.settings.tabsDefaultOnce) {
+            this.settings.tabViewFormat = 'tabbed';
+            this.settings.tabsDefaultOnce = true;
             localStorage.setItem('settings', JSON.stringify(this.settings));
         }
 

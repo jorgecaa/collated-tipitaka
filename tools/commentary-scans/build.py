@@ -11,7 +11,9 @@ For each PDF of VOLUMES:
      sheet without a header between two kept ones at the same offset takes the number between them;
   2. the largest image of each numbered sheet, scaled to the width of the root scans (702 px), as
      server-data/commentary-scans/<folder>/NNNN.png, with _pages.json (sheet of each page, the
-     numbers missing) and _zones.json (the printed area, as scans/zones.py computes it);
+     numbers missing) and _zones.json (the printed area, as scans/zones.py computes it); a page
+     scanned askew is straightened (scans/deskew.py), and a blank image beside a page of text is
+     left out (the page is missing);
   3. server-data/commentary-scans/vri_index.json: for every commentary text, the folder of each
      volume of its M marks, its marks and their errata, in the format of scans/vri_index.json,
      which the server (server/scans) reads beside that one.
@@ -42,6 +44,7 @@ sys.path.insert(0, str(ROOT / "scans"))
 from zones import zone            # noqa: E402  the printed area, as for the root scans
 from vri_index import errata      # noqa: E402  the VRI marks that break their sequence
 import glyphs                     # noqa: E402  the Burmese digits of a header
+import deskew                     # noqa: E402  the pages scanned askew, straightened
 
 WIDTH = 702   # the width of the root scans (scans/*/NNNN.png)
 
@@ -99,12 +102,18 @@ HEADER = re.compile(r"(?:^|\s)(\d{1,4})\s*$|^(\d{1,4})\s")
 NEAR = 3   # sheets around a number where another must agree with its offset
 
 
-def header_numbers(pdf):
-    """The number of each sheet's header (None when there is none), from the PDF's text."""
+def sheet_texts(pdf):
+    """The text of each sheet of the PDF (its transcription)."""
     text = subprocess.run(["pdftotext", "-layout", pdf, "-"], capture_output=True, text=True, errors="replace").stdout
     sheets = text.split("\f")
     if sheets and not sheets[-1].strip():
         sheets = sheets[:-1]
+    return sheets
+
+
+def header_numbers(pdf, sheets=None):
+    """The number of each sheet's header (None when there is none), from the PDF's text."""
+    sheets = sheet_texts(pdf) if sheets is None else sheets
     out = []
     for sheet in sheets:
         n = None
@@ -341,11 +350,33 @@ def recheck(pages, sides, loose):
     return dict(sorted(out.items())), moved, dropped, doubtful
 
 
+BLANK_INK = 0.0008   # a scan with less ink than this (in a fourth of its size) is blank
+BLANK_TEXT = 300     # characters of a transcription that make its page one of text
+
+
+def straighten_sheet(job):
+    """(sheet, path) → (sheet, skew, rotated, blank, zone if rotated): the sheet straightened in its
+    file when askew (scans/deskew.py)."""
+    sheet, path = job
+    angle, turned = deskew.deskew_file(path)
+    with Image.open(path) as im:
+        small = im.convert("L").reduce(4)
+    ink = sum(small.histogram()[:128]) / (small.width * small.height)
+    z = None
+    if turned:
+        try:
+            z = zone(path)
+        except Exception:
+            z = None
+    return sheet, angle, turned, ink < BLANK_INK, z
+
+
 def build_pdf(source, pdf_name, folders, workers):
     """Extracts the sheets of a PDF that are not in the cache yet, reads their headers, and lays out
     its folders: each page a hard link to its sheet in the cache, named by the number of the scan."""
     pdf = os.path.join(source, pdf_name)
-    runs = pages_of(header_numbers(pdf))
+    texts = sheet_texts(pdf)
+    runs = pages_of(header_numbers(pdf, texts))
     if len(runs) != len(folders):
         raise SystemExit(f"{pdf_name}: {len(runs)} runs of page numbers, {len(folders)} folders expected")
     images = largest_images(pdf)
@@ -359,6 +390,22 @@ def build_pdf(source, pdf_name, folders, workers):
     with ProcessPoolExecutor(workers) as ex:
         for batch in ex.map(extract, jobs):
             zones.update({str(s): z for s, z in batch if z})
+    # each sheet once: straightened when askew (its zone measured again), and whether its scan is
+    # blank (a few of the PDFs' images are empty beside a page of text)
+    skew_file = cache / "_skew.json"
+    checked = json.loads(skew_file.read_text(encoding="utf-8")) if skew_file.exists() else {}
+    todo = [(s, str(sheet_file(s))) for s in sorted({i + 1 for run in runs for i in run})
+            if sheet_file(s).exists() and str(s) not in checked]
+    if todo:
+        with ProcessPoolExecutor(workers) as ex:
+            for s, angle, turned, blank, z in ex.map(straighten_sheet, todo, chunksize=16):
+                checked[str(s)] = {"angle": angle, "turned": turned, "blank": blank}
+                if turned:
+                    if z:
+                        zones[str(s)] = z
+                    else:
+                        zones.pop(str(s), None)
+        skew_file.write_text(json.dumps(checked), encoding="utf-8")
     zone_file.write_text(json.dumps(zones), encoding="utf-8")
     # the readings are kept with the templates they were made with
     stamp = hashlib.sha256(TEMPLATES.read_bytes()).hexdigest()[:16] if TEMPLATES.exists() else ""
@@ -387,6 +434,10 @@ def build_pdf(source, pdf_name, folders, workers):
             with ProcessPoolExecutor(workers) as ex:
                 shift = settle(trans, shift, dict(ex.map(read_header, loose, chunksize=4)))
         pages, duplicates, uncertain = {}, [], []
+        # a blank scan beside a page of text is no scan of that page
+        blank_scan = sorted(trans[s] for s in trans
+                            if checked.get(str(s), {}).get("blank") and len(texts[s - 1].strip()) > BLANK_TEXT)
+        trans = {s: n for s, n in trans.items() if n not in blank_scan}
         for s in sorted(trans):
             if shift[s] is None:
                 uncertain.append(trans[s])
@@ -423,7 +474,9 @@ def build_pdf(source, pdf_name, folders, workers):
             "source": pdf_name, "pages": {f"{n:04d}": s for n, s in sorted(pages.items())},
             # the page each sheet's transcription is of (the numbers of the PDF's text)
             "transcription": {f"{n:04d}": i + 1 for i, n in sorted(run.items(), key=lambda p: p[1])},
-            "missing_numbers": missing, "duplicates": duplicates, "without_scan": no_scan,
+            "missing_numbers": missing, "duplicates": duplicates, "without_scan": no_scan, "blank_scan": blank_scan,
+            "straightened": {f"{n:04d}": checked[str(s)]["angle"] for n, s in sorted(pages.items())
+                             if checked.get(str(s), {}).get("turned")},
             "uncertain": uncertain, "shifted": [st for st in stretches if st[2]],
             "moved": {str(a): b for a, b in moved.items()}, "dropped": dropped, "side_doubtful": doubtful,
             "headers": {"agree": agree, "differ": differ, "unread": len(pages) - agree - len(differ)}}),
@@ -432,6 +485,8 @@ def build_pdf(source, pdf_name, folders, workers):
             {f"{n:04d}": zones[str(s)] for n, s in sorted(pages.items()) if str(s) in zones}), encoding="utf-8")
         report.append(f"{folder}: {len(pages)} pages, 1–{last}, missing {len(missing)}"
                       f"{' ' + str(missing[:10]) if missing else ''}; no scan in the PDF {len(no_scan)};"
+                      f" blank scan {blank_scan}; straightened"
+                      f" {sum(1 for s in pages.values() if checked.get(str(s), {}).get('turned'))};"
                       f" shifted {[st for st in stretches if st[2]][:4]}; uncertain {uncertain[:6]};"
                       f" duplicates {duplicates[:6]}; moved {moved}; dropped {dropped}; side doubtful {doubtful};"
                       f" headers: {agree} agree, {len(differ)} differ {differ[:6]}")

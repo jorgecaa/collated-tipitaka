@@ -73,7 +73,23 @@ export class PitakaTabs {
         this.setTCView(appSettings.get('tabViewFormat')); // default view
         this.registerEvents();
     }
+    // the scan button with a commentary (or subcommentary) beside the text: that text opens in a tab
+    // of its own, at the line being read in it, and its scan beside it; the panel beside closes
+    openBesideWithScan() {
+        const related = this.related;
+        const display = related?.display;
+        const collection = display?.loaded && this.appTree.getCollection(related.fileId);
+        if (!collection) return false;
+        const { line } = display.readingPosition();
+        const highlight = display.highlight;
+        this.closeRelated();
+        if (this.curTCView == 'disabled') this.useTabs();
+        this.newTab(related.fileId, related.title, collection, highlight, { line, inNewTab: true });
+        scanPanel.setVisible(true);
+        return true;
+    }
     registerEvents() {
+        scanPanel.openBeside = () => this.openBesideWithScan();
         this.commentaryButton.addEventListener('click', e =>
             this.files.get(this.activeTabId)?.collection.openRelatedText('a', Util.wantsNewTab(e)));
         on(this.heads, 'click', '.tab-list-button', () => this.toggleTabList());
@@ -198,7 +214,8 @@ export class PitakaTabs {
         this.commentaryButton.classList.toggle('active', pressed);
         this.commentaryButton.setAttribute('aria-pressed', String(pressed));
         // the scans follow a text: none while a commentary is beside it or the search results are shown
-        scanPanel.setBlocked(!!this.related || this.special.has(this.activeTabId));
+        const special = this.special.has(this.activeTabId);
+        scanPanel.setBlocked(!!this.related || special, !!this.related && !special);
     }
     async openRelated(source, fileId, title, collection, findPart) {
         const owner = source === this.related?.display ? this.related.owner : source.root.getAttribute('tab-id');

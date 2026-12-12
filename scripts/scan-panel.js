@@ -86,6 +86,8 @@ class ScanPanel {
 
         qs('#scan-toggle').addEventListener('click', () => {
             const opening = !this.visible;
+            // a text beside another (a commentary): the one beside opens in a tab of its own, with its scan
+            if (this.beside && this.openBeside?.()) return;
             if (opening) vManager.showPane('text'); // the panel lives in the text view
             this.setVisible(opening);
             // opened, it starts aligned: as a click on the page divider being read (once the
@@ -104,14 +106,15 @@ class ScanPanel {
         if (!pinned && this.visible && this.lastText) this.onTextScroll(this.lastText);
     }
 
-    // blocked while a commentary or subcommentary is open beside the text, or while the search
-    // results are the tab shown: the Myanmar scans follow the one text being read, and there two
-    // texts are, or none; the panel closes, and opens again when the block ends
-    setBlocked(blocked) {
+    // blocked while a commentary or subcommentary is open beside the text (beside), or while the
+    // search results are the tab shown: the Myanmar scans follow the one text being read, and there
+    // two texts are, or none; the panel closes, and opens again when the block ends. Beside, the
+    // button stays enabled: it opens the text beside in a tab of its own with its scan (openBeside)
+    setBlocked(blocked, beside = false) {
+        this.beside = blocked && beside;
+        qs('#scan-toggle').disabled = blocked && !beside;
         if (blocked === !!this.blocked) return;
         this.blocked = blocked;
-        const button = qs('#scan-toggle');
-        button.disabled = blocked;
         if (blocked) {
             this.reopen = this.visible;
             if (this.visible) this.setVisible(false);
