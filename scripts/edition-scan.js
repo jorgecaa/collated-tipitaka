@@ -362,6 +362,28 @@ export function vriPageKey(fileId, mark) {
     return fileId && m && /^[\w-]+$/.test(fileId) ? `vri:${fileId}:${volume}.${+m[2]}` : '';
 }
 
+const VRI_TITLE = 'Chaṭṭha Saṅgāyana Tipiṭaka';
+// the book of a VRI text in Roman letters, from the tree (full-tree.json, already in the browser's
+// cache): the nearest branch above the file named …pāḷi, else the branch that holds it; '' if none
+let tree = null;
+function vriBook(fileId) {
+    tree = tree || fetch('./json/full-tree.json').then(r => r.ok ? r.json() : []).catch(() => []);
+    return tree.then(root => {
+        const find = (nodes, above) => {
+            for (const node of nodes) {
+                const kind = ['m', 'a', 't'].find(k => node[`f${k}`] === fileId);
+                if (kind) return above.map(branch => branch[kind]).filter(Boolean);
+                const found = node.c && find(node.c, above.concat(node));
+                if (found) return found;
+            }
+            return null;
+        };
+        const names = find(root, []) || [];
+        const book = [...names].reverse().find(name => /පාළි$/.test(name)) || names[names.length - 1] || '';
+        return book ? TextProcessor.convert(book, Script.RO) : '';
+    });
+}
+
 // The text of a page of the VRI edition in Roman letters, as the other editions keep theirs: the lines
 // of the reader's text (fileId.txt, in Sinhala) from the Myanmar page mark to the next, without their
 // notes and tags, each paragraph with its number. A page that began in the file before (its mark is
@@ -392,8 +414,15 @@ function scanOf(key) {
         const [, file, mark] = vri;
         // the address of the image is asked for when the page is opened (loadPage); the text is the
         // page of the reader's own text, from its mark to the next (vriPageText)
+        // Copy APA: the scan by the edition's title, the text by the VRI and the date of the XML files it
+        // comes from (August 2024, help page); both by the Myanmar volume and page of the mark, the
+        // title followed by the book's once the tree is read (loadPage)
+        const [volume, page] = mark.split('.');
+        const locator = { volume: volume ? `Vol. ${volume}` : '', page: String(+page) };
         return { ref: mark, scanRef: `/scan-ref?file=${encodeURIComponent(file)}&m=${encodeURIComponent(mark)}`, url: null,
-            text: `/text/${file}.txt`, page: raw => vriPageText(raw, mark) };
+            text: `/text/${file}.txt`, page: raw => vriPageText(raw, mark), book: () => vriBook(file),
+            apa: { title: VRI_TITLE, ...locator },
+            textApa: { shortAuthor: 'Vipassana Research Institute', year: '2024', title: VRI_TITLE, ...locator } };
     }
     const ms = /^ms:([a-z][a-z0-9.-]*)$/.exec(key || '');
     if (ms) {
@@ -691,6 +720,10 @@ class EditionScan {
         } else if (scan.scanRef) {
             // Bᵉ: the Sixth Council page of the VRI page mark, as the scan panel finds it
             const shown = this.shownKey;
+            scan.book().then(book => {   // the book's name in the title of the references
+                if (this.shownKey !== shown || !book) return;
+                [this.scanApa, this.textApa].forEach(apa => { apa.title = `${VRI_TITLE}: ${book}`; });
+            }).catch(() => {});
             this.viewer.clear();
             this.view.appendChild(create('div', { class: 'es-message' }, t('dpd.loading')));
             fetch(scan.scanRef).then(r => r.ok ? r.json() : null).catch(() => null).then(r => {
