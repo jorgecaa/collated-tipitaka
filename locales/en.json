@@ -449,7 +449,7 @@
     "apparatus.unknown.omits-heading": "omits the heading or colophon of the VRI",
     "apparatus.unknown.vowel": "long or short vowel, or retroflex, only",
     "apparatus.unknown.base": "reads as the base",
-    "apparatus.unknown.infull": "writes in full where the base abbreviates (not confirmed)",
+    "apparatus.unknown.infull": "in full",
     "apparatus.unknown.heading": "its own heading or colophon",
     "apparatus.unknown.like": "(as {witness})",
     "apparatus.inFull": "(in full)",

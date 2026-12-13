@@ -443,7 +443,7 @@
     "apparatus.unknown.omits-heading": "omite el título o colofón de la VRI",
     "apparatus.unknown.vowel": "solo vocal larga o breve, o retrofleja",
     "apparatus.unknown.base": "lee como la base",
-    "apparatus.unknown.infull": "escribe entero donde la base abrevia (sin confirmar)",
+    "apparatus.unknown.infull": "sin abreviar",
     "apparatus.unknown.heading": "su propio título o colofón",
     "apparatus.unknown.like": "(como {witness})",
     "apparatus.inFull": "(completo)",

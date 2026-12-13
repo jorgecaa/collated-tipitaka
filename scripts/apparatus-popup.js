@@ -74,6 +74,9 @@ const WITNESSES = {       // sigla → [printed sigla, interface text key of the
     'Ms': ['Mᵉ', 'apparatus.witness.ms'],   // Mahāsaṅgīti: a witness, not a national edition, and without scans
 };
 
+// the causes of `unknown` whose edition has the lemma as the base has it
+const AS_BASE = ['base', 'infull'];
+
 const noteTerms = {
     omits: 'apparatus.omits', omit: 'apparatus.omit', abbreviates: 'apparatus.abbreviates',
     absent: 'apparatus.absent-reading',
@@ -534,8 +537,10 @@ class ApparatusPopup {
             if (lemma) rows.set('base', {
                 reading: lemma,
                 wits: [['Be', details?.baseFreq], ...(details?.concord || []).map(wit => [wit, details.concordFreq?.[wit]]),
-                    // the collation reads these as the base (`unknown="Ee:base"`): with the base's sigla
-                    ...unknown.filter(([wit, cause]) => cause === 'base' && !(details?.concord || []).includes(wit)
+                    // the collation reads these as the base (`unknown="Ee:base"`): with the base's sigla;
+                    // so too an edition that prints in full what the base abbreviates beside the lemma
+                    // (`infull`): it has the lemma's words (Jorge, 2026-12-12)
+                    ...unknown.filter(([wit, cause]) => AS_BASE.includes(cause) && !(details?.concord || []).includes(wit)
                         && !readings.some(([w]) => w === wit)).map(([wit]) => [wit, details?.concordFreq?.[wit]])],
             });
             // Variant witnesses with the same reading or silence share one row; an unreliable one
@@ -660,7 +665,7 @@ class ApparatusPopup {
             }
             const causes = new Map();
             for (const [wit, cause, like] of unknown) {
-                if (stated.has(wit) || (cause === 'base' && lemma)) continue;
+                if (stated.has(wit) || (AS_BASE.includes(cause) && lemma)) continue;
                 // the form of a difference that makes no variant (spelling, vowel, own title) is
                 // shown, one row per form; so is
                 // the text read on the witness's printed page where it reads otherwise (`pageText`)
