@@ -523,8 +523,9 @@ class ApparatusPopup {
             const referred = (details?.unknown || []).filter(([, cause]) => cause === 'abbreviated-passage')
                 .map(([wit]) => wit);
             // witnesses whose edition does not contain the unit at all (the PTS Therāpadāna ends at
-            // vagga 55): a row of their own, not "not available"
-            const absent = (details?.unknown || []).filter(([, cause]) => cause === 'absent')
+            // vagga 55), or whose collated text does not reach the lemma: on the row of the absent
+            // readings (Jorge, 2026-12-13), not "not available"
+            const absent = (details?.unknown || []).filter(([, cause]) => cause === 'absent' || cause === 'unreached')
                 .map(([wit]) => wit);
             // every other witness the note says nothing of, with the cause the XML gives
             // (`unknown="Ee:base Ke:variant-like-Ce"`): one row per cause, so a witness that was
@@ -563,6 +564,14 @@ class ApparatusPopup {
                 const row = like === 'Be' ? rows.get('base')
                     : [...rows.values()].find(({ wits }) => wits.some(([w]) => w === like));
                 if (row && !row.wits.some(([w]) => w === wit)) row.wits.push([wit]);
+            }
+            const given = new Set([...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0])));
+            const missing = [...new Set(absent)].filter(wit => !given.has(wit));
+            if (missing.length) {
+                if (!rows.has('s absent')) rows.set('s absent', { reading: '', silence: 'absent', wits: [] });
+                const { wits } = rows.get('s absent');
+                wits.push(...missing.map(wit => [wit]));
+                wits.sort(([a], [b]) => a < b ? -1 : 1);
             }
             if (rows.size || unknown.length || referred.length || absent.length) entry.appendChild(table);
             // a long compound (one word of more than LONG_WORD letters) is shown as the note of the
@@ -654,11 +663,6 @@ class ApparatusPopup {
                 }));
                 table.appendChild(create('tr', { class: 'ap-abbreviated-passage' }, passageCell,
                     create('td', { colspan: '2' }, create('em', {}, t('apparatus.abbreviated-passage')))));
-            }
-            const missing = [...new Set(absent)].filter(wit => !stated.has(wit));
-            if (missing.length) {
-                table.appendChild(create('tr', { class: 'ap-absent' }, siglaCell(missing),
-                    create('td', { colspan: '2' }, create('em', {}, t('apparatus.absent')))));
             }
             const causes = new Map();
             for (const [wit, cause, like] of unknown) {

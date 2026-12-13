@@ -429,8 +429,6 @@
     "apparatus.absent-reading": "ไม่มี",
     "apparatus.idem": "idem",
     "apparatus.abbreviated-passage": "ย่อความ",
-    "apparatus.absent": "ไม่มี",
-    "apparatus.unknown.unreached": "ไม่มี",
     "apparatus.unknown.variant": "อ่านต่างไป",
     "apparatus.unknown.base": "เหมือนฉบับฐาน",
     "apparatus.unknown.like": "(เหมือน {witness})",
