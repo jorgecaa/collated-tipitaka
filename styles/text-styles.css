@@ -140,6 +140,8 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
    then says that those editions go together; the readings wrap only when one is wider than the card */
 #apparatus-popup .ap-sigla { font-weight: bold; }
 #apparatus-popup .ap-readings td.ap-sigla { padding-left: 0.35rem; }
+#apparatus-popup .ap-readings .ap-strip td { padding: 0; }
+#apparatus-popup .ap-strip .ap-title { margin: 0.35rem 0 0.25rem; }
 #apparatus-popup .ap-reading, #apparatus-popup .ap-silence { white-space: nowrap; }
 #apparatus-popup .ap-idem { font-style: italic; }   /* the lemma itself, not repeated (apparatus.idem) */
 #apparatus-popup.ap-wrap-readings .ap-reading, #apparatus-popup.ap-wrap-readings .ap-silence { white-space: normal; }

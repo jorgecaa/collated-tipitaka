@@ -63,6 +63,7 @@ body.mobile-ui.apparatus-hidden #mobile-reader w.collated, body.mobile-ui.appara
 .mobile-card .ap-title { margin: 0 0 0.4rem; padding: 4px 8px; background: var(--ink); color: var(--paper); font-size: 0.9rem; }
 .mobile-card .ap-readings { width: 100%; border-collapse: collapse; }
 .mobile-card .ap-readings td { padding: 0.2rem 0.5rem 0.2rem 0; vertical-align: top; }
+.mobile-card .ap-readings .ap-strip td { padding: 0; }
 .mobile-card .ap-sigla { font-weight: bold; }
 .mobile-card .ap-witness { display: inline-block; white-space: nowrap; }
 .mobile-card .ap-frequency, .mobile-card .ap-attestation { font-size: 0.8em; }

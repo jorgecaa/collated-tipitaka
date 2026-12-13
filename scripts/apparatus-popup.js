@@ -485,12 +485,9 @@ class ApparatusPopup {
     // fileId: the text of the entries, for the page of the VRI edition (Bᵉ)
     buildSections(entries, script, fileId = '') {
         // the lemmas at the top, the grammar card in the middle, the readings by edition
-        // at the foot; with several entries each block of readings carries the number of its entry
+        // at the foot, the base's and the variants each under a black strip; with several entries each
+        // block of readings carries the number of its entry
         const heads = create('div', { class: 'ap-heads' }), variants = create('div', { class: 'ap-variants' });
-        if (entries.some(([, , lemma, readings, , , details]) =>
-            lemma || readings.length || details?.unknown?.length || details?.unavailable?.length)) {
-            variants.appendChild(create('div', { class: 'ap-title' }, t('apparatus.variants')));
-        }
         for (const [n, noteText, lemma, readings, pages, facs, details] of entries) {
             // Every siglum opens its edition's page on hover (Jorge, 2026-12-11): the scan of Bᵉ
             // (the Sixth Council's, at the note's VRI page), Cᵉ, Eᵉ, Kᵉ and Sᵉ, and the text of Mᵉ
@@ -641,7 +638,7 @@ class ApparatusPopup {
                 }
                 const countCell = create('td', { class: 'ap-attestation',
                     title: description, 'aria-label': description }, `+${count}`);
-                table.appendChild(create('tr', { class: national ? 'ap-edition' : null }, cell, readingCell, countCell));
+                table.appendChild(create('tr', { class: isBase ? 'ap-base' : national ? 'ap-edition' : null }, cell, readingCell, countCell));
             }
             const stated = new Set([...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0])));
             // the sigla of the rows that give no reading of their own: each opens its page at the lemma
@@ -695,6 +692,13 @@ class ApparatusPopup {
                         ? [create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)), ' ', said]
                         : said)));
             }
+            // the base's reading and the variants, each under a strip of its own (Jorge, 2026-12-13)
+            const strip = key => create('tr', { class: 'ap-strip' }, create('td', { colspan: '3' },
+                create('div', { class: 'ap-title' }, t(key))));
+            const trs = Array.from(table.children), base = trs.find(tr => tr.matches('.ap-base'));
+            const firstVariant = trs.find(tr => tr !== base);
+            if (base) table.insertBefore(strip('apparatus.base-reading'), base);
+            if (firstVariant) table.insertBefore(strip('apparatus.variants'), firstVariant);
             if (notes.length) {
                 entry.appendChild(create('div', { class: 'ap-notes' },
                     create('div', { class: 'ap-notes-label' }, t('apparatus.notes')),
