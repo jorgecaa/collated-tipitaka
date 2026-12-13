@@ -19,8 +19,11 @@ The foureditions project and the scan PDFs are only read:
   - the Cambodian pages from the born-digital PDFs of the edition that foureditions' Khmer text was
     extracted from (KE_SCANS: the bedok_downloads folder of the project «Edición de Camboya
     (Pali-Camboyano)», one PDF per volume, named as data/raw/khmer/ke-volumes.json): that text
-    (data/raw/khmer/canon/<volume id>.json) gives the PDF page of each printed Pāli page
-    (`pdf_page` of its `edition_page`), so the page the collation cites is the page shown. Each
+    (data/raw/khmer/canon/<volume id>.json) gives the PDF page of each Pāli page. The collation
+    cites the page number of its plain-text export (data/raw/khmer/Canonical/), which counts the
+    Pāli pages one by one: in some volumes it is one off the printed number, and where a number is
+    misprinted or missing there is no other. So the cited page is found by its text (`ke_pages`),
+    and the page the collation read is the page shown. Each
     cited page is rendered with pdftoppm at 200 dpi, in black and white, to
     OUT/ke/<volume>/<page>.png. A page without a PDF page is left out ("not available").
 OUT (server-data/edition-scans by default) is not committed: built here and copied to each
@@ -30,7 +33,7 @@ Usage:
   python3 tools/edition-scans/build.py FOUREDITIONS_DIR [OUT] [--se-scans SE_SCANS] [--ke-scans KE_SCANS]
 Omit a scan source to leave its files alone. Thai extraction requires PyMuPDF.
 """
-import argparse, glob, json, os, pathlib, re, shutil, subprocess, tempfile
+import argparse, glob, json, os, pathlib, re, shutil, subprocess, tempfile, unicodedata
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from multiprocessing import get_context
 
@@ -145,21 +148,43 @@ def render_ke(pdf, pdf_page, dst):
         os.replace(dst + ".part", dst)
 
 
+# the letters of a Roman text, as a key: the export and the canon write some signs differently
+def ke_letters(text):
+    return re.sub(r"[^a-z]", "", unicodedata.normalize("NFD", text.lower()))[:120]
+
+
+# cited page → PDF page of a volume: the pages of the export and those of the canon are the same Pāli
+# pages in the same order, paired by how their text begins; a page with no pair, by its printed number
+def ke_pages(khmer, volume):
+    with open(os.path.join(khmer, "canon", volume["canonical_file"]), encoding="utf-8") as f:
+        canon = json.load(f)["pali"]
+    [export] = glob.glob(os.path.join(khmer, "Canonical", f"{volume['number']:02d}-*.txt"))
+    with open(export, encoding="utf-8-sig") as f:
+        parts = re.split(r"^page number:\s*(\d+)", f.read(), flags=re.M)
+    by_text, pages = {}, {}
+    for page in canon:
+        if isinstance(page.get("edition_page"), int):
+            pages.setdefault(page["edition_page"], page["pdf_page"])
+        by_text.setdefault(ke_letters((page.get("roman") or {}).get("text", "")), []).append(page["pdf_page"])
+    last = 0
+    for number, text in zip(parts[1::2], parts[2::2]):
+        found = [p for p in by_text.get(ke_letters(text), []) if p > last]
+        if found:
+            pages[int(number)] = last = found[0]
+    return pages
+
+
 def build_ke(foureditions, out, keys, scans):
     khmer = os.path.join(foureditions, "data", "raw", "khmer")
     with open(os.path.join(khmer, "ke-volumes.json"), encoding="utf-8") as f:
         volumes = {v["number"]: v for v in json.load(f)["volumes"]}
     pages = sorted({tuple(int(x) for x in key[len("ke:"):].rstrip("?").split(":")) for key in keys})
-    pdf_pages = {}                  # volume → {printed Pāli page: PDF page}
+    pdf_pages = {}                  # volume → {cited page: PDF page}
     todo, missing = [], 0
     for vol, n in pages:
         v = volumes.get(vol)
         if v and vol not in pdf_pages:
-            with open(os.path.join(khmer, "canon", v["canonical_file"]), encoding="utf-8") as f:
-                pdf_pages[vol] = {}
-                for page in json.load(f)["pali"]:
-                    if isinstance(page.get("edition_page"), int):
-                        pdf_pages[vol].setdefault(page["edition_page"], page["pdf_page"])
+            pdf_pages[vol] = ke_pages(khmer, v)
         pdf_page = pdf_pages.get(vol, {}).get(n)
         pdf = v and os.path.join(scans, v["file"])
         if not pdf_page or not os.path.exists(pdf):
