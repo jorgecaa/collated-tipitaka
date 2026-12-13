@@ -617,24 +617,21 @@ class ApparatusPopup {
                 // A v.l. is a report of another reading, not the edition's own reading.
                 // an edition that abbreviates or omits (`absent`, one word for both since foureditions
                 // 2026-12-12) attests no reading here: +0 (Jorge, 2026-12-12)
-                const count = ['abbreviates', 'omits', 'absent'].includes(silence) ? 0
+                // an unreliable reading attests nothing either (Jorge, 2026-12-13)
+                const count = isUnreliable || ['abbreviates', 'omits', 'absent'].includes(silence) ? 0
                     : new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
                 const description = t('apparatus.attestation', { count });
                 if (isUnreliable) {
-                    // Jorge, 2026-12-11: the reading bare, in black, with the warning triangle before
-                    // it; on hover, that it may be wrong and must be checked strictly; its count (+n) in orange
+                    // the row looks as any other (Jorge, 2026-12-13), with the warning triangle before the
+                    // reading; on hover, that it may be wrong and must be checked strictly
                     const why = t('apparatus.unreliableTitle');
                     readingCell.title = why;
                     const mark = create('span', { class: 'ap-unreliable-mark', role: 'img', title: why, 'aria-label': why });
                     mark.innerHTML = WARNING_SIGN;
                     readingCell.insertBefore(mark, readingCell.firstChild);
                 }
-                const countCell = create('td', { class: isUnreliable ? 'ap-attestation ap-unreliable-count' : 'ap-attestation',
+                const countCell = create('td', { class: 'ap-attestation',
                     title: description, 'aria-label': description }, `+${count}`);
-                if (isUnreliable) {
-                    table.appendChild(create('tr', { class: 'ap-unreliable' }, cell, readingCell, countCell));
-                    continue;
-                }
                 table.appendChild(create('tr', { class: national ? 'ap-edition' : null }, cell, readingCell, countCell));
             }
             const stated = new Set([...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0])));

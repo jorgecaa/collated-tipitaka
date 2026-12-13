@@ -164,13 +164,9 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-notes ul { margin: 0.15rem 0 0; padding-inline-start: 1.25em; }
 #apparatus-popup .ap-dop-error { color: var(--pin-color); }
 #apparatus-popup .ap-unavailable, #apparatus-popup .ap-abbreviated-passage, #apparatus-popup .ap-absent { color: var(--icon-color); }
-/* an unreliable reading: in black (the ink), not in the blue of the national editions, with the warning triangle */
-#apparatus-popup tr.ap-unreliable, #apparatus-popup tr.ap-unreliable .ap-text { color: var(--ink); }
-/* an unreliable edition's sigla and count in the orange of the app's meanings (Jorge, 2026-12-12) */
-#apparatus-popup tr.ap-unreliable .ap-wit { color: var(--meaning-color); }
+/* the warning triangle of an unreliable reading, whose row looks as any other */
 #apparatus-popup .ap-unreliable-mark { display: inline-block; margin-right: 0.3em; line-height: 0; vertical-align: -0.12em; cursor: help; }
 #apparatus-popup .ap-unreliable-mark svg { display: block; }
-#apparatus-popup td.ap-unreliable-count { color: var(--meaning-color); }
 #apparatus-popup .ap-national { color: var(--scan-link-color); }
 #apparatus-popup .ap-scan { cursor: pointer; }
 #apparatus-popup .ap-scan:hover { text-decoration: underline; }
