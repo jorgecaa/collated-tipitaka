@@ -68,6 +68,8 @@ body.mobile-ui.apparatus-hidden #mobile-reader w.collated, body.mobile-ui.appara
 .mobile-card .ap-witness { display: inline-block; white-space: nowrap; }
 .mobile-card .ap-frequency, .mobile-card .ap-attestation { font-size: 0.8em; }
 .mobile-card .ap-national, .mobile-card .ap-edition .ap-reading, .mobile-card .ap-scan { color: var(--scan-link-color); }
+/* the base's reading and its sigla in the light green of the counts (Jorge, 2026-12-13) */
+.mobile-card .ap-base .ap-reading, .mobile-card .ap-base .ap-wit { color: var(--reference-green); }
 .mobile-card .ap-scan { display: inline-block; padding: 8px 2px; cursor: pointer; text-decoration: underline; }
 .mobile-card .word-zoom { display: none; }
 .mobile-card .ap-notes { font-size: 0.85em; }

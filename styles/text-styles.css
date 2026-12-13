@@ -174,6 +174,8 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-scan:hover { text-decoration: underline; }
 #apparatus-popup .ap-eye { margin-left: 0.2em; font-size: 0.7em; font-weight: normal; vertical-align: 0.1em; }
 #apparatus-popup .ap-edition .ap-reading, #apparatus-popup .ap-edition .ap-silence { color: var(--scan-link-color); }
+/* the base's reading and its sigla in the light green of the counts (Jorge, 2026-12-13) */
+#apparatus-popup .ap-base .ap-reading, #apparatus-popup .ap-base .ap-wit { color: var(--reference-green); }
 .word-zoom { margin-left: 0.2em; padding: 0.1em 0.25em; border: 0; background: transparent; color: inherit;
     font-size: 0.8em; cursor: zoom-in; }
 #reading-zoom { position: fixed; z-index: 210; box-sizing: border-box; pointer-events: none;
