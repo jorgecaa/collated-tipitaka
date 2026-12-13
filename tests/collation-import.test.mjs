@@ -323,3 +323,15 @@ test('absent: the note tells an edition that prints …pe… from one that has n
     assert.deepEqual(abbreviationInserted('12 Eᵉ inserts …pe…'), ['Ee']);
     assert.deepEqual(abbreviationInserted('3 Eᵉ absent; Cᵉ inserts samāno'), []);
 });
+
+test('an edition that writes out the …pe… inside the lemma has its reading, not the base\'s', () => {
+    const lemma = 'rūpupādānakkhandho viññāṇupādānakkhandhoti';
+    const parse = unitName => parseCollatedXml(`<body><note type="collation-unit" unit="${unitName}" status="collated">Unit</note>rūpupādānakkhandho …pe… viññāṇupādānakkhandhoti
+        <note type="collation" n="1" agree3="" agree2="" concord="Be Ee" unknown="Ce:infull">x<app lemma="${lemma}"></app></note></body>`).notes[0];
+    const note = parse('SN 22.82');
+    assert.equal(note.readings.length, 1);
+    assert.match(note.readings[0][1], /vedanupādānakkhandho/);
+    assert.deepEqual(note.inFull, ['Ce']);
+    assert.equal(note.unknown, undefined);
+    assert.deepEqual(parse('SN 1.1').unknown, [['Ce', 'infull']]);
+});

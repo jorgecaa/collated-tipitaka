@@ -120,6 +120,17 @@ function readXml(file) {
     return new TextDecoder(encoding, { fatal: true }).decode(bytes);
 }
 
+// Exceptions to `infull`. An edition with that cause prints in full what the base abbreviates beside
+// the lemma, so it has the lemma's words and the reader puts it on the base's row. Where the base's
+// …pe… is inside the lemma and the edition writes it out, it does not read as the base: what it prints
+// is given here, by "<unit>|<witness>|<lemma>". The 99 lemmas that could hold an abbreviation were
+// compared with the editions' digital texts (2026-12-12): this is the only one.
+export const EXPANDED = {
+    'SN 22.82|Ce|rūpupādānakkhandho viññāṇupādānakkhandhoti':        // bjt:sn-3-1-2:170
+        'rūpupādānakkhandho vedanupādānakkhandho saññupādānakkhandho saṅkhārupādānakkhandho viññāṇupādānakkhandhoti',
+};
+const expandedUsed = new Set();
+
 // The generator writes UTF-16; accept UTF-8 exports too.
 export function collatedStream(file, data = {}) {
     return parseCollatedXml(readXml(file), data);
@@ -279,6 +290,7 @@ export function parseCollatedXml(xml, data = {}) {
             let msAt = '';
             const visible = visibleClauses(text);
             const unreliable = new Set();
+            const expanded = [];           // the clauses of EXPANDED
             const inFull = new Set();      // a reading written in full where the base abbreviates (`full="true"`)
             const unreliableFacs = {};
             for (const rdg of (appMatch?.[2] || '').matchAll(/<rdg\b([^>]*)(?:\/>|>[\s\S]*?<\/rdg>)/g)) {
@@ -299,6 +311,15 @@ export function parseCollatedXml(xml, data = {}) {
                     witnesses.set(wit, reading);
                 }
             }
+            for (const [, wit] of attr(attrs, 'unknown').matchAll(/(?:^|\s)(Ce|Ee|Ke|Se|Ms):infull(?=\s|$)/g)) {
+                const key = `${unit}|${wit}|${lemma}`;
+                if (!Object.hasOwn(EXPANDED, key)) continue;
+                expandedUsed.add(key);
+                witnesses.set(wit, [wit, EXPANDED[key], '']);
+                concordant.add(wit);
+                inFull.add(wit);
+                expanded.push([wit, `${wit[0]}ᵉ ${EXPANDED[key]} in full`]);
+            }
             const readings = [...witnesses]
                 .filter(([wit]) => concordant.has(wit) || unreliable.has(wit))
                 .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
@@ -311,7 +332,8 @@ export function parseCollatedXml(xml, data = {}) {
                 .map(([, wit, freq]) => [wit, Number(freq)]);
             const unknown = [...attr(attrs, 'unknown').matchAll(
                 /(?:^|\s)(Ce|Ee|Ke|Se|Ms):(unreached|abbreviated-passage|abbreviates|omits-checked|omits-heading|omits|variant|spelling|vowel|base|infull|heading|absent|unavailable)(?:-like-(Be|Ce|Ee|Ke|Se|Ms))?(?=\s|$)/g)]
-                .map(([, wit, cause, like]) => like ? [wit, cause, like] : [wit, cause]);
+                .map(([, wit, cause, like]) => like ? [wit, cause, like] : [wit, cause])
+                .filter(([wit]) => !expanded.some(([w]) => w === wit));
             // the form the note gives a witness whose difference creates no variant (spelling,
             // vowel, own title: `unknown-reading`, foureditions 2026-12-08)
             const formOf = Object.fromEntries(attr(attrs, 'unknown-reading').split('|')
@@ -349,7 +371,7 @@ export function parseCollatedXml(xml, data = {}) {
                 // that its siglum opens its text (Jorge, 2026-12-11: every edition opens its page)
                 : concord.includes('Ms') || unknown.some(([wit]) => wit === 'Ms') ? msUnit : '';
             if (/^[a-z][a-z0-9.-]*$/.test(msRef)) facs.Ms = `ms:${msRef}`;
-            notes.push({ after: words.length - 1, n, text: `${n} ${text}`, lemma, readings,
+            notes.push({ after: words.length - 1, n, text: [`${n} ${text}`, ...expanded.map(([, clause]) => clause)].join('; '), lemma, readings,
                          pages: ['M', 'V', 'P', 'T'].map(ed => app[`page-${ed}`] || pages[ed]), facs, lemmaWords,
                          ...(concord.length && { concord }),
                          ...(unreliable.size && { unreliable: [...unreliable].sort() }),
@@ -593,5 +615,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     console.log(`entries ${total}, placed ${placed}, lemma matches the text ${lemmaOk}, not placed ${lost.length}`);
     for (const l of lost.slice(0, 20)) console.log('  not placed:', l);
+    for (const key of Object.keys(EXPANDED)) if (!expandedUsed.has(key)) console.log('  exception not used (EXPANDED):', key);
     writeApparatusIndex();
 }
