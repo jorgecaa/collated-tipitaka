@@ -447,8 +447,9 @@ pb.click.highlighted { color: var(--paper); border-color: var(--ink); background
 .tab-content .bod > .hangnum { min-width: 0; }
 .tab-content .bod > .hangnum:empty { min-width: 1.5em; padding-right: 0; }
 
+/* a click on one aligns both texts (pitaka-tabs.js): the hand says so; the number can still be selected */
 .tab-contents.with-related > .tab-content.active .hangnum:not(:empty),
-.tab-contents.with-related > .related-panel > .tab-content .hangnum:not(:empty) { color: #F42E17; }
+.tab-contents.with-related > .related-panel > .tab-content .hangnum:not(:empty) { color: #F42E17; cursor: pointer; }
 /* with the scan panel open, the paragraph numbers in the blue of the page dividers: they are what to look for on the scanned page */
 .tab-contents.with-scan > .tab-content.active .hangnum:not(:empty) { color: var(--scan-link-color); }
 

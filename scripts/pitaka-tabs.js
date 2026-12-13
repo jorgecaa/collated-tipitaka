@@ -89,10 +89,10 @@ export class PitakaTabs {
         scanPanel.setVisible(true);
         return true;
     }
-    // a double click on a paragraph number of a text with its commentary (or a commentary with its
+    // a click on a paragraph number of a text with its commentary (or a commentary with its
     // subcommentary) beside it: both texts go to that paragraph, each with it at the top of its pane
-    // (Jorge, 2026-12-12); the paragraph numbers are those of the root text, in both. The number stays
-    // selected as any double-clicked text is.
+    // (Jorge, 2026-12-12); the paragraph numbers are those of the root text, in both. The number
+    // is still text: dragging over it, or a double click, selects it (registerEvents).
     alignParagraphs(span) {
         const related = this.related;
         const right = related?.display;
@@ -112,7 +112,18 @@ export class PitakaTabs {
         to.scrollToDiv(target);
     }
     registerEvents() {
-        on(this.contents, 'dblclick', '.hangnum', (_e, span) => this.alignParagraphs(span));
+        // One click aligns (Jorge, 2026-12-13; the pointer is a hand there, text-styles.css). It waits
+        // for a possible second click: the texts move, and that click would fall on another word. A
+        // number selected by dragging is left alone.
+        on(this.contents, 'click', '.hangnum', (e, span) => {
+            clearTimeout(this.alignTimer);
+            if (e.detail > 1 || !window.getSelection().isCollapsed) return;
+            this.alignTimer = setTimeout(() => this.alignParagraphs(span), 250);
+        });
+        on(this.contents, 'dblclick', '.hangnum', (_e, span) => {
+            clearTimeout(this.alignTimer);
+            this.alignParagraphs(span);
+        });
         scanPanel.openBeside = () => this.openBesideWithScan();
         this.commentaryButton.addEventListener('click', e =>
             this.files.get(this.activeTabId)?.collection.openRelatedText('a', Util.wantsNewTab(e)));
