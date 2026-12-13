@@ -12,7 +12,6 @@ import { editionScan, pageMedia, vriPageKey, MS_LICENSE_LABEL, SCAN_TRANSITION_D
 import { dpdCredit, popupFoot, reportDialog } from './report-dialog.js';
 import { frameBusy, frameKept, makePopupFrame, pointerNear, popupBar, resetFrame } from './popup-frame.js';
 import { escapeLayer, LAYER } from './layers.js';
-import { WARNING_SIGN } from './warning-sign.js';
 
 const SHOW_DELAY = 600;   // ms over a word before the popup opens (time to start a selection first; 500 until 2026-12-12), as the grammar card
 const HIDE_DELAY = 300;   // ms after leaving, so the pointer can move into the popup
@@ -229,6 +228,38 @@ export function bindWordZoom(root, textFor) {
         else if (byTouch() || e.detail === 0) hide();
     });
     return hide;
+}
+
+// The round "?" beside a strip's title: its message, in italics, while the mouse is on it or it has the
+// keyboard's focus, and by a tap (Jorge, 2026-12-13). The message is inside the button, so that it goes
+// with the card, and fixed, so that the card does not cut it: above the button, or below without room.
+function helpButton(message) {
+    return create('button', { type: 'button', class: 'ap-help', 'aria-label': message },
+        create('i', { class: 'icon icon-circle-question-mark', 'aria-hidden': 'true' }),
+        create('span', { class: 'ap-help-text', 'aria-hidden': 'true' }, message));
+}
+
+function bindHelp(root) {
+    const show = button => {
+        const text = qs('.ap-help-text', button), margin = 8, right = visibleRight();
+        button.classList.add('ap-help-open');
+        text.style.maxWidth = `${Math.min(20 * remPx(), right - 2 * margin)}px`;
+        text.style.left = text.style.top = '0px';
+        const at = button.getBoundingClientRect(), w = text.offsetWidth, h = text.offsetHeight;
+        const top = at.top - h - 4;
+        text.style.left = `${Math.max(margin, Math.min(at.left, right - w - margin))}px`;
+        text.style.top = `${top >= margin ? top : at.bottom + 4}px`;
+    };
+    const hide = button => button.classList.remove('ap-help-open');
+    on(root, 'mouseenter', '.ap-help', (e, button) => { if (!byTouch()) show(button); });
+    on(root, 'mouseleave', '.ap-help', (e, button) => { if (!byTouch()) hide(button); });
+    on(root, 'focusin', '.ap-help', (e, button) => { if (!byTouch()) show(button); });
+    on(root, 'focusout', '.ap-help', (e, button) => hide(button));
+    on(root, 'click', '.ap-help', (e, button) => {
+        if (!button.classList.contains('ap-help-open')) show(button);
+        else if (byTouch() || e.detail === 0) hide(button);
+    });
+    root.addEventListener('scroll', () => qsa('.ap-help-open', root).forEach(hide));   // the phone's card scrolls here
 }
 
 // the padding and border of root across ([width, height]): max-width and max-height leave them out
@@ -488,6 +519,7 @@ class ApparatusPopup {
         // at the foot, the base's and the variants each under a black strip; with several entries each
         // block of readings carries the number of its entry
         const heads = create('div', { class: 'ap-heads' }), variants = create('div', { class: 'ap-variants' });
+        bindHelp(variants);
         for (const [n, noteText, lemma, readings, pages, facs, details] of entries) {
             // Every siglum opens its edition's page on hover (Jorge, 2026-12-11): the scan of Bᵉ
             // (the Sixth Council's, at the note's VRI page), Cᵉ, Eᵉ, Kᵉ and Sᵉ, and the text of Mᵉ
@@ -542,7 +574,8 @@ class ApparatusPopup {
                         && !readings.some(([w]) => w === wit)).map(([wit]) => [wit, details?.concordFreq?.[wit]])],
             });
             // Variant witnesses with the same reading or silence share one row; an unreliable one
-            // (a reading the collation set aside, `unreliable`) has a row of its own, with a warning triangle
+            // (a reading under the collation's threshold or set aside by its verification, `unreliable`)
+            // has a row of its own, in the section of the unverified variants
             const unreliable = details?.unreliable || [];
             // a reading that is the passage written in full where the base abbreviates (`inFull`)
             const inFull = details?.inFull || [];
@@ -584,6 +617,7 @@ class ApparatusPopup {
             const baseShort = [...shortOf].filter(([, short]) => !short.startsWith('°'))
                 .map(([key, short]) => baseForm(lemma, rows.get(key).reading, short))
                 .find(Boolean) || '';
+            const unverified = [];   // the rows of the unreliable readings, put last, under their own strip
             for (const [key, { reading, silence, wits, unreliable: isUnreliable, full: isFull }] of rows) {
                 const isBase = key === 'base';
                 const cell = create('td', { class: 'ap-sigla' });
@@ -593,7 +627,7 @@ class ApparatusPopup {
                     const isMs = wit === 'Ms';
                     const title = isMs ? `${edition} · ${MS_LICENSE_LABEL}` : edition;
                     const sig = create('span', { class: 'ap-wit', title }, sigla);
-                    sig.classList.toggle('ap-national', !isBase && NATIONAL.includes(base));
+                    sig.classList.toggle('ap-national', !isBase && !isUnreliable && NATIONAL.includes(base));
                     const inserted = !isBase && clauses[wit]?.match(/^inserts?\s+(.+)$/);
                     const action = { omits: 'omit', abbreviates: 'abbreviate' }[silence]
                         || silence || (inserted || !lemma ? 'insert' : 'read');
@@ -615,7 +649,7 @@ class ApparatusPopup {
                         'data-full': short ? paliIn(plainApostrophes(reading), script) : null },
                         paliIn(plainApostrophes(short || reading), script)),
                     // VRI and the national editions have a magnifier beside the reading.
-                    national || isBase ? wordZoomButton() : [],
+                    isBase || wits.some(([wit]) => NATIONAL.includes(wit.split('-')[0])) ? wordZoomButton() : [],
                 ) : create('td', { class: 'ap-silence' }, silence === 'omits' ? t('apparatus.omits')
                     : silence === 'abbreviates' ? t('apparatus.abbreviates')
                     : silence === 'absent' ? t('apparatus.absent-reading') : silence);
@@ -623,22 +657,18 @@ class ApparatusPopup {
                 // A v.l. is a report of another reading, not the edition's own reading.
                 // an edition that abbreviates or omits (`absent`, one word for both since foureditions
                 // 2026-12-12) attests no reading here: +0 (Jorge, 2026-12-12)
-                // an unreliable reading attests nothing either (Jorge, 2026-12-13)
-                const count = isUnreliable || ['abbreviates', 'omits', 'absent'].includes(silence) ? 0
+                const count = ['abbreviates', 'omits', 'absent'].includes(silence) ? 0
                     : new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
-                const description = t('apparatus.attestation', { count });
-                if (isUnreliable) {
-                    // the row looks as any other (Jorge, 2026-12-13), with the warning triangle before the
-                    // reading; on hover, that it may be wrong and must be checked strictly
-                    const why = t('apparatus.unreliableTitle');
-                    readingCell.title = why;
-                    const mark = create('span', { class: 'ap-unreliable-mark', role: 'img', title: why, 'aria-label': why });
-                    mark.innerHTML = WARNING_SIGN;
-                    readingCell.insertBefore(mark, readingCell.firstChild);
-                }
+                // an unreliable reading: all in black, its count "?" (Jorge, 2026-12-13); on hover, that it
+                // may be wrong and must be checked strictly
+                const description = t(isUnreliable ? 'apparatus.unreliableTitle' : 'apparatus.attestation', { count });
+                if (isUnreliable) readingCell.title = description;
                 const countCell = create('td', { class: 'ap-attestation',
-                    title: description, 'aria-label': description }, `+${count}`);
-                table.appendChild(create('tr', { class: isBase ? 'ap-base' : national ? 'ap-edition' : null }, cell, readingCell, countCell));
+                    title: description, 'aria-label': description }, isUnreliable ? '?' : `+${count}`);
+                const tr = create('tr', { class: isBase ? 'ap-base' : isUnreliable ? 'ap-unverified' : national ? 'ap-edition' : null },
+                    cell, readingCell, countCell);
+                if (isUnreliable) unverified.push(tr);
+                else table.appendChild(tr);
             }
             const stated = new Set([...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0])));
             // the sigla of the rows that give no reading of their own: each opens its page at the lemma
@@ -692,13 +722,15 @@ class ApparatusPopup {
                         ? [create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)), ' ', said]
                         : said)));
             }
-            // the base's reading and the variants, each under a strip of its own (Jorge, 2026-12-13)
-            const strip = key => create('tr', { class: 'ap-strip' }, create('td', { colspan: '3' },
-                create('div', { class: 'ap-title' }, t(key))));
+            // the base's reading, the variants and the unverified variants, each under a strip of its own
+            // (Jorge, 2026-12-13)
+            const strip = (key, help = []) => create('tr', { class: 'ap-strip' }, create('td', { colspan: '3' },
+                create('div', { class: 'ap-title' }, t(key), help)));
             const trs = Array.from(table.children), base = trs.find(tr => tr.matches('.ap-base'));
             const firstVariant = trs.find(tr => tr !== base);
             if (base) table.insertBefore(strip('apparatus.base-reading'), base);
             if (firstVariant) table.insertBefore(strip('apparatus.variants'), firstVariant);
+            if (unverified.length) append(table, strip('apparatus.unverified', helpButton(t('apparatus.unverified-help'))), unverified);
             if (notes.length) {
                 entry.appendChild(create('div', { class: 'ap-notes' },
                     create('div', { class: 'ap-notes-label' }, t('apparatus.notes')),

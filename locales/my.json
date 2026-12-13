@@ -175,6 +175,8 @@
     "apparatus.variant-reported-by": "{edition} က ဖော်ပြသော ပါဌ်ကွဲ",
     "apparatus.base-reading": "အခြေခံပါဌ်",
     "apparatus.variants": "ပါဌ်ကွဲများ",
+    "apparatus.unverified": "မစစ်ဆေးရသေးသော ပါဌ်ကွဲများ",
+    "apparatus.unverified-help": "မူများကို အလိုအလျောက် နှိုင်းယှဉ်ရာတွင် ဤပါဌ်ကွဲများကို အတည်မပြုနိုင်ခဲ့ပါ။ ပုံနှိပ်မူနှင့် ကိုယ်တိုင် တိုက်ဆိုင်စစ်ဆေးရမည်။",
     "apparatus.notes": "မှတ်စုများ-",
     "apparatus.unavailable": "မရနိုင်ပါ",
     "apparatus.frequency-count": "({count})",

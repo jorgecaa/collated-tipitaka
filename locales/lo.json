@@ -175,6 +175,8 @@
     "apparatus.variant-reported-by": "ຄຳຕ່າງທີ່ລາຍງານໂດຍ {edition}",
     "apparatus.base-reading": "ຄຳອ່ານຖານ",
     "apparatus.variants": "ຄຳຕ່າງ",
+    "apparatus.unverified": "ຄຳຕ່າງທີ່ຍັງບໍ່ກວດສອບ",
+    "apparatus.unverified-help": "ການປຽບທຽບສະບັບຕ່າງໆໂດຍອັດຕະໂນມັດບໍ່ສາມາດຢືນຢັນຄຳຕ່າງເຫຼົ່ານີ້ໄດ້: ຕ້ອງກວດສອບກັບສະບັບພິມດ້ວຍຕົນເອງ.",
     "apparatus.notes": "ໝາຍເຫດ:",
     "apparatus.unavailable": "ບໍ່ມີ",
     "apparatus.frequency-count": "({count})",

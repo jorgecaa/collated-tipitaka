@@ -177,6 +177,8 @@
     "apparatus.variant-reported-by": "{edition} වාර්තා කළ පාඨාන්තරය",
     "apparatus.base-reading": "මූල පාඨය",
     "apparatus.variants": "පාඨාන්තර",
+    "apparatus.unverified": "අසත්‍යාපිත පාඨාන්තර",
+    "apparatus.unverified-help": "සංස්කරණවල ස්වයංක්‍රීය සැසඳීමෙන් මෙම පාඨාන්තර තහවුරු කළ නොහැකි විය: ඒවා මුද්‍රිත සංස්කරණය සමඟ අතින් සසඳා පරීක්ෂා කළ යුතුය.",
     "apparatus.notes": "සටහන්:",
     "apparatus.unavailable": "ලබා ගත නොහැක",
     "apparatus.frequency-count": "({count})",

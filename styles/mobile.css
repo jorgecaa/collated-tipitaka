@@ -70,6 +70,8 @@ body.mobile-ui.apparatus-hidden #mobile-reader w.collated, body.mobile-ui.appara
 .mobile-card .ap-national, .mobile-card .ap-edition .ap-reading, .mobile-card .ap-scan { color: var(--scan-link-color); }
 /* the base's reading and its sigla in a green a little darker than that of the counts (Jorge, 2026-12-13) */
 .mobile-card .ap-base .ap-reading, .mobile-card .ap-base .ap-wit { color: var(--base-green); }
+/* the unverified variants: all in the colour of the text */
+.mobile-card .ap-unverified td, .mobile-card .ap-unverified .ap-scan { color: var(--ink); }
 .mobile-card .ap-scan { display: inline-block; padding: 8px 2px; cursor: pointer; text-decoration: underline; }
 .mobile-card .word-zoom { display: none; }
 .mobile-card .ap-notes { font-size: 0.85em; }

@@ -175,6 +175,8 @@
     "apparatus.variant-reported-by": "បាឋផ្សេងដែលរាយការណ៍ដោយ {edition}",
     "apparatus.base-reading": "បាឋគោល",
     "apparatus.variants": "បាឋផ្សេង",
+    "apparatus.unverified": "បាឋផ្សេងមិនទាន់ផ្ទៀងផ្ទាត់",
+    "apparatus.unverified-help": "ការប្រៀបធៀបសំណៅដោយស្វ័យប្រវត្តិមិនអាចបញ្ជាក់បាឋផ្សេងទាំងនេះបានទេ៖ ត្រូវផ្ទៀងផ្ទាត់ដោយដៃជាមួយច្បាប់បោះពុម្ព។",
     "apparatus.notes": "កំណត់សម្គាល់:",
     "apparatus.unavailable": "មិនមាន",
     "apparatus.frequency-count": "({count})",

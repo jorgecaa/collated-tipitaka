@@ -175,6 +175,8 @@
     "apparatus.variant-reported-by": "คำต่างที่ระบุโดย {edition}",
     "apparatus.base-reading": "ปาฐะฐาน",
     "apparatus.variants": "ปาฐะวิกัปป์",
+    "apparatus.unverified": "ปาฐะวิกัปป์ที่ยังไม่ตรวจสอบ",
+    "apparatus.unverified-help": "การเปรียบเทียบฉบับต่าง ๆ โดยอัตโนมัติไม่สามารถยืนยันปาฐะวิกัปป์เหล่านี้ได้ จึงต้องตรวจสอบกับฉบับพิมพ์ด้วยตนเอง",
     "apparatus.notes": "หมายเหตุ:",
     "apparatus.unavailable": "ไม่มีข้อมูล",
     "apparatus.frequency-count": "({count})",
