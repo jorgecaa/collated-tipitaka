@@ -507,11 +507,33 @@ function gap(a, i, di, b, j, dj, first, end) {
     }
 }
 
+// The new style of foureditions (tipitaka-new_style) leaves out the readings the collation could not
+// confirm and their mark, but keeps the edition in `unknown`, as `absent` or `variant`, like one that
+// lacks the unit. Nothing unconfirmed goes into the apparatus (Jorge, 2026-12-13): the editions the
+// published XML (`published`: the same notes, at the same words, with `unreliable`) marks at that note
+// are taken out, and so is every `variant` without a text, a reading set aside of which none is given.
+export function withoutUnconfirmed(notes, published) {
+    const key = note => `${note.after}|${note.n}`;
+    const marked = new Map(published.filter(note => note.unreliable).map(note => [key(note), note.unreliable]));
+    return notes.map(note => {
+        if (!note.unknown) return note;
+        const unconfirmed = marked.get(key(note)) || [];
+        const unknown = note.unknown.filter(([wit, cause]) => !unconfirmed.includes(wit)
+            && (cause !== 'variant' || note.pageText?.[wit]));
+        return { ...note, unknown: unknown.length ? unknown : undefined };
+    });
+}
+
 // the words and notes of several collated files read one after the other
-function joinedStream(dir, books, data) {
+function joinedStream(dir, books, data, published) {
     const words = [], notes = [];
     for (const book of books) {
         const col = collatedStream(path.join(dir, `${book}.mul.xml`), data);
+        if (published) {
+            const whole = collatedStream(path.join(published, `${book}.mul.xml`));
+            if (whole.words.join(' ') !== col.words.join(' ')) throw new Error(`${book}: the published XML has another base text`);
+            col.notes = withoutUnconfirmed(col.notes, whole.notes);
+        }
         for (const note of col.notes) notes.push({ ...note, after: note.after >= 0 ? note.after + words.length : -1 });
         for (const w of col.words) words.push(w);
     }
@@ -521,11 +543,11 @@ function joinedStream(dir, books, data) {
 // build the apparatus of the app book a collated file belongs to (from all its collated files):
 // write its files, remove the ones left without entries.
 // Returns the counts and the ids of the files written or removed.
-export function buildBook(dir, book, data, frequency = corpusFrequency(dir).count) {
+export function buildBook(dir, book, data, frequency = corpusFrequency(dir).count, published = '') {
     const prefix = BOOKS[book], books = booksOf(book);
     book = books.join('+');
     fs.mkdirSync(OUT, { recursive: true });
-    const col = joinedStream(dir, books, data);
+    const col = joinedStream(dir, books, data, published);
     const app = appStream(prefix);
     const { end: map, first } = align(col.words, app.words);
     const out = {}, lost = [];
@@ -603,14 +625,14 @@ export function readSpellingReport(dir) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const dir = process.argv[2];
-    if (!dir) throw new Error('usage: node build.mjs COLLATED_DIR [READINGS_JSON]');
+    if (!dir) throw new Error('usage: node build.mjs COLLATED_DIR [READINGS_JSON [PUBLISHED_DIR]]');
     const data = readReadings(process.argv[3]);
     data[SPELLING_REPORT] = readSpellingReport(dir);
     const { count: frequency } = corpusFrequency(dir);
     let total = 0, placed = 0, lemmaOk = 0;
     const lost = [];
     for (const book of firstBooks()) {
-        const r = buildBook(dir, book, data, frequency);
+        const r = buildBook(dir, book, data, frequency, process.argv[4]);
         total += r.total; placed += r.placed; lemmaOk += r.lemmaOk; lost.push(...r.lost);
     }
     console.log(`entries ${total}, placed ${placed}, lemma matches the text ${lemmaOk}, not placed ${lost.length}`);

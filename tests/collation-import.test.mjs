@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseCollatedXml, collatedStream, appFiles, align, printedForm, shownReading } from '../tools/collation-import/build.mjs';
+import { parseCollatedXml, collatedStream, appFiles, align, printedForm, shownReading, withoutUnconfirmed } from '../tools/collation-import/build.mjs';
 import { abbreviationInserted } from '../scripts/reading-diff.js';
 import { publicApparatus } from '../tools/collation-import/public-apparatus.mjs';
 import { vriFrequency, vriPages } from '../tools/collation-import/vri-frequency.mjs';
@@ -81,6 +81,15 @@ test('the card keeps the form an edition prints where the difference makes no va
     assert.deepEqual(note.unknown, [['Ee', 'spelling'], ['Ke', 'vowel'], ['Se', 'omits-heading'], ['Ms', 'heading']]);
     assert.deepEqual(note.spelling, { Ee: 'evam', Ke: 'ēvaṃ', Ms: 'paṭhamo vaggo' });
     assert.equal(note.pageText, undefined);
+});
+
+test('what the published XML marks as unreliable leaves the new style without a trace', () => {
+    const [note, other] = withoutUnconfirmed([
+        { after: 3, n: 1, unknown: [['Ce', 'absent'], ['Ee', 'absent'], ['Se', 'variant'], ['Ke', 'variant']], pageText: { Ke: 'x' } },
+        { after: 5, n: 2, unknown: [['Ce', 'variant']] },
+    ], [{ after: 3, n: 1, unreliable: ['Ce'] }, { after: 5, n: 2 }]);
+    assert.deepEqual(note.unknown, [['Ee', 'absent'], ['Ke', 'variant']]);
+    assert.equal(other.unknown, undefined);
 });
 
 test('a reading the collation set aside comes in as unreliable', () => {
