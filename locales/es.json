@@ -177,7 +177,7 @@
     "apparatus.variant-reported-by": "variante registrada por {edition}",
     "apparatus.base-reading": "Lectura base",
     "apparatus.variants": "Variantes",
-    "apparatus.unverified": "Variantes no comprobadas",
+    "apparatus.unverified": "Afirmaciones no comprobadas",
     "apparatus.unverified-help": "La comparación automática de las ediciones no pudo confirmar estas variantes: deben comprobarse manualmente en la edición impresa.",
     "apparatus.notes": "Notas:",
     "apparatus.unavailable": "no disponible",

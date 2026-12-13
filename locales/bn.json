@@ -177,7 +177,7 @@
     "apparatus.variant-reported-by": "{edition}-এ উল্লিখিত পাঠভেদ",
     "apparatus.base-reading": "মূল পাঠ",
     "apparatus.variants": "পাঠভেদ",
-    "apparatus.unverified": "অযাচাইকৃত পাঠভেদ",
+    "apparatus.unverified": "অযাচাইকৃত দাবি",
     "apparatus.unverified-help": "সংস্করণগুলির স্বয়ংক্রিয় তুলনায় এই পাঠভেদগুলি নিশ্চিত করা যায়নি: মুদ্রিত সংস্করণের সঙ্গে মিলিয়ে এগুলি নিজে যাচাই করতে হবে।",
     "apparatus.notes": "টীকা:",
     "apparatus.unavailable": "পাওয়া যাচ্ছে না",

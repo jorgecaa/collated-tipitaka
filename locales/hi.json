@@ -177,7 +177,7 @@
     "apparatus.variant-reported-by": "{edition} द्वारा दर्ज पाठभेद",
     "apparatus.base-reading": "आधार पाठ",
     "apparatus.variants": "पाठभेद",
-    "apparatus.unverified": "असत्यापित पाठभेद",
+    "apparatus.unverified": "असत्यापित दावे",
     "apparatus.unverified-help": "संस्करणों की स्वचालित तुलना इन पाठभेदों की पुष्टि नहीं कर सकी: मुद्रित संस्करण से मिलाकर इनकी स्वयं जाँच करना आवश्यक है।",
     "apparatus.notes": "टिप्पणियाँ:",
     "apparatus.unavailable": "उपलब्ध नहीं",
