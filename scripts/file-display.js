@@ -1,5 +1,5 @@
 import { TextProcessor, Script } from './pali-script.js';
-import { lemmaWithApostrophes } from './reading-diff.js';
+import { abbreviationInserted, lemmaWithApostrophes } from './reading-diff.js';
 import { UT } from './i18n.js';
 import { appSettings } from './settings.js';
 import { PageTag, Note, Collection, LinkHandler, HitHighlighter } from './note-tag.js';
@@ -156,12 +156,13 @@ function passageAfter(words, k, len, readings, details) {
     return [k, len, '', readings, details];
 }
 
-function insertionOn(word, readings) {
+function insertionOn(word, readings, text) {
+    const inserted = abbreviationInserted(text);
     // basicConvert: the word's letters only, not capitalised as the start of a sentence
     const anchor = TextProcessor.basicConvert(TextProcessor.convertFromMixed(word.textContent), Script.RO).replace(/^[^a-zāīūṃṁṅñṭḍṇḷ']+|[^a-zāīūṃṁṅñṭḍṇḷ']+$/gi, '');
     if (!anchor) return ['', readings];
     return [anchor, readings.map(([wit, reading, silence, ...rest]) => reading ? [wit, `${anchor} ${reading}`, silence, ...rest]
-        : silence === 'abbreviates' ? [wit, `${anchor} …pe…`, '', ...rest] : [wit, reading, silence, ...rest])];
+        : silence === 'abbreviates' || silence === 'absent' && inserted.includes(wit) ? [wit, `${anchor} …pe…`, '', ...rest] : [wit, reading, silence, ...rest])];
 }
 
 // file ids that have an apparatus (tools/collation-import/apparatus-index.mjs). The build bundles the
@@ -678,13 +679,13 @@ export class FileDisplay {
             // a true insertion (the base has nothing there): shown on the word it follows, "samāno" in
             // the base, "samāno maraṇadhamme … pariyesamāno" or "samāno …pe…" in the editions that add
             // to it, so that the base has its row and the entry its lemma (Jorge, 2026-12-12)
-            if (!lemma) [lemma, readings] = insertionOn(words[k], readings);
+            if (!lemma) [lemma, readings] = insertionOn(words[k], readings, text);
             // the lemma with the apostrophes of its words in the text (the collation drops them)
             const lemmaWords = words.slice(Math.max(0, k - len + 1), k + 1)
                 .map(w => TextProcessor.convert(TextProcessor.convertFromMixed(w.textContent), Script.RO));
             const entry = [num, text, lemmaWithApostrophes(lemma, lemmaWords), readings, pages, facs || {}, details];
             // dotted: an omission of several words, and any lemma of four words or more (Jorge, 2026-12-12)
-            const dotted = len >= 4 || len > 1 && readings.some(([, reading, silence]) => !reading && silence === 'omits');
+            const dotted = len >= 4 || len > 1 && readings.some(([, reading, silence]) => !reading && (silence === 'omits' || silence === 'absent'));
             for (let j = Math.max(0, k - len + 1); j <= k; j++) {
                 words[j].classList.add('collated');
                 attach(words[j], entry, dotted);

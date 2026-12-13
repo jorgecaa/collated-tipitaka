@@ -66,6 +66,13 @@ export function visibleClauses(text) {
     return out;
 }
 
+// The witnesses whose clause is «inserts …pe…»: since foureditions 2026-12-12 the collation gives them
+// the same silence as an omission, `absent`, and only the note tells that they print …pe… there.
+export function abbreviationInserted(text) {
+    const clauses = visibleClauses(text.replace(/^\d+ /, ''));
+    return Object.keys(clauses).filter(wit => /^inserts? …pe…$/.test(clauses[wit]));
+}
+
 const EDGES = /^[^a-zāīūṅñṭḍṇḷṃṁ]+|[^a-zāīūṅñṭḍṇḷṃṁ]+$/gi;   // quotes and punctuation around a word
 
 // The collation drops the apostrophes of the VRI text (sarāmi’ti → sarāmiti): the lemma takes back

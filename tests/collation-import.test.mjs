@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseCollatedXml, collatedStream, appFiles, align, printedForm, shownReading } from '../tools/collation-import/build.mjs';
+import { abbreviationInserted } from '../scripts/reading-diff.js';
 import { publicApparatus } from '../tools/collation-import/public-apparatus.mjs';
 import { vriFrequency, vriPages } from '../tools/collation-import/vri-frequency.mjs';
 
@@ -315,4 +316,10 @@ test('two words written together in the app text are both placed in that word', 
     const joined = align(['nivāpe', 'amusmiṃ', 'ca', 'lokā'], ['nivāpe', 'amusmiñca', 'lokā']);
     assert.deepEqual([...joined.end], [0, 1, 1, 2]);
     assert.deepEqual([...joined.first], [0, 1, 1, 2]);
+});
+
+test('absent: the note tells an edition that prints …pe… from one that has nothing', () => {
+    assert.deepEqual(abbreviationInserted('11 Cᵉ Kᵉ Sᵉ insert …pe… ‖ Eᵉ absent'), ['Ce', 'Ke', 'Se']);
+    assert.deepEqual(abbreviationInserted('12 Eᵉ inserts …pe…'), ['Ee']);
+    assert.deepEqual(abbreviationInserted('3 Eᵉ absent; Cᵉ inserts samāno'), []);
 });

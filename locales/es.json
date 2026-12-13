@@ -430,6 +430,7 @@
     "apparatus.omits": "omite",
     "apparatus.omit": "omiten",
     "apparatus.abbreviates": "abrevia",
+    "apparatus.absent-reading": "ausente",
     "apparatus.idem": "idem",
     "apparatus.abbreviated-passage": "abrevia el pasaje",
     "apparatus.absent": "la edición no contiene este texto",

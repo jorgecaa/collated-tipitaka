@@ -76,12 +76,13 @@ const WITNESSES = {       // sigla → [printed sigla, interface text key of the
 
 const noteTerms = {
     omits: 'apparatus.omits', omit: 'apparatus.omit', abbreviates: 'apparatus.abbreviates',
+    absent: 'apparatus.absent-reading',
     inserts: 'apparatus.inserts', insert: 'apparatus.insert', throughout: 'apparatus.throughout',
 };
 
 export function apparatusNoteText(note) {
     if (uiLanguage === SOURCE_LANGUAGE) return note;
-    return note.replace(/(^|[\s;])(?:om\.(?=\s|;|$)|(omits?|abbreviates|inserts?|throughout)(?=\s|[.;,)]|$))/g,
+    return note.replace(/(^|[\s;])(?:om\.(?=\s|;|$)|(omits?|abbreviates|absent|inserts?|throughout)(?=\s|[.;,)]|$))/g,
         (_, prefix, term) => prefix + t(term ? noteTerms[term] : 'apparatus.omits'));
 }
 
@@ -605,11 +606,13 @@ class ApparatusPopup {
                     // VRI and the national editions have a magnifier beside the reading.
                     national || isBase ? wordZoomButton() : [],
                 ) : create('td', { class: 'ap-silence' }, silence === 'omits' ? t('apparatus.omits')
-                    : silence === 'abbreviates' ? t('apparatus.abbreviates') : silence);
+                    : silence === 'abbreviates' ? t('apparatus.abbreviates')
+                    : silence === 'absent' ? t('apparatus.absent-reading') : silence);
                 if (isFull) readingCell.appendChild(create('span', { class: 'ap-in-full' }, ` ${t('apparatus.inFull')}`));
                 // A v.l. is a report of another reading, not the edition's own reading.
-                // an edition that abbreviates or omits attests no reading here: +0 (Jorge, 2026-12-12)
-                const count = silence === 'abbreviates' || silence === 'omits' ? 0
+                // an edition that abbreviates or omits (`absent`, one word for both since foureditions
+                // 2026-12-12) attests no reading here: +0 (Jorge, 2026-12-12)
+                const count = ['abbreviates', 'omits', 'absent'].includes(silence) ? 0
                     : new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
                 const description = t('apparatus.attestation', { count });
                 if (isUnreliable) {
