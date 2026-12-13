@@ -18,6 +18,7 @@ import { rightsLink } from './util.js';
 import { append, create, getText, hide, insertBefore, isVisible, show, toggle } from './dom.js';
 import { visibleBottom, visibleRight } from './apparatus-popup.js';
 import { ScanViewer, scanButton } from './scan-viewer.js';
+import { imageZone } from './scan-zone.js';
 
 const paliLang = script => script == 'ro' ? 'pi-Latn' : 'pi';
 import { frameKept, makePopupFrame, markDragHandle, popupButtons, resetFrame, setPinned } from './popup-frame.js';
@@ -536,7 +537,8 @@ class EditionScan {
         this.scanPane = create('div', { id: 'edition-scan-image', class: 'es-scan-pane' }, this.view);
         this.textPane = create('div', { id: 'edition-scan-text', class: 'es-text-pane', tabindex: '0' });
         append(this.root, this.scanPane, hide(this.textPane));
-        this.viewer = new ScanViewer(this.view, { fit: 'page' });
+        // as the scan panel shows Bᵉ: the printed area only, at full width (Jorge, 2026-12-13)
+        this.viewer = new ScanViewer(this.view, { fit: 'width' });
         this.foot = create('div', { class: 'es-foot' });
         this.citation = create('div');
         this.credit = create('div', { class: 'es-distribution' });
@@ -720,7 +722,8 @@ class EditionScan {
         } else if (scan.url) {
             this.viewer.load(scan.url, `${name} ${scan.ref}`, {
                 loading: create('div', { class: 'es-message' }, t('dpd.loading')),
-                failure: missing()
+                failure: missing(),
+                zone: imageZone
             });
         } else if (scan.scanRef) {
             // Bᵉ: the Sixth Council page of the VRI page mark, as the scan panel finds it
@@ -746,7 +749,8 @@ class EditionScan {
                 this.reference.textContent = `${name} · ${label}`;
                 this.viewer.load(r.url, `${name} ${label}`, {
                     loading: create('div', { class: 'es-message' }, t('dpd.loading')),
-                    failure: missing()
+                    failure: missing(),
+                    zone: imageZone
                 });
                 if (this.scanButton.getAttribute('aria-pressed') === 'true') this.setMode('scan');   // its notice and links
             });

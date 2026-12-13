@@ -93,6 +93,7 @@ export class ScanViewer {
         if (this.onInteract) this.onInteract();
     }
 
+    // zone: the printed area shown, a promise of it or a function that measures it on the loaded image
     load(url, alt, { loading, failure, zone, anchor = null } = {}) {
         this.clear();
         this.anchor = anchor;
@@ -103,6 +104,7 @@ export class ScanViewer {
         image.draggable = false;
         image.onload = () => {
             if (this.image !== image) return;
+            if (typeof zone === 'function') this.region = zone(image) || WHOLE_PAGE;
             this.view.textContent = '';
             this.stage = append(this.view, create('div', { class: 'scan-image-page' }, image)).lastChild;
             this.resize();
@@ -112,7 +114,7 @@ export class ScanViewer {
             this.clear();
             if (failure) append(this.view, failure);
         };
-        if (zone) zone.then(region => {
+        if (zone && zone.then) zone.then(region => {
             if (!region || this.image !== image) return;
             this.region = region;
             this.resize();
