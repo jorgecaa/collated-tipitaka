@@ -66,7 +66,18 @@ def se_pages(key):
     return [tuple(int(x) for x in part.split("#")[0].split(":")) for part in key[len("se:"):].split("..")]
 
 
-def se_pdf_pages(document, last_page):
+# The PDFs whose page labels are not the printed numbers (read on the scans, 2026-12-13): stretches of
+# [first printed page, last, PDF index of the first]. The pages between them are blank and not scanned.
+SE_PRINTED = {
+    20: [(1, 125, 7), (127, 385, 132)],
+    35: [(1, 588, 11)],
+    44: [(1, 527, 23), (529, 600, 550)],
+}
+
+
+def se_pdf_pages(document, last_page, volume=None):
+    if volume in SE_PRINTED:
+        return {first + n: index + n for first, last, index in SE_PRINTED[volume] for n in range(last - first + 1)}
     labels = sorted(document.get_page_labels(), key=lambda label: label["startpage"])
     pages = {}
     for label, following in zip(labels, labels[1:] + [{"startpage": len(document)}]):
@@ -94,7 +105,7 @@ def render_se(job):
     os.makedirs(directory, exist_ok=True)
     written = 0
     with fitz.open(pdf) as document:
-        pages = se_pdf_pages(document, last_page)
+        pages = se_pdf_pages(document, last_page, int(os.path.basename(directory)))
         for number, index in pages.items():
             destination = os.path.join(directory, f"{number}.jpg")
             if os.path.isfile(destination) and os.path.getsize(destination) > 0:
