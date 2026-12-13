@@ -143,7 +143,6 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-readings .ap-strip td { padding: 0; }
 #apparatus-popup .ap-strip .ap-title { margin: 0.35rem 0 0.25rem; }
 #apparatus-popup .ap-reading, #apparatus-popup .ap-silence { white-space: nowrap; }
-#apparatus-popup .ap-idem { font-style: italic; }   /* the lemma itself, not repeated (apparatus.idem) */
 #apparatus-popup.ap-wrap-readings .ap-reading, #apparatus-popup.ap-wrap-readings .ap-silence { white-space: normal; }
 /* the editions of a row on several lines: a brace "{" at their left (apparatus-popup.js, fitReadings),
    its upper arm and point in the top half, its point and lower arm in the bottom one */
@@ -171,18 +170,6 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-scan:hover { text-decoration: underline; }
 #apparatus-popup .ap-eye { margin-left: 0.2em; font-size: 0.7em; font-weight: normal; vertical-align: 0.1em; }
 #apparatus-popup .ap-edition .ap-reading, #apparatus-popup .ap-edition .ap-silence { color: var(--scan-link-color); }
-/* the base's reading and its sigla in a green a little darker than that of the counts (Jorge, 2026-12-13) */
-#apparatus-popup .ap-base .ap-reading, #apparatus-popup .ap-base .ap-wit { color: var(--base-green); }
-/* the round "?" beside the title of a strip, and its message (helpButton in apparatus-popup.js) */
-.ap-help { margin-left: 0.4em; padding: 0 0.2em; border: 0; background: transparent; color: inherit; font: inherit; line-height: 1; cursor: help; }
-.ap-help-text {
-    display: none; position: fixed; z-index: 2; box-sizing: border-box; width: max-content; padding: 0.4rem 0.6rem;
-    border: 1px solid var(--ink); background: var(--paper); color: var(--ink);
-    font-size: 0.85rem; font-style: italic; line-height: 1.35; text-align: left; white-space: normal;
-}
-.ap-help-open .ap-help-text { display: block; }
-/* the unverified variants, under their own strip: all in the colour of the text, their count too (Jorge, 2026-12-13) */
-#apparatus-popup .ap-unverified td, #apparatus-popup .ap-unverified td.ap-attestation, #apparatus-popup .ap-unverified .ap-frequency { color: var(--ink); }
 .word-zoom { margin-left: 0.2em; padding: 0.1em 0.25em; border: 0; background: transparent; color: inherit;
     font-size: 0.8em; cursor: zoom-in; }
 #reading-zoom { position: fixed; z-index: 210; box-sizing: border-box; pointer-events: none;

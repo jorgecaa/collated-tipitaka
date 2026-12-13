@@ -591,7 +591,7 @@ export class MobileReader {
         if (card) details.appendChild(card);
         s.el.appendChild(details);
         if (entries.length) {
-            const variants = apparatusPopup.buildSections(entries, display.script, display.fileId).variants;
+            const { heads, variants } = apparatusPopup.buildSections(entries, display.script, display.fileId);
             variants.querySelectorAll('.ap-scan').forEach(sigla => {
                 sigla.setAttribute('role', 'button');
                 sigla.setAttribute('tabindex', '0');
@@ -605,6 +605,7 @@ export class MobileReader {
                 const sigla = e.target.closest('.ap-scan');
                 if (sigla && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.openScan(sigla, s, word); }
             });
+            s.el.appendChild(heads);   // the lemma, which the rows no longer give
             s.el.appendChild(variants);
         }
         this.push(s);

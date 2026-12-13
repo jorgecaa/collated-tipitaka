@@ -155,27 +155,6 @@ function splitForm(lemma, reading) {
     return base.endsWith(last) && last.length < base.length ? `° ${last}` : '';
 }
 
-// The base cut as a variant's short form cuts the variant: the letters the form leaves out before and
-// after are the same in both (the shared start and end of the compound), so the base drops as many.
-// '' when they are not shared.
-function baseForm(lemma, variant, short) {
-    const base = plainApostrophes(lemma || '').trim(), word = plainApostrophes(variant || '').trim();
-    if (!base || /\s/.test(base) || base.length <= LONG_WORD) return '';
-    const open = short.startsWith('-'), close = short.endsWith('-'), core = short.replace(/^-|-$/g, '');
-    let same = 0;   // the letters base and variant share from the start, and from the end
-    while (same < Math.min(base.length, word.length) && base[same] === word[same]) same++;
-    let sameEnd = 0;
-    while (sameEnd < Math.min(base.length, word.length) - same && base[base.length - 1 - sameEnd] === word[word.length - 1 - sameEnd]) sameEnd++;
-    for (let at = word.indexOf(core); at >= 0; at = word.indexOf(core, at + 1)) {
-        const before = at, after = word.length - at - core.length;
-        if ((open ? before > 0 : before === 0) && (close ? after > 0 : after === 0)
-            && before <= same && after <= sameEnd && base.length - before - after > 0) {
-            return (open ? '-' : '') + base.slice(before, base.length - after) + (close ? '-' : '');
-        }
-    }
-    return '';
-}
-
 export function wordZoomButton() {
     const label = t('scan.zoom-in');
     return create('button', { type: 'button', class: 'icon word-zoom icon-zoom-in', 'aria-label': label, title: label });
@@ -228,38 +207,6 @@ export function bindWordZoom(root, textFor) {
         else if (byTouch() || e.detail === 0) hide();
     });
     return hide;
-}
-
-// The round "?" beside a strip's title: its message, in italics, while the mouse is on it or it has the
-// keyboard's focus, and by a tap (Jorge, 2026-12-13). The message is inside the button, so that it goes
-// with the card, and fixed, so that the card does not cut it: above the button, or below without room.
-function helpButton(message) {
-    return create('button', { type: 'button', class: 'ap-help', 'aria-label': message },
-        create('i', { class: 'icon icon-circle-question-mark', 'aria-hidden': 'true' }),
-        create('span', { class: 'ap-help-text', 'aria-hidden': 'true' }, message));
-}
-
-function bindHelp(root) {
-    const show = button => {
-        const text = qs('.ap-help-text', button), margin = 8, right = visibleRight();
-        button.classList.add('ap-help-open');
-        text.style.maxWidth = `${Math.min(20 * remPx(), right - 2 * margin)}px`;
-        text.style.left = text.style.top = '0px';
-        const at = button.getBoundingClientRect(), w = text.offsetWidth, h = text.offsetHeight;
-        const top = at.top - h - 4;
-        text.style.left = `${Math.max(margin, Math.min(at.left, right - w - margin))}px`;
-        text.style.top = `${top >= margin ? top : at.bottom + 4}px`;
-    };
-    const hide = button => button.classList.remove('ap-help-open');
-    on(root, 'mouseenter', '.ap-help', (e, button) => { if (!byTouch()) show(button); });
-    on(root, 'mouseleave', '.ap-help', (e, button) => { if (!byTouch()) hide(button); });
-    on(root, 'focusin', '.ap-help', (e, button) => { if (!byTouch()) show(button); });
-    on(root, 'focusout', '.ap-help', (e, button) => hide(button));
-    on(root, 'click', '.ap-help', (e, button) => {
-        if (!button.classList.contains('ap-help-open')) show(button);
-        else if (byTouch() || e.detail === 0) hide(button);
-    });
-    root.addEventListener('scroll', () => qsa('.ap-help-open', root).forEach(hide));   // the phone's card scrolls here
 }
 
 // the padding and border of root across ([width, height]): max-width and max-height leave them out
@@ -515,12 +462,13 @@ class ApparatusPopup {
 
     // fileId: the text of the entries, for the page of the VRI edition (Bᵉ)
     buildSections(entries, script, fileId = '') {
-        // the lemmas at the top, the grammar card in the middle, the readings by edition
-        // at the foot, the base's and the variants each under a black strip; with several entries each
-        // block of readings carries the number of its entry
+        // the lemmas at the top, the grammar card in the middle, the variants by edition at the foot,
+        // under a black strip; with several entries each block of variants carries the number of its
+        // entry. The editions that read as the base are not named (Jorge, 2026-12-13)
         const heads = create('div', { class: 'ap-heads' }), variants = create('div', { class: 'ap-variants' });
-        bindHelp(variants);
-        for (const [n, noteText, lemma, readings, pages, facs, details] of entries) {
+        for (const [n, noteText, lemma, allReadings, pages, facs, details] of entries) {
+            // a reading the collation could not confirm (`unreliable`) is not shown
+            const readings = allReadings.filter(([wit]) => !(details?.unreliable || []).includes(wit));
             // Every siglum opens its edition's page on hover (Jorge, 2026-12-11): the scan of Bᵉ
             // (the Sixth Council's, at the note's VRI page), Cᵉ, Eᵉ, Kᵉ and Sᵉ, and the text of Mᵉ
             const pageKey = wit => wit === 'Be' ? vriPageKey(fileId, pages?.[0]) : facs?.[wit] || '';
@@ -541,7 +489,7 @@ class ApparatusPopup {
             if (entries.length > 1 && n !== null) entry.appendChild(create('div', { class: 'ap-num' }, `#${n}`));
             heads.appendChild(create('div', { class: 'ap-head' },
                 // the letters where the lemma differs from a reading of the same word are underlined
-                create('span', { class: 'ap-lemma', script }, diffNodes(lemmaPieces(lemma, readings.filter(r => !(details?.unreliable || []).includes(r[0])).map(r => r[1]).filter(Boolean), script))),
+                create('span', { class: 'ap-lemma', script }, diffNodes(lemmaPieces(lemma, readings.map(r => r[1]).filter(Boolean), script))),
                 wordZoomButton(),
                 n !== null ? create('span', { class: 'ap-num' }, `#${n}`) : [],
             ));
@@ -563,27 +511,27 @@ class ApparatusPopup {
                 || (details?.unavailable || []).map(wit => [wit, 'unavailable']))
                 .filter(([wit]) => !referred.includes(wit) && !absent.includes(wit));
             const clauses = visibleClauses((noteText || '').replace(/^\d+\s+/, ''));
+            // the editions that read as the base: the base's own, those the note says agree, and those the
+            // collation reads as it (`unknown="Ee:base"`), or that print in full what it abbreviates
+            // beside the lemma (`infull`): none has a row
+            const asBase = new Set(['Be', ...(details?.concord || []),
+                ...unknown.filter(([wit, cause]) => AS_BASE.includes(cause) && !readings.some(([w]) => w === wit)).map(([wit]) => wit)]);
+            // Variant witnesses with the same reading or silence share one row
             const rows = new Map();
-            if (lemma) rows.set('base', {
-                reading: lemma,
-                wits: [['Be', details?.baseFreq], ...(details?.concord || []).map(wit => [wit, details.concordFreq?.[wit]]),
-                    // the collation reads these as the base (`unknown="Ee:base"`): with the base's sigla;
-                    // so too an edition that prints in full what the base abbreviates beside the lemma
-                    // (`infull`): it has the lemma's words (Jorge, 2026-12-12)
-                    ...unknown.filter(([wit, cause]) => AS_BASE.includes(cause) && !(details?.concord || []).includes(wit)
-                        && !readings.some(([w]) => w === wit)).map(([wit]) => [wit, details?.concordFreq?.[wit]])],
-            });
-            // Variant witnesses with the same reading or silence share one row; an unreliable one
-            // (a reading under the collation's threshold or set aside by its verification, `unreliable`)
-            // has a row of its own, in the section of the unverified variants
-            const unreliable = details?.unreliable || [];
             // a reading that is the passage written in full where the base abbreviates (`inFull`)
             const inFull = details?.inFull || [];
-            for (const [wit, reading, silence, freq, note] of readings) {
-                const isUnreliable = unreliable.includes(wit);
+            for (const [wit, given, silence, freq, note] of readings) {
+                // a reading that is the lemma itself is the base's: what varies is beside it, and the
+                // note's clause says it ("Eᵉ daṇḍamantaraṃ na musalamantaraṃ"); without one, no row
+                const isLemma = given && lemma && plainApostrophes(given).trim() === plainApostrophes(lemma).trim();
+                const reading = isLemma ? clauses[wit] || '' : given;
+                if (isLemma && (!reading || plainApostrophes(reading).trim() === plainApostrophes(lemma).trim())) {
+                    asBase.add(wit);
+                    continue;
+                }
                 const isFull = !!reading && inFull.includes(wit);
-                const key = (isUnreliable ? 'u ' : '') + (isFull ? 'f ' : '') + (reading ? `r ${reading}` : `s ${silence}`);
-                if (!rows.has(key)) rows.set(key, { reading, silence, wits: [], unreliable: isUnreliable, full: isFull });
+                const key = (isFull ? 'f ' : '') + (reading ? `r ${reading}` : `s ${silence}`);
+                if (!rows.has(key)) rows.set(key, { reading, silence, wits: [], full: isFull });
                 rows.get(key).wits.push([wit, freq]);
                 if (note) notes.push([[wit], note]);
             }
@@ -591,11 +539,11 @@ class ApparatusPopup {
             // goes in that witness's row
             for (const [wit, , like] of unknown) {
                 if (!like) continue;
-                const row = like === 'Be' ? rows.get('base')
-                    : [...rows.values()].find(({ wits }) => wits.some(([w]) => w === like));
+                if (like === 'Be') { asBase.add(wit); continue; }
+                const row = [...rows.values()].find(({ wits }) => wits.some(([w]) => w === like));
                 if (row && !row.wits.some(([w]) => w === wit)) row.wits.push([wit]);
             }
-            const given = new Set([...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0])));
+            const given = new Set([...asBase, ...[...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0]))]);
             const missing = [...new Set(absent)].filter(wit => !given.has(wit));
             if (missing.length) {
                 if (!rows.has('s absent')) rows.set('s absent', { reading: '', silence: 'absent', wits: [] });
@@ -603,23 +551,16 @@ class ApparatusPopup {
                 wits.push(...missing.map(wit => [wit]));
                 wits.sort(([a], [b]) => a < b ? -1 : 1);
             }
-            if (rows.size || unknown.length || referred.length || absent.length) entry.appendChild(table);
             // a long compound (one word of more than LONG_WORD letters) is shown as the note of the
-            // collation abbreviates it ("-paccaya-"), when every witness of the row has that same form,
-            // and the base cut where that form cuts its reading ("-ppaccaya-"); the whole reading on
-            // hover, and for finding it on the page (Jorge, 2026-12-12)
+            // collation abbreviates it ("-paccaya-"), when every witness of the row has that same form;
+            // the whole reading on hover, and for finding it on the page (Jorge, 2026-12-12)
             const shortOf = new Map();
             for (const [key, row] of rows) {
-                const short = key !== 'base' && (shortForm(row.reading, row.wits.map(([wit]) => clauses[wit]))
-                    || splitForm(lemma, row.reading));
+                const short = shortForm(row.reading, row.wits.map(([wit]) => clauses[wit]))
+                    || splitForm(lemma, row.reading);
                 if (short) shortOf.set(key, short);
             }
-            const baseShort = [...shortOf].filter(([, short]) => !short.startsWith('°'))
-                .map(([key, short]) => baseForm(lemma, rows.get(key).reading, short))
-                .find(Boolean) || '';
-            const unverified = [];   // the rows of the unreliable readings, put last, under their own strip
-            for (const [key, { reading, silence, wits, unreliable: isUnreliable, full: isFull }] of rows) {
-                const isBase = key === 'base';
+            for (const [key, { reading, silence, wits, full: isFull }] of rows) {
                 const cell = create('td', { class: 'ap-sigla' });
                 wits.forEach(([wit, freq], i) => {
                     const [sigla, edition] = witnessLabel(wit);   // the edition's name on hover
@@ -627,8 +568,8 @@ class ApparatusPopup {
                     const isMs = wit === 'Ms';
                     const title = isMs ? `${edition} · ${MS_LICENSE_LABEL}` : edition;
                     const sig = create('span', { class: 'ap-wit', title }, sigla);
-                    sig.classList.toggle('ap-national', !isBase && !isUnreliable && NATIONAL.includes(base));
-                    const inserted = !isBase && clauses[wit]?.match(/^inserts?\s+(.+)$/);
+                    sig.classList.toggle('ap-national', NATIONAL.includes(base));
+                    const inserted = clauses[wit]?.match(/^inserts?\s+(.+)$/);
                     const action = { omits: 'omit', abbreviates: 'abbreviate' }[silence]
                         || silence || (inserted || !lemma ? 'insert' : 'read');
                     opensPage(sig, base, action, silence ? '' : plainApostrophes(inserted?.[1] || reading || ''));
@@ -637,19 +578,14 @@ class ApparatusPopup {
                 });
                 // the reading in the blue of its sigla, when they are those of the national editions
                 const national = !!qs('.ap-national', cell);
-                // a reading that is the lemma itself, of four words or more, already written at the head
-                // of the entry: "idem" instead (Jorge, 2026-12-12)
-                const idem = reading && lemma && lemma.trim().split(/\s+/).length >= 4
-                    && plainApostrophes(reading).trim() === plainApostrophes(lemma).trim();
-                const short = !idem && (isBase ? baseShort : shortOf.get(key) || '');
-                const readingCell = idem ? create('td', { class: 'ap-reading ap-idem' }, t('apparatus.idem'))
-                    : reading ? create('td', { class: 'ap-reading' },
+                const short = shortOf.get(key) || '';
+                const readingCell = reading ? create('td', { class: 'ap-reading' },
                     create('span', { class: 'ap-text', script, title: short ? paliIn(plainApostrophes(reading), script) : null,
                         // the whole reading, which a double click looks up (dpd-word.js), not its short form
                         'data-full': short ? paliIn(plainApostrophes(reading), script) : null },
                         paliIn(plainApostrophes(short || reading), script)),
-                    // VRI and the national editions have a magnifier beside the reading.
-                    isBase || wits.some(([wit]) => NATIONAL.includes(wit.split('-')[0])) ? wordZoomButton() : [],
+                    // the national editions have a magnifier beside the reading
+                    national ? wordZoomButton() : [],
                 ) : create('td', { class: 'ap-silence' }, silence === 'omits' ? t('apparatus.omits')
                     : silence === 'abbreviates' ? t('apparatus.abbreviates')
                     : silence === 'absent' ? t('apparatus.absent-reading') : silence);
@@ -659,18 +595,12 @@ class ApparatusPopup {
                 // 2026-12-12) attests no reading here: +0 (Jorge, 2026-12-12)
                 const count = ['abbreviates', 'omits', 'absent'].includes(silence) ? 0
                     : new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
-                // an unreliable reading: all in black, its count "?" (Jorge, 2026-12-13); on hover, that it
-                // may be wrong and must be checked strictly
-                const description = t(isUnreliable ? 'apparatus.unreliableTitle' : 'apparatus.attestation', { count });
-                if (isUnreliable) readingCell.title = description;
+                const description = t('apparatus.attestation', { count });
                 const countCell = create('td', { class: 'ap-attestation',
-                    title: description, 'aria-label': description }, isUnreliable ? '?' : `+${count}`);
-                const tr = create('tr', { class: isBase ? 'ap-base' : isUnreliable ? 'ap-unverified' : national ? 'ap-edition' : null },
-                    cell, readingCell, countCell);
-                if (isUnreliable) unverified.push(tr);
-                else table.appendChild(tr);
+                    title: description, 'aria-label': description }, `+${count}`);
+                table.appendChild(create('tr', { class: national ? 'ap-edition' : null }, cell, readingCell, countCell));
             }
-            const stated = new Set([...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0])));
+            const stated = new Set([...asBase, ...[...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0]))]);
             // the sigla of the rows that give no reading of their own: each opens its page at the lemma
             const siglaCell = wits => create('td', { class: 'ap-sigla' }, wits.map((wit, i) => {
                 const [siglum, title] = witnessLabel(wit);
@@ -693,7 +623,7 @@ class ApparatusPopup {
             }
             const causes = new Map();
             for (const [wit, cause, like] of unknown) {
-                if (stated.has(wit) || (AS_BASE.includes(cause) && lemma)) continue;
+                if (stated.has(wit)) continue;
                 // the form of a difference that makes no variant (spelling, vowel, own title) is
                 // shown, one row per form; so is
                 // the text read on the witness's printed page where it reads otherwise (`pageText`)
@@ -722,15 +652,11 @@ class ApparatusPopup {
                         ? [create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)), ' ', said]
                         : said)));
             }
-            // the base's reading, the variants and the unverified variants, each under a strip of its own
-            // (Jorge, 2026-12-13)
-            const strip = (key, help = []) => create('tr', { class: 'ap-strip' }, create('td', { colspan: '3' },
-                create('div', { class: 'ap-title' }, t(key), help)));
-            const trs = Array.from(table.children), base = trs.find(tr => tr.matches('.ap-base'));
-            const firstVariant = trs.find(tr => tr !== base);
-            if (base) table.insertBefore(strip('apparatus.base-reading'), base);
-            if (firstVariant) table.insertBefore(strip('apparatus.variants'), firstVariant);
-            if (unverified.length) append(table, strip('apparatus.unverified', helpButton(t('apparatus.unverified-help'))), unverified);
+            if (table.children.length) {
+                table.insertBefore(create('tr', { class: 'ap-strip' }, create('td', { colspan: '3' },
+                    create('div', { class: 'ap-title' }, t('apparatus.variants')))), table.firstChild);
+                entry.appendChild(table);
+            }
             if (notes.length) {
                 entry.appendChild(create('div', { class: 'ap-notes' },
                     create('div', { class: 'ap-notes-label' }, t('apparatus.notes')),
