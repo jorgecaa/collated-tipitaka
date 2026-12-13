@@ -218,6 +218,7 @@
     "scan.fit-page": "Fit page",
     "scan.fit-width": "Fit width",
     "scan.contrast": "Increase contrast",
+    "scan.invert": "Invert colors",
     "scan.expand": "Expand viewer",
     "scan.image": "Scanned page",
     "scan.close": "Close",

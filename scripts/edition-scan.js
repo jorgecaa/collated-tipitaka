@@ -538,7 +538,7 @@ class EditionScan {
         this.textPane = create('div', { id: 'edition-scan-text', class: 'es-text-pane', tabindex: '0' });
         append(this.root, this.scanPane, hide(this.textPane));
         // as the scan panel shows Bᵉ: the printed area only, at full width (Jorge, 2026-12-13)
-        this.viewer = new ScanViewer(this.view, { fit: 'width' });
+        this.viewer = new ScanViewer(this.view, { fit: 'width', invert: true });
         this.foot = create('div', { class: 'es-foot' });
         this.citation = create('div');
         this.credit = create('div', { class: 'es-distribution' });

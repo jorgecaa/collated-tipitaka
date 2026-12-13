@@ -257,6 +257,13 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 [data-theme="dark"] .scan-image-page { background: black; }
 [data-theme="dark"] .scan-image-page img { filter: invert(1) hue-rotate(180deg); }
 [data-theme="dark"] .scan-image-contrast img { filter: invert(1) hue-rotate(180deg) contrast(1.5); }
+/* the button that inverts the page: dark in the light theme, as printed in the dark one */
+.scan-image-inverted .scan-image-page { background: black; }
+.scan-image-inverted .scan-image-page img { filter: invert(1) hue-rotate(180deg); }
+.scan-image-inverted.scan-image-contrast .scan-image-page img { filter: invert(1) hue-rotate(180deg) contrast(1.5); }
+[data-theme="dark"] .scan-image-inverted .scan-image-page { background: white; }
+[data-theme="dark"] .scan-image-inverted .scan-image-page img { filter: none; }
+[data-theme="dark"] .scan-image-inverted.scan-image-contrast .scan-image-page img { filter: contrast(1.5); }
 .scan-image-message { display: block; padding: 1rem; }
 #apparatus-popup .ap-silence { font-style: italic; }
 /* grammar card (grammar-card.js): alone, or after the readings in the apparatus popup */

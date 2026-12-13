@@ -64,6 +64,7 @@
 .icon-settings::before { content: "\e154"; }
 .icon-shield::before { content: "\e158"; }
 .icon-sun::before { content: "\e178"; }
+.icon-sun-moon::before { content: "\e2b2"; }
 .icon-tag::before { content: "\e17f"; }
 .icon-type::before { content: "\e198"; }
 .icon-wrench::before { content: "\e1b1"; }

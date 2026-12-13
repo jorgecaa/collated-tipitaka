@@ -15,7 +15,8 @@ export function scanButton(icon, key) {
 
 export class ScanViewer {
     // view: the element the page is shown in; the toolbar is put before it
-    constructor(view, { fit, onInteract, onResize }) {
+    // invert: whether the toolbar has a button that inverts the colours of the page
+    constructor(view, { fit, onInteract, onResize, invert = false }) {
         view.classList.add('scan-image-view');
         view.setAttribute('tabindex', '0');
         view.setAttribute('role', 'region');
@@ -27,6 +28,7 @@ export class ScanViewer {
         this.zoom = 100;
         this.hand = true;
         this.contrast = false;
+        this.inverted = false;
         this.anchor = null;
         this.moved = false;
 
@@ -53,6 +55,10 @@ export class ScanViewer {
         this.fitWidth = addButton('icon-move-horizontal', 'scan.fit-width', () => this.reset('width'));
         this.contrastTool = addButton('icon-contrast', 'scan.contrast', () => {
             this.contrast = !this.contrast;
+            this.updateControls();
+        });
+        if (invert) this.invertTool = addButton('icon-sun-moon', 'scan.invert', () => {
+            this.inverted = !this.inverted;
             this.updateControls();
         });
         this.updateControls();
@@ -213,7 +219,9 @@ export class ScanViewer {
         set(this.fitPage, !ready, fit && this.fit === 'page');
         set(this.fitWidth, !ready, fit && this.fit === 'width');
         set(this.contrastTool, !ready, this.contrast);
+        if (this.invertTool) set(this.invertTool, !ready, this.inverted);
         this.view.classList.toggle('scan-image-contrast', this.contrast);
+        this.view.classList.toggle('scan-image-inverted', this.inverted);
         this.view.classList.toggle('scan-image-magnified', this.zoom > 100);
         this.view.classList.toggle('scan-image-grab', ready && this.hand &&
             (this.view.scrollWidth > this.view.clientWidth || this.view.scrollHeight > this.view.clientHeight));
