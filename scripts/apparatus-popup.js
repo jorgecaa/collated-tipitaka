@@ -571,8 +571,11 @@ class ApparatusPopup {
                     sig.classList.toggle('ap-national', NATIONAL.includes(base));
                     const inserted = clauses[wit]?.match(/^inserts?\s+(.+)$/);
                     const action = { omits: 'omit', abbreviates: 'abbreviate' }[silence]
-                        || silence || (inserted || !lemma ? 'insert' : 'read');
-                    opensPage(sig, base, action, silence ? '' : plainApostrophes(inserted?.[1] || reading || ''));
+                        || silence || ((inserted && !reading) || !lemma ? 'insert' : 'read');
+                    // the page is searched for the reading as the row gives it ("karontena pi te"), and only
+                    // where it does not have it for what the note says is inserted ("te")
+                    opensPage(sig, base, action, silence ? '' : plainApostrophes(reading || inserted?.[1] || ''));
+                    if (!silence && reading && inserted) sig.setAttribute('scan-inserted', plainApostrophes(inserted[1]));
                     if (i) cell.appendChild(document.createTextNode(' '));
                     cell.appendChild(create('span', { class: 'ap-witness' }, sig, frequencyLabel(freq)));
                 });

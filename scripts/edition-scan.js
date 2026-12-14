@@ -631,8 +631,10 @@ class EditionScan {
         const edition = sigla.getAttribute('edition'), key = sigla.getAttribute('facs');
         const reading = sigla.getAttribute('scan-reading') || '';
         const script = sigla.getAttribute('script');
-        const changed = this.textReading !== reading;
+        const inserted = sigla.getAttribute('scan-inserted') || '';
+        const changed = this.textReading !== reading || this.textInserted !== inserted;
         this.textReading = reading;
+        this.textInserted = inserted;   // searched for when the page does not have the whole reading
         this.readingScript = script;
         this.readingAction = sigla.getAttribute('scan-action');
         if (this.shownKey !== `${edition} ${key}`) this.loadPage(edition, key);
@@ -857,7 +859,9 @@ class EditionScan {
         const content = create('div', { class: 'PT', lang: paliLang(script), script });
         let end = 0;
         this.readingMark = null;
-        for (const [start, stop] of editionReadingSpans(text, this.textReading)) {
+        let spans = editionReadingSpans(text, this.textReading);
+        if (!spans.length && this.textInserted) spans = editionReadingSpans(text, this.textInserted);
+        for (const [start, stop] of spans) {
             const mark = create('mark', { class: 'es-reading-match' }, paliIn(text.slice(start, stop), script));
             append(content, paliIn(text.slice(end, start), script), mark);
             if (!this.readingMark) this.readingMark = mark;
