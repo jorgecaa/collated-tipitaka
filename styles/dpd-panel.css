@@ -405,7 +405,6 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
     padding: 10px 10px 60px 10px;
 }
 #dpd-panel .dpd-content .hidden { display: none; }
-#dpd-panel.dpd-no-summary .dpd-summary-results { display: none; }
 #dpd-panel.dpd-no-variants .dpd-variants { display: none; }
 /* sandhi apostrophes: shown or hidden, never in the way of a double click */
 #dpd-panel .dpd-apostrophe { pointer-events: none; }

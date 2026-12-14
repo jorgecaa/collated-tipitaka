@@ -133,9 +133,8 @@ const defaultOptions = {
     grammar: false,     // grammar sections open when an entry is shown
     example: false,     // example sections open when an entry is shown
     oneButton: true,    // opening a section closes the others
-    summary: true,      // the one-line summary of each entry above the entries
     sandhi: true,       // the apostrophes that mark sandhi
-    variants: false,    // the variant readings DPD gives for a word (its block and summary line)
+    variants: false,    // the variant readings DPD gives for a word (its block)
 };
 
 // theme → colours; 'auto' takes them from the reader. The light theme keeps the frequency
@@ -979,7 +978,7 @@ class DpdPanel {
             return;
         }
         this.setStatus('');
-        item[relayResult] = (answer.summary_html || '') + '<hr class="dpd">' + (answer.dpd_html || '');
+        item[relayResult] = answer.dpd_html || answer.summary_html;   // DPD's summary repeats the entries: only without them
         this.render(item[relayResult]);
     }
 
@@ -1122,13 +1121,11 @@ class DpdPanel {
             return;
         }
         this.setStatus('');
-        const summary = setDictionaryHtml(create('div', { class: 'dpd-summary-results' }), found.summary + RULE);
-        const results = setDictionaryHtml(create('div', { class: 'dpd-results' }), found.results);
+        const results = setDictionaryHtml(create('div', { class: 'dpd-results' }), found);
         externalLinks(results, 'noopener');
-        markApostrophes(summary);
         markApostrophes(results);
         this.setLicense(credit);
-        this.setContent(summary, results);
+        this.setContent(results);
         this.applyNiggahita();
         this.applySectionDefaults();
         this.markVariants();
@@ -1175,17 +1172,8 @@ class DpdPanel {
         const box = setDictionaryHtml(create('div'), html);
         localizeDpdTables(box);
         markApostrophes(box);
-        // the summary is what comes before the first rule; the entries, the rest
-        const summary = create('div', { class: 'dpd-summary-results' });
-        const results = create('div', { class: 'dpd-results' });
-        const split = splitAtRule(box);
-        if (split) {   // the parsed nodes moved, not written out and parsed again (DPD's answers reach 2 MB)
-            summary.appendChild(split[0]);
-            results.appendChild(split[1]);
-        } else {
-            hide(summary);
-            while (box.firstChild) results.appendChild(box.firstChild);
-        }
+        const results = box;
+        results.className = 'dpd-results';
         qsa('a.dpd-button.play', results).forEach(remove);
         externalLinks(results, 'noopener');
         // DPD's licence line stays at the foot of the panel, outside the scrolling entries
@@ -1194,7 +1182,7 @@ class DpdPanel {
         license.forEach(line => externalLinks(line, 'license noopener'));
         append(empty(this.license), license);
         toggle(this.license, license.length > 0);
-        this.setContent(summary, results);
+        this.setContent(results);
         this.applyNiggahita();
         this.applySectionDefaults();
         this.markVariants();
@@ -1215,7 +1203,7 @@ class DpdPanel {
             return;
         }
         const href = link.getAttribute('href') || '';
-        if (href[0] == '#') { // a summary line: to its entry, inside the panel (the address stays as it is)
+        if (href[0] == '#') { // a link to another part of the answer: there, inside the panel (the address stays as it is)
             e.preventDefault();
             let id;
             try { id = decodeURIComponent(href.slice(1)); } catch (_) { return; }
@@ -1244,21 +1232,18 @@ class DpdPanel {
         });
     }
 
-    // the block of variant readings and its summary line, hidden unless the setting shows them
+    // the block of variant readings, hidden unless the setting shows them
     // (ids: dpd-variants-<word> from the local extraction, "variants: <word>" from dpdict.net)
     // A word DPD knows only by its variant readings keeps them shown, as DPD's app (which always
     // shows them) would: else the panel would be empty.
     markVariants() {
-        const links = qsa('a.summary-link[href^="#dpd-variants-"], a.summary-link[href^="#variants: "]', this.content);
-        const lines = qsa('p.summary', this.content);
-        const linkLines = links.map(link => link.closest('p.summary')).filter((line, i, all) => line && all.indexOf(line) == i);
-        if (!links.length || linkLines.length == lines.length) return;
-        qsa('h3[id^="dpd-variants-"], h3[id^="variants: "]', this.content).forEach(head => {
+        const heads = qsa('h3[id^="dpd-variants-"], h3[id^="variants: "]', this.content);
+        if (heads.length == qsa('h3[id]', this.content).length) return;   // also none
+        heads.forEach(head => {
             head.classList.add('dpd-variants');
             const next = head.nextElementSibling;
             if (next && next.matches('div')) next.classList.add('dpd-variants');
         });
-        linkLines.forEach(line => line.classList.add('dpd-variants'));
     }
 
     applyNiggahita() {
@@ -1331,7 +1316,6 @@ class DpdPanel {
 
     applyOptions() {
         this.root.style.fontSize = `${this.fontSize()}px`;
-        this.root.classList.toggle('dpd-no-summary', !this.options.summary);
         this.root.classList.toggle('dpd-no-sandhi', !this.options.sandhi);
         this.root.classList.toggle('dpd-no-variants', !this.options.variants);
         this.applyNiggahita();
@@ -1413,7 +1397,7 @@ class DpdPanel {
         menu.appendChild(create('div', { class: 'dpd-setting' }, create('span', {}, t('dpd.font-size')),
             create('span', { class: 'dpd-font-size' }, minus, size, plus)));
         [['niggahita', 'dpd.option-niggahita'], ['grammar', 'dpd.option-grammar'], ['example', 'dpd.option-example'],
-            ['oneButton', 'dpd.option-one-button'], ['summary', 'dpd.option-summary'], ['sandhi', 'dpd.option-sandhi'],
+            ['oneButton', 'dpd.option-one-button'], ['sandhi', 'dpd.option-sandhi'],
             ['variants', 'dpd.option-variants']].forEach(([name, label]) => {
             const box = create('input', { type: 'checkbox' });
             box.checked = !!this.options[name];
@@ -1471,20 +1455,6 @@ function eachText(root, fn) {
 }
 
 // each sandhi apostrophe in its own element, so that a setting can hide them all
-const RULE = '<hr class="dpd">';   // between DPD's summary and its entries
-
-// root's nodes in two fragments, up to its first rule (included) and after it, when the rule is
-// one of root's children. Otherwise keep the sanitized content in one pane.
-function splitAtRule(root) {
-    const rule = Array.prototype.find.call(root.children, child => child.matches('hr.dpd'));
-    if (!rule || rule.parentNode != root) return null;
-    const before = document.createDocumentFragment(), after = document.createDocumentFragment();
-    while (root.firstChild != rule) before.appendChild(root.firstChild);
-    before.appendChild(rule);
-    while (root.firstChild) after.appendChild(root.firstChild);
-    return [before, after];
-}
-
 function markApostrophes(root) {
     eachText(root, node => {
         if (node.nodeValue.indexOf("'") < 0) return;

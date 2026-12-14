@@ -74,9 +74,8 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] Back and forward walk the history.
 - [ ] Section buttons open and close; with one section at a time, opening one closes the others.
 - [ ] Entries show no play buttons; the IPA line stays.
-- [ ] A summary line scrolls to its entry inside the panel and does not change the address.
 - [ ] The grammar dictionary columns sort on click.
-- [ ] Settings (font size, niggahita, grammar, examples, one section, summary, sandhi) apply at once and survive a reload.
+- [ ] Settings (font size, niggahita, grammar, examples, one section, sandhi) apply at once and survive a reload.
 - [ ] Themes auto, light and dark apply.
 - [ ] Dragging the left edge resizes the panel between 340 px and 80 % of the window; the width survives a reload.
 - [ ] With `dpd-panel.db` on the server, the DPD tab shows the entries laid out by the reader, its foot names DPD and its release; declension or conjugation, families and frequency load when opened.

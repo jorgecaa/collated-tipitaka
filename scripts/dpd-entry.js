@@ -6,8 +6,8 @@
 // when its section is opened (GET /dpd/part) and shown as DPD writes it. The entries are DPD's
 // data and stay in English; the labels and buttons are interface text.
 //
-// renderAnswer(answer) → {summary, results}: two HTML strings, the one-line summary of everything
-// found and the entries themselves, with the sections closed. A section that comes from the
+// renderAnswer(answer) → the HTML of the entries, with the sections closed. There is no list of them
+// above, as DPD's: it repeated the line under each heading (Jorge, 2026-12-14). A section that comes from the
 // server carries its address in data-part; the panel (dpd-panel.js) fetches it when it opens.
 
 import { t } from './i18n.js';
@@ -200,76 +200,48 @@ function variants(v) {
 }
 
 function wordBlocks(w) {
-    const key = w.key, out = [], summary = [];
+    const key = w.key, out = [];
     // the form in the reader's script in the blocks where it is Pāḷi; the abbreviations, the help
     // and the English–Pāḷi words (an English word may be of Pāḷi letters: man) as DPD writes them
-    const PALI_BLOCKS = ['deconstructor', 'grammar', 'spelling', 'see', 'variants'];
     const inScript = text => paliText(text, appSettings.get('paliScript'));
     const shown = inScript(key);
-    const add = (kind, title, html, line) => {
-        const id = `dpd-${kind}-${key}`;
-        out.push(block(id, title, html));
-        summary.push(`<p class="summary"><a class="summary-link" href="#${esc(id)}">${esc(PALI_BLOCKS.includes(kind) ? shown : key)}</a> ${esc(line)}</p>`);
-    };
+    const add = (kind, title, html) => out.push(block(`dpd-${kind}-${key}`, title, html));
     if (w.abbrev) {
         const a = w.abbrev;
         add('abbrev', t('dpd.abbreviation', { word: key }), `<table class="help">${rows([
             ['dpd.field-meaning', esc(a.meaning)], ['dpd.field-pali', esc(a['pāli'])],
-            ['dpd.field-example', markup(a.example || '')], ['dpd.field-explanation', esc(a.explanation)]])}</table>`,
-        t('dpd.abbreviation-line', { meaning: a.meaning || '' }));
+            ['dpd.field-example', markup(a.example || '')], ['dpd.field-explanation', esc(a.explanation)]])}</table>`);
     }
     if (w.abbrev_other && w.abbrev_other.length) {
         add('abbrev-other', t('dpd.abbreviation', { word: key }), w.abbrev_other.map(a =>
-            `<p><b>${esc(a.source)}</b> ${esc(a.meaning)}${a.notes ? ` (${esc(a.notes)})` : ''}</p>`).join(''),
-        t('dpd.abbreviation-line', { meaning: w.abbrev_other.map(a => a.meaning).join('; ') }));
+            `<p><b>${esc(a.source)}</b> ${esc(a.meaning)}${a.notes ? ` (${esc(a.notes)})` : ''}</p>`).join(''));
     }
-    if (w.help) add('help', t('dpd.help', { word: key }), `<p>${markup(w.help)}</p>`, t('dpd.help-line'));
+    if (w.help) add('help', t('dpd.help', { word: key }), `<p>${markup(w.help)}</p>`);
     if (w.deconstructor && w.deconstructor.length) {
         add('deconstructor', t('dpd.deconstructor', { word: shown }),
-            w.deconstructor.map(d => `<p>${esc(paliText(d, appSettings.get('paliScript')))}</p>`).join(''),
-            t('dpd.deconstructor-line', { first: paliText(w.deconstructor[0], appSettings.get('paliScript')) }));
+            w.deconstructor.map(d => `<p>${esc(paliText(d, appSettings.get('paliScript')))}</p>`).join(''));
     }
-    if (w.grammar && w.grammar.length) add('grammar', t('dpd.grammar-dict', { word: shown }), grammarDict(w), t('dpd.grammar-line'));
+    if (w.grammar && w.grammar.length) add('grammar', t('dpd.grammar-dict', { word: shown }), grammarDict(w));
     if (w.spelling && w.spelling.length) {
-        add('spelling', t('dpd.spelling', { word: shown }), `<p>${w.spelling.map(s => searchLink(s, inScript(s))).join(', ')}</p>`,
-            t('dpd.spelling-line', { words: w.spelling.map(inScript).join(', ') }));
+        add('spelling', t('dpd.spelling', { word: shown }), `<p>${w.spelling.map(s => searchLink(s, inScript(s))).join(', ')}</p>`);
     }
     if (w.see && w.see.length) {
-        add('see', t('dpd.see', { word: shown }), `<p>${w.see.map(s => searchLink(s, inScript(s))).join(', ')}</p>`,
-            t('dpd.see-line', { words: w.see.map(inScript).join(', ') }));
+        add('see', t('dpd.see', { word: shown }), `<p>${w.see.map(s => searchLink(s, inScript(s))).join(', ')}</p>`);
     }
-    if (w.variant && Object.keys(w.variant).length) add('variants', t('dpd.variants', { word: shown }), variants(w.variant), t('dpd.variants-line'));
+    if (w.variant && Object.keys(w.variant).length) add('variants', t('dpd.variants', { word: shown }), variants(w.variant));
     if (w.epd && w.epd.length) {
         add('epd', t('dpd.english', { word: key }), w.epd.map(([lemma, pos, meaning]) =>
-            `<p>${searchLink(bare(lemma), lemma)} ${esc(pos)}. ${esc(meaning)}</p>`).join(''),
-        t('dpd.english-line', { words: w.epd.map(([lemma]) => lemma).join(', ') }));
+            `<p>${searchLink(bare(lemma), lemma)} ${esc(pos)}. ${esc(meaning)}</p>`).join(''));
     }
-    return { summary: summary.join(''), html: out.join('') };
+    return out.join('');
 }
 
 // ---------- the whole answer ----------
 
-// {summary, results} of an answer of GET /dpd/entry with something found; null if nothing
+// the HTML of an answer of GET /dpd/entry: the entries, the roots and the blocks of the word itself;
+// empty if nothing was found
 export function renderAnswer(answer) {
-    const entries = answer.entries || [], roots = answer.roots || [], words = answer.words || [];
-    const summary = [], results = [];
-    entries.forEach(e => {
-        summary.push(`<p class="summary"><a class="summary-link" href="#dpd-entry-${e.id}">${headword(e.lemma_1)}</a> `
-            + `${entrySummary(e)} <a class="summary-link" href="#dpd-entry-${e.id}">►</a></p>`);
-        results.push(entryHtml(e));
-    });
-    roots.forEach(r => {
-        summary.push(`<p class="summary"><a class="summary-link" href="#${esc(`dpd-root-${r.root}`)}">${headword(r.root)}</a> `
-            + `${esc(t('dpd.root-line', { meaning: r.root_meaning || '' }))}</p>`);
-        results.push(rootHtml(r));
-    });
-    words.forEach(w => {
-        const found = wordBlocks(w);
-        summary.push(found.summary);
-        results.push(found.html);
-    });
-    if (!results.join('')) return null;
-    return { summary: summary.join(''), results: results.join('') };
+    return (answer.entries || []).map(entryHtml).concat((answer.roots || []).map(rootHtml), (answer.words || []).map(wordBlocks)).join('');
 }
 
 // the words DPD knows that begin like the word looked up, when it does not know the word
