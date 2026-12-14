@@ -21,6 +21,7 @@ import { grammarCard } from './grammar-card.js';
 import { FileDisplay } from './file-display.js';
 import { initCopyText } from './copy-text.js';
 import { initLocationStrip } from './location-strip.js';
+import { initParallels } from './parallels.js';
 import { initReadingWidth } from './reading-width.js';
 import { applyTheme } from './theme.js';
 import { MobileReader } from './mobile-reader.js';
@@ -163,6 +164,7 @@ initLocationStrip(fileId => {
     const entry = coll && coll.n.find(v => v[2] === fileId);
     return entry ? entry[0] : '';
 }).then(() => bookmarks.render());
+initParallels(appTabs);
 // the button next to Text: hides the page marks, or shows them again in the last format chosen in the menu
 function updatePageTagToggle(val) {
     if (val != 'none') appSettings.set('pageTagShownFormat', val);

@@ -89,9 +89,11 @@ export function topLine(pane) {
     const box = pane.getBoundingClientRect();
     const x = box.left + box.width / 2;
     for (let dy = 4; dy < Math.min(box.height, 120); dy += 12) {
-        const hit = document.elementFromPoint(x, box.top + dy);
-        const line = hit && hit.closest && hit.closest('div[line-ind]');
-        if (line && pane.contains(line)) return line;
+        // all the elements there: the list of parallels or a popup may lie over the text
+        for (const hit of document.elementsFromPoint(x, box.top + dy)) {
+            const line = hit.closest('div[line-ind]');
+            if (line && pane.contains(line)) return line;
+        }
     }
     return null;
 }
@@ -180,15 +182,47 @@ function label(pane) {
     return t(commentary ? 'location.commentary-of' : 'location.subcommentary-of', { title: name });
 }
 
+// the pane the strip names. A commentary with its subcommentary beside it takes the place of the root
+// text, on the left: the strip names that commentary ("Commentary on …")
+function shownPane() {
+    const left = qs('#text-view-area .tab-contents > .related-primary > .tab-content');
+    return left && left.getClientRects().length ? left : qs('#text-view-area .tab-contents > .tab-content.active');
+}
+
+// The unit being read, {fileId, line, id}, or the root text's unit that the commentary being read
+// comments, for the list of parallels (parallels.js); id '' where the table has none. On the tab of a
+// parallel, the unit it was opened from. null while the tables are being downloaded; undefined when no
+// text is shown.
+export function currentUnit() {
+    const pane = shownPane();
+    if (isParallel(pane)) return parallel ? parallel.source : undefined;
+    const line = pane && topLine(pane);
+    if (!line) return undefined;
+    const unit = unitOf(pane.getAttribute('file-id'), Number(line.getAttribute('line-ind')), titleAbove(line) ? 1 : 0);
+    if (!unit) return null;
+    const entry = (units[unit.fileId] || []).filter(known => known[0] <= unit.line).pop();
+    return { fileId: unit.fileId, line: unit.line, id: entry ? entry[1] : '' };
+}
+
+// The tab of a parallel (suttacentral.js) is named by its title and reference and by the unit it is a
+// parallel of: "苦陰 (MA 100) · Parallel of Cūḷadukkhakkhandha Sutta (MN 14)"
+let parallel = null;        // {ref, title ('' when it has none), source: the unit, as currentUnit gives it}
+const isParallel = pane => !!pane && pane.classList.contains('parallel-tab-content');
+export function nameParallel(shown) {
+    parallel = shown;
+    soon();
+}
+function parallelName() {
+    if (!parallel) return '';
+    const title = parallel.title ? `${parallel.title} (${parallel.ref})` : parallel.ref;
+    return t('location.parallel-of', { title, source: placeName(parallel.source.fileId, parallel.source.line, () => '') });
+}
+
 function update() {
     frame = 0;
     if (!strip) return;
-    // a commentary with its subcommentary beside it takes the place of the root text, on the left: the
-    // strip names that commentary ("Commentary on …")
-    const left = qs('#text-view-area .tab-contents > .related-primary > .tab-content');
-    const pane = left && left.getClientRects().length ? left
-        : qs('#text-view-area .tab-contents > .tab-content.active');
-    const text = pane ? label(pane) : '';
+    const pane = shownPane();
+    const text = isParallel(pane) ? parallelName() : pane ? label(pane) : '';
     strip.textContent = text || ' ';   // the strip keeps its height while nothing is known
     strip.setAttribute('script', appSettings.get('paliScript'));
     listeners.forEach(listener => listener());

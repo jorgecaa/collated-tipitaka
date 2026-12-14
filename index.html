@@ -248,7 +248,10 @@
                 <div class="tab-heads"></div>
                 <!-- the place being read (scripts/location-strip.js) and the star that keeps it (scripts/bookmarks.js) -->
                 <div id="location-strip"><button type="button" id="bookmark-star" aria-pressed="false"><svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z"/></svg></button>
-                    <div id="location-name" class="PT" aria-live="polite"></div></div>
+                    <div id="location-name" class="PT" aria-live="polite"></div>
+                    <!-- the list of the parallels of the place being read (scripts/parallels.js) -->
+                    <div class="parallels-side"><button type="button" id="parallels-button" aria-expanded="false" aria-controls="parallels-list"><span data-i18n="parallels.title">Parallels</span><i class="icon icon-chevron-down" aria-hidden="true"></i></button></div>
+                    <div id="parallels-list" role="region" data-i18n-label="parallels.title"></div></div>
                 <div class="tab-contents"></div>
                 <div class="home-view"><img src="./images/logo-home.png" alt="" width="186" height="240"><span class="home-title" data-i18n="nav.title">A Collated Tipiṭaka</span></div>
             </div>

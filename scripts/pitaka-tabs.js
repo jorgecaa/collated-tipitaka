@@ -675,7 +675,7 @@ export class PitakaTabs {
             tabId = getNewTabId();
             const closeIcon = create('span', { class: 'icon close-icon icon-x icon-fw', title: t('tab.close'),
             'data-i18n-title': 'tab.close', 'aria-hidden': 'true' });
-            const head = create('div', { class: 'tab-head special-tab', draggable: 'true', role: 'tab', id: `tab-head-${tabId}`,
+            const head = create('div', { class: `tab-head special-tab ${kind}-tab-head`, draggable: 'true', role: 'tab', id: `tab-head-${tabId}`,
                 'aria-controls': `tab-panel-${tabId}`, 'aria-selected': 'false', tabindex: '-1' },
                 icon, create('span', { class: 'head-label' }), closeIcon);
             const body = create('div', { class: `tab-content special-tab-content ${kind}-tab-content`, role: 'tabpanel',

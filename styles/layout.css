@@ -41,9 +41,13 @@ html, body { height: 100%; overflow: hidden; margin: 0; }
 #dedication { margin: 0; padding: 3pt 8pt; text-align: center; font-style: italic; font-size: 0.9rem; border-bottom: 1px solid var(--ink); background-color: var(--paper); }
 /* the unit being read, between the tabs and the text (location-strip.js): drawn like the dedication, in
    the blue of the tree's way to the text being read (Jorge, 2026-12-11) */
-#location-strip { position: relative; flex: 0 0 auto; margin: 0; padding: 3pt 2.4rem; text-align: center; font-size: 0.9rem; border-bottom: 1px solid var(--ink);
+#location-strip { position: relative; flex: 0 0 auto; margin: 0; padding: 3pt 0; text-align: center; font-size: 0.9rem; border-bottom: 1px solid var(--ink);
+    display: flex; align-items: center;
     background-color: var(--paper); color: var(--tree-way-color); font-weight: 600; }
-#location-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the sides of the name grow alike, so that it stays centred until it needs the room */
+#location-strip::before { content: ""; flex: 1 0 0px; min-width: 2.4rem; }
+#location-strip .parallels-side { flex: 1 0 0px; min-width: max-content; text-align: right; }
+#location-name { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* the star that keeps the sutta read (bookmarks.js), at the left of the strip: white, yellow once it is kept,
    its outline in the blue and the weight of the name beside it */
 #bookmark-star { position: absolute; top: 0; left: 0; bottom: 0; width: 2.4rem; display: flex; align-items: center; justify-content: center;
@@ -52,6 +56,39 @@ html, body { height: 100%; overflow: hidden; margin: 0; }
 #bookmark-star .star-icon { width: 1.25rem; height: 1.25rem; stroke-width: 2.6; overflow: visible; }
 #bookmark-star:hover .star-icon { stroke-width: 3.6; }
 #bookmark-star[aria-pressed="true"] .star-icon { fill: #ffd000; }
+/* the button of the parallels, at the right of the strip, and the list it unfolds under it (parallels.js) */
+#parallels-button { margin: 0 0.5rem; padding: 0 0.4rem; border: 1px solid var(--parallels-color); border-radius: 3px; background-color: var(--parallels-color); color: #fff;
+    font: inherit; font-size: 0.8rem; line-height: 1.4; white-space: nowrap; cursor: pointer; }
+#parallels-button:disabled { border-color: var(--parallels-disabled-color); background-color: var(--parallels-disabled-color); cursor: default; opacity: 1; }
+#parallels-button .icon { margin-left: 0.25rem; }
+#parallels-button:not(:disabled):hover, #parallels-button[aria-expanded="true"] { border-color: var(--parallels-active-color); background-color: var(--parallels-active-color); }
+#parallels-list { display: none; position: absolute; z-index: 30; top: 100%; right: 0.5rem; width: 34rem; max-width: calc(100% - 1rem); max-height: 60vh;
+    box-sizing: border-box; overflow-y: auto; padding: 5pt 8pt; border: 1px solid var(--ink); background-color: var(--paper); color: var(--ink);
+    font-weight: 400; text-align: left; }
+#parallels-list h3 { margin: 0.6rem 0 0.2rem; font-size: 0.85rem; font-weight: 600; }
+#parallels-list ul { margin: 0; padding: 0; list-style: none; }
+#parallels-list li a { display: block; margin: 0 -8pt; padding: 0.2rem 8pt; line-height: 1.4; color: inherit; text-decoration: none; }
+#parallels-list li a:hover, #parallels-list li a:focus { background-color: var(--parallels-active-color); color: #fff; }
+#parallels-list li a:hover .parallel-ref, #parallels-list li a:focus .parallel-ref { color: #fff; }
+#parallels-list .parallels-source a { color: var(--scan-link-color); }
+#parallels-list .parallel-ref { font-weight: 600; color: var(--scan-link-color); }
+#parallels-list .parallel-notes, .parallels-source { font-size: 0.8rem; }
+.parallels-source { margin: 0.6rem 0 0; padding-top: 0.3rem; border-top: 1px solid var(--ink); }
+/* the tab of a parallel whose text comes from SuttaCentral (suttacentral.js) */
+.tab-heads .tab-head.parallel-tab-head { border-color: var(--parallels-color); background-color: var(--parallels-color); color: #fff; }
+.tab-heads .tab-head.parallel-tab-head.active { border-color: var(--parallels-active-color); background-color: var(--parallels-active-color); }
+.parallel-tab-head .icon { color: inherit; }
+.tab-content.parallel-tab-content { padding: 0.75rem 1.5rem; word-spacing: normal; text-align: left; line-height: 1.6; }
+.parallel-page { max-width: 46rem; margin: 0 auto; }
+.parallel-page h2 { margin: 0 0 0.5rem; font-size: 1.2em; }
+.parallel-page .parallel-titles { display: block; font-size: 0.85em; font-weight: 400; }
+.parallel-page a { color: var(--scan-link-color); }
+.parallel-bar select { max-width: 100%; padding: 0.2rem 0.4rem; border: 1px solid var(--ink); background-color: var(--paper); color: var(--ink); font: inherit; font-size: 0.9rem; }
+.parallel-text h1 { font-size: 1.2em; }
+.parallel-text h2, .parallel-text h3, .parallel-text h4 { font-size: 1.05em; }
+.parallel-text blockquote { margin: 0.5em 2em; }
+.parallel-text header ul { padding: 0; list-style: none; }
+.parallel-text footer { margin-top: 1.5rem; font-size: 0.8em; }
 #text-view-area.no-tabs #location-strip { display: none; }
 /* the language menu is offered only when there is more than one language */
 body.single-language .lang-toggle { display: none !important; }
