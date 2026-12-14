@@ -11,7 +11,7 @@
 }
 .side-tab {
     flex: 1 1 0; padding: 0.35rem 0.6rem; border: 1px solid var(--ink); border-bottom: none; border-radius: 0.5rem 0.5rem 0 0;
-    background-color: var(--paper); color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; white-space: nowrap;
+    background-color: var(--accent-soft-bg); color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; white-space: nowrap;
 }
 .side-tab + .side-tab { margin-left: 2px; }
 .side-tab:hover, .side-tab.active { background-color: var(--accent-bg); border-color: var(--accent-bg); color: var(--accent-text); }
@@ -121,7 +121,7 @@ details.search-filter > summary::before {
 details.search-filter[open] > summary::before { content: "\e06d"; /* chevron-down */ }
 
 /* the Search button of the bar, pressed while the form is shown */
-#search-button.active, #bookmarks-toggle.active { background-color: var(--accent-bg); color: var(--accent-text); }
+#search-button.active { background-color: var(--accent-bg); color: var(--accent-text); }
 
 /* ---------- the tab of the hits ---------- */
 .tab-head.special-tab .tab-icon { flex: 0 0 auto; margin-right: 0.35rem; }

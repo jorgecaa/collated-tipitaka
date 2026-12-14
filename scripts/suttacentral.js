@@ -14,7 +14,8 @@
 
 import { append, create, empty } from './dom.js';
 import { t, uiLanguage, UT } from './i18n.js';
-import { nameParallel } from './location-strip.js';
+import { nameParallel, titleOfUnit } from './location-strip.js';
+import { PT } from './settings.js';
 
 export const SITE = 'https://suttacentral.net';
 
@@ -75,7 +76,12 @@ export async function openText(appTabs, uid, label, title, source) {
     const [before, after = ''] = t('parallels.from-site', { site: '\u0000' }).split('\u0000');
     const heading = create('h2', {}, label), bar = create('p', { class: 'parallel-bar' }), body = create('div', { 'aria-live': 'polite' }, UT('parallels.loading'));
     append(empty(root), heading, bar, body, uid && create('p', { class: 'parallels-source' }, before, site, after));
-    appTabs.showSpecial('parallel', create('i', { class: 'tab-icon icon icon-file-text icon-fw', 'aria-hidden': 'true' }), label, label, root);
+    // the tab: the text it was opened from and the parallel, "Navātasuttaṃ ∥ SA 164" (Jorge, 2026-12-14);
+    // where the table gives that text no title, its number ("Dhp 100-115 ∥ …")
+    const from = titleOfUnit(source), name = create('span', { class: 'parallel-from' }, from ? PT(from) : (source && source.id) || '');
+    const tab = name.textContent ? create('span', { class: 'tab-label parallel-label' }, name, create('span', { class: 'parallel-to' }, `\u00a0\u2225 ${label}`)) : label;
+    appTabs.showSpecial('parallel', create('i', { class: 'tab-icon icon icon-file-text icon-fw', 'aria-hidden': 'true' }),
+        tab, tab.textContent || label, root);
     root.parentElement.scrollTop = 0;
     nameParallel({ ref: label, title, source });
     if (!uid) return append(empty(body), UT('parallels.no-text'));

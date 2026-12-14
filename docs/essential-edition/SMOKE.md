@@ -29,7 +29,7 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] M/A/T buttons open the matching collection file.
 - [ ] Columns mode opens two or three files side by side.
 - [ ] Single view is the default.
-- [ ] Tabbed view: a click opens the text in the active tab (or in the tab already showing that file).
+- [ ] Tabbed view: a click opens the text in a tab of its own (or goes to the tab already showing that sutta); no tab is replaced.
 - [ ] Tabbed view: Ctrl+click, middle click or the + of a tree item opens a new tab; a direct link opens in a new tab.
 - [ ] Tabbed view: tabs drag to another place; right click closes a tab, the others or those to the right; middle click closes.
 - [ ] Tabbed view: the ⌄ list shows the number of tabs and, with more than 8, a box to find one; the active tab stays in sight after reload.
@@ -59,7 +59,7 @@ Run after each phase and before release. The search cases require the search ind
 
 - [ ] The star over the text is white; pressed, it turns yellow and the sutta appears first in the list, with its paragraph; it stays yellow all through that sutta and is white in the next one; pressed while yellow, it removes the bookmark.
 - [ ] Reading on in a kept sutta moves its bookmark: the paragraph in the list changes when the scrolling stops, and a click (also after closing the tab or the browser) returns to the last one. Opening the sutta from the tree and reading its beginning does not move it.
-- [ ] The Bookmarks button shows the sidebar on its Bookmarks tab; pressed again, it goes back to the tab shown before (the tree or the search), and hides the sidebar only if it was hidden before.
+- [ ] The Bookmarks tab of the sidebar lists them.
 - [ ] A bookmark opens the text at the same line and height, also after closing the tab or the browser; Ctrl+click opens it in a tab of its own.
 - [ ] The star is not shown on the tab of the search results.
 

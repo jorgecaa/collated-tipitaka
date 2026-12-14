@@ -75,9 +75,15 @@ html, body { height: 100%; overflow: hidden; margin: 0; }
 #parallels-list .parallel-notes, .parallels-source { font-size: 0.8rem; }
 .parallels-source { margin: 0.6rem 0 0; padding-top: 0.3rem; border-top: 1px solid var(--ink); }
 /* the tab of a parallel whose text comes from SuttaCentral (suttacentral.js) */
-.tab-heads .tab-head.parallel-tab-head { border-color: var(--parallels-color); background-color: var(--parallels-color); color: #fff; }
-.tab-heads .tab-head.parallel-tab-head.active { border-color: var(--parallels-active-color); background-color: var(--parallels-active-color); }
+.tab-heads .tab-head.parallel-tab-head { border-color: var(--parallels-color); background-color: var(--parallels-soft-bg); color: var(--ink); }
+.tab-heads .tab-head.parallel-tab-head.active { color: #fff; border-color: var(--parallels-active-color); background-color: var(--parallels-active-color); }
 .parallel-tab-head .icon { color: inherit; }
+/* its name, "Navātasuttaṃ ∥ SA 164": where it does not fit, the title is cut, not the reference */
+.tab-heads .tab-head.parallel-tab-head { flex-basis: 18rem; }
+.tab-heads .tab-head.parallel-tab-head[view=tabbed] { min-width: 14rem; }
+.tab-head .parallel-label { display: flex; justify-content: center; }
+.parallel-from { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.parallel-to { flex: 0 0 auto; white-space: pre; }
 .tab-content.parallel-tab-content { padding: 0.75rem 1.5rem; word-spacing: normal; text-align: left; line-height: 1.6; }
 .parallel-page { max-width: 46rem; margin: 0 auto; }
 .parallel-page h2 { margin: 0 0 0.5rem; font-size: 1.2em; }

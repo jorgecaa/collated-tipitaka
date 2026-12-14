@@ -6,6 +6,7 @@
 // foureditions by the key of its number (scripts/reference-key.js); it is asked for the first time
 // the box is used, and the browser keeps it a year (the build gives its address a hash of its content).
 
+import { titleOfUnit } from './location-strip.js';
 import referenceIndexUrl from '../data/reference-index.json?url';
 import { qs, getJSON } from './dom.js';
 import { t } from './i18n.js';
@@ -64,7 +65,9 @@ export const treeGoto = {
         if (!mobile) this.appTree.openBranch(fileId, false); // first, at once: the tree has its final shape when it scrolls to the text
         // a section: at its title; a text without a title of its own: at its line. In the mobile
         // reader the text comes above the screen of the box, and Back returns to it
-        this.appTree.openFile(fileId, section ? { section } : { lineToOpen: line }, '', inNewTab);
+        // the tab is named by the sutta, as one opened from the tree, not by its chapter (Jorge, 2026-12-14)
+        this.appTree.openFile(fileId, section ? { section } : { lineToOpen: line },
+            mobile ? '' : titleOfUnit({ fileId, line: section || line }), inNewTab);
         this.help();
         // where the sidebar covers the text it is hidden, so that the text is seen
         if (!mobile && getComputedStyle(qs('#pitaka-tree-panel')).position == 'absolute') vManager.hideTree();

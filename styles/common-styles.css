@@ -43,6 +43,7 @@ body {
     --meaning-color: #b75d0b;   /* orange: the meaning in the grammar card (4.6:1 on white) */
     --accent-bg: #5c2e1f;       /* mahogany brown, with white text (11.3:1): the tree bands, the tabs, the dictionary tabs */
     --accent-text: #fff;
+    --accent-soft-bg: #f0e0d9;  /* pale brown, with the ink on it (16.4:1): the tabs that are not the one shown (Jorge, 2026-12-14) */
     --pin-color: #c62828;       /* red: the pin that keeps a popup open (5.6:1 on white) */
     --tree-way-color: #0b57d0;  /* blue: unfolded branches and the open text in the tree (6.6:1 on white) */
     --pos-color: #6a1b9a;       /* purple: the part of speech in the grammar card (9.4:1 on white) */
@@ -52,6 +53,7 @@ body {
     --check-green: #2e7d32;     /* green: the tick of the human check of the report dialog, as the button that enables the dictionary again (5.1:1 on white) */
     --parallels-color: #2e7d32; /* green: under the white letters of the Parallels button and of the tab of a parallel (5.1:1), in both themes */
     --parallels-active-color: #1f5f23; /* the same, pressed or being read (7.7:1) */
+    --parallels-soft-bg: #d5ecd7; /* pale green, with the ink on it (16.8:1): the tab of a parallel when it is not the one shown */
     --parallels-disabled-color: #767676; /* gray: the Parallels button on a text that has none, white on it 4.5:1 */
     --warning-color: #b45309;   /* warning orange: the count (+n) of an unreliable reading in the apparatus popup (5.0:1 on white) */
     --search-hit-color: #cc4400; /* orange, as in the Digital Pali Reader: the words a search found, in its list of hits (4.8:1 on white) */
@@ -87,6 +89,8 @@ body {
     --meaning-color: #f0a35e;     /* 8.5:1 */
     --accent-bg: #eaeaea;         /* light grey in place of the brown: the bands, tabs and pressed buttons */
     --accent-text: #181818;       /* with the dark paper's colour on it (14.8:1) */
+    --accent-soft-bg: #333333;    /* the ink on it 9.8:1 */
+    --parallels-soft-bg: #1d3a20; /* the ink on it 9.7:1 */
     --pin-color: #e53935;         /* white on it 4.2:1, as a pressed pin */
     --tree-way-color: #8ab4f8;
     --pos-color: #ce93d8;         /* 7.4:1 */
@@ -262,7 +266,7 @@ a.button, button.button {
     vertical-align: super;
 }
 
-#search-button, #apparatus-toggle, #translation-toggle, #commentary-toggle, #tree-toggle, #bookmarks-toggle { flex: 0 0 auto; white-space: nowrap; font-size: inherit; background-color: var(--paper); color: var(--ink); }
+#search-button, #apparatus-toggle, #translation-toggle, #commentary-toggle, #tree-toggle { flex: 0 0 auto; white-space: nowrap; font-size: inherit; background-color: var(--paper); color: var(--ink); }
 
 /* Tree toggle: a compact sidebar icon, with a visible action when the tree is open. */
 #tree-toggle .panel-icon {
@@ -273,9 +277,6 @@ a.button, button.button {
 #tree-toggle .panel-fill { fill: currentColor; stroke: none; visibility: hidden; }
 #tree-toggle.tree-open .panel-fill { visibility: visible; }
 .tree-toggle-label { display: none; }
-/* beside the tree's button and of its size; where the bar would take another row for it, the star alone (util.js, alignToolbar) */
-#bookmarks-toggle .bar-label { margin-left: 0.2em; font-size: 0.85em; }
-#search-bar-div.short-bookmarks #bookmarks-toggle .bar-label { display: none; }
 #tree-toggle.tree-open { padding-left: 0.6rem; padding-right: 0.6rem; font-weight: 600; }
 #tree-toggle.tree-open .tree-toggle-label { display: inline; margin-left: 0.4em; font-size: 0.85em; }
 

@@ -12,7 +12,7 @@
 // the place kept is the one reached. Whoever comes to the sutta another way (the tree, a search, a
 // link) does not move it, until they scroll to the place kept.
 //
-// The Bookmarks button, right of the tree's, shows them as a list in the sidebar, on a tab of its
+// They are shown as a list in the sidebar, on a tab of its
 // own beside the tree and the search (side-tabs.js): the newest first, each with the name and
 // number of its sutta, and the paragraph kept, as the margin numbers it (§ 33.1). A click opens
 // the text there, as the tree opens a text; Ctrl or the middle button, in a tab of its own.
@@ -27,7 +27,6 @@ import { TextProcessor, Script } from './pali-script.js';
 import { subParagraphLabels } from './file-display.js';
 import { t } from './i18n.js';
 import { Util, vManager } from './util.js';
-import { sideTabs } from './side-tabs.js';
 import { onLocation, topLine, unitName, unitOf } from './location-strip.js';
 
 const KEY = 'readerBookmarks';   // not 'bookmarks', the key of an old version, which settings.js clears
@@ -71,24 +70,11 @@ export const bookmarks = {
         this.sidebar = qs('#pitaka-tree-panel');
         this.list = qs('#bookmark-list');
         this.empty = qs('#bookmarks-empty');
-        this.button = qs('#bookmarks-toggle');
         this.star = qs('#bookmark-star');
         this.star.addEventListener('click', () => this.toggleHere());
         this.following = null;   // the place reached, not written yet
         window.addEventListener('pagehide', () => this.saveFollowed());
         onLocation(() => this.updateStar());
-
-        this.button.addEventListener('mousedown', e => e.stopPropagation()); // not a press outside the sidebar, which hides it where it overlays
-        this.button.addEventListener('click', () => this.toggleList());
-        // what closing the list goes back to: the tab shown before it, or the sidebar hidden
-        this.tabBefore = sideTabs.current == 'search' ? 'search' : 'tree';
-        this.openedHidden = false;
-        sideTabs.onChange(name => {
-            if (name != 'bookmarks') { this.tabBefore = name; this.openedHidden = false; }
-            this.updateButton();
-        });
-        if (window.MutationObserver) new MutationObserver(() => this.updateButton()).observe(this.sidebar, { attributes: true, attributeFilter: ['style'] });
-        this.updateButton();
 
         const opens = e => {
             const item = e.target.closest('.bookmark');
@@ -215,7 +201,7 @@ export const bookmarks = {
             const open = create('button', { type: 'button', class: 'bookmark-open' }, label);
             append(this.list, create('li', { class: 'bookmark', index }, open, remove));
         });
-        if (focused >= 0) (qsa('button', this.list)[focused] || this.button).focus();   // the list written again under the keyboard
+        if (focused >= 0) (qsa('button', this.list)[focused] || qs('#side-tab-bookmarks')).focus();   // the list written again under the keyboard
         this.empty.hidden = this.shown.length > 0;
     },
     // the name of the file in the tree, for a line above every title
@@ -229,25 +215,5 @@ export const bookmarks = {
         this.appTabs.openPlace(bookmark, inNewTab);
         // where the sidebar covers the text it is hidden, so that the text is seen
         if (getComputedStyle(this.sidebar).position == 'absolute') vManager.hideTree();
-    },
-
-    // ---------- the button: the sidebar on its Bookmarks tab; again, the sidebar hidden ----------
-
-    listShown() {
-        return isVisible(this.sidebar) && sideTabs.current == 'bookmarks';
-    },
-    toggleList() {
-        // closes the list alone, not the sidebar with the tree (that is the tree's button), unless
-        // the sidebar was hidden and this button showed it
-        if (this.listShown()) return this.openedHidden ? vManager.hideTree() : sideTabs.select(this.tabBefore);
-        const hidden = !isVisible(this.sidebar);
-        if (hidden) vManager.showTree();   // first: shown, the sidebar is on the tree
-        sideTabs.select('bookmarks');
-        this.openedHidden = hidden;
-    },
-    updateButton() {
-        const shown = this.listShown();
-        this.button.classList.toggle('active', shown);
-        this.button.setAttribute('aria-expanded', String(shown));
     },
 };

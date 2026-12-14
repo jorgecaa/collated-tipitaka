@@ -204,6 +204,12 @@ export function currentUnit() {
     return { fileId: unit.fileId, line: unit.line, id: entry ? entry[1] : '' };
 }
 
+// the title of a unit that currentUnit gave, in Sinhala as the titles of the tabs are (PT); '' when it has none
+export function titleOfUnit(unit) {
+    const entry = ((unit && units && units[unit.fileId]) || []).filter(known => known[0] <= unit.line).pop();
+    return entry && entry[2] ? TextProcessor.convertFrom(entry[2], Script.RO) : '';
+}
+
 // The tab of a parallel (suttacentral.js) is named by its title and reference and by the unit it is a
 // parallel of: "苦陰 (MA 100) · Parallel of Cūḷadukkhakkhandha Sutta (MN 14)"
 let parallel = null;        // {ref, title ('' when it has none), source: the unit, as currentUnit gives it}

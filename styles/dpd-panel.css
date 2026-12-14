@@ -245,8 +245,8 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
     border: 1px solid var(--dpd-border);
     border-bottom: none;
     border-radius: 3px 3px 0 0;
-    background: var(--dpd-fold-bg);
-    color: var(--dpd-fold-text);
+    background-color: var(--accent-soft-bg);
+    color: var(--ink);
     font-size: 0.8em;
     white-space: nowrap;
 }

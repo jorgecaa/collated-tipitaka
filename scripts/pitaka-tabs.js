@@ -619,7 +619,6 @@ export class PitakaTabs {
         display.applyPendingLine();
     }
     // options: line - the line to be read at, once the tab is shown; restore - do not replace in Single;
-    // inNewTab - in tabs, open it in a tab of its own (Ctrl or middle click) instead of the tab being read
     newTab(fileId, title, collection, highlight = {}, options = {}) {
         if (this.mobile?.active && !this.restoring) return this.mobile.openText(fileId, title, collection, highlight, options.line);
         vManager.showPane('text');
@@ -627,13 +626,7 @@ export class PitakaTabs {
         const key = viewKey(fileId, highlight);
         const same = [...this.views].find(([_1, view]) => viewKey(view.fileId, view.highlight) == key);
         if (same) return this.showTab(same[0]);
-        // tabs: a plain click opens the text in the tab that already shows that file, else in the tab
-        // being read; not in the tab of the search results, beside which it opens a tab of its own
-        if (this.curTCView == 'tabbed' && !options.inNewTab && this.tabs.size) {
-            const sameFile = [...this.views].find(([_1, view]) => view.fileId == fileId);
-            const target = sameFile ? sameFile[0] : this.activeTabId;
-            if (!this.special.has(target)) return this.navigateTab(target, { fileId, title, highlight });
-        }
+        // tabs: every text opened gets a tab of its own, and none takes the place of another (Jorge, 2026-12-14)
         // Single: the new text takes the place of the one being read, which can be reopened
         const replaced = this.curTCView == 'disabled' && !options.restore && !this.special.has(this.activeTabId) ? this.activeTabId : '';
         this.createTab(fileId, title, collection, highlight, options.line);

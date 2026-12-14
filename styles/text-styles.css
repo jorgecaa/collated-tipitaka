@@ -14,9 +14,9 @@
 .tab-strip::-webkit-scrollbar { display: none; }
 .tab-heads[view=columns] .tab-strip { overflow: hidden; }
 /* of the size of the sidebar's tabs, Navigation and Search, beside them (search.css, .side-tab; Jorge, 2026-12-11) */
-.tab-head { flex: 0 1 14rem; min-width: 7rem; box-sizing: border-box; cursor: pointer; padding: 0.35rem 0.5rem 0.35rem 0.6rem; font-size: 0.9rem; border: 1px solid var(--border-color); border-bottom: none; border-radius: 0.5rem 0.5rem 0 0; display: flex; align-items: center; justify-content: flex-start; }
+.tab-head { flex: 0 1 14rem; min-width: 7rem; box-sizing: border-box; cursor: pointer; padding: 0.35rem 0.5rem 0.35rem 0.6rem; font-size: 0.9rem; border: 1px solid var(--border-color); border-bottom: none; border-radius: 0.5rem 0.5rem 0 0; background-color: var(--accent-soft-bg); display: flex; align-items: center; justify-content: flex-start; }
 .tab-head + .tab-head { margin-left: 2px; }
-.tab-head[view=columns] { flex: 1 1 0; min-width: 0; justify-content: center; background-color: var(--main-bcolor); color: var(--main-color); font-weight: 900; }
+.tab-head[view=columns] { flex: 1 1 0; min-width: 0; justify-content: center; color: var(--main-color); font-weight: 900; }
 .tab-head.active { background-color: var(--accent-bg); border-color: var(--accent-bg); color: var(--accent-text); } /* the same in tabs and columns: the brown of the tree bands and the sidebar's tabs */
 /* where a dragged tab will be put */
 .tab-head.drop-before { box-shadow: inset 3px 0 0 var(--ink); }
@@ -30,9 +30,6 @@
 .tab-head .coll-icon.M, .tab-list .coll-icon.M { display: none; }
 .tab-head .close-icon { flex: 0 0 auto; padding-left: 0.5rem; }
 .tab-head .close-icon:hover { font-weight: 900;}
-/* the cross on the active tab and on the one under the mouse; hidden, not removed, so that no tab changes width */
-.tab-head[view=tabbed]:not(.active):not(:hover) .close-icon { visibility: hidden; }
-.touch-input .tab-head[view=tabbed] .close-icon { visibility: visible !important; } /* a finger (input-mode.js): always */
 .tab-head:only-child .close-icon { visibility: hidden !important; } /* the last tab cannot be closed */
 /* at the end of the row: the list of the open and the recently closed tabs, with the number of open tabs */
 .tab-actions { flex: 0 0 auto; display: flex; align-items: center; position: relative; }
