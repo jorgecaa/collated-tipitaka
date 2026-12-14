@@ -12,6 +12,7 @@ import { PitakaTree } from './pitaka-tree.js';
 import { bookmarks } from './bookmarks.js';
 import { treeGoto } from './tree-goto.js';
 import { LinkHandler } from './note-tag.js';
+import { keepReadingThrough } from './reading-anchor.js';
 import { Util, slideMenu, openLinkedDocument, vManager } from './util.js';
 import { radioGroup, syncRadios } from './radio-group.js';
 import { scanPanel } from './scan-panel.js';
@@ -110,7 +111,8 @@ document.addEventListener('ui-language-change', () => {
 });
 
 function changeTextSize(size) { // only the text being read: the rest of the interface keeps its size
-    document.documentElement.style.setProperty('--text-size', `${size}px`);
+    keepReadingThrough(() => document.documentElement.style.setProperty('--text-size', `${size}px`));
+    appTabs.holdHidden();
     document.dispatchEvent(new CustomEvent('text-size-change')); // the margins change (file-display.js: the sub-paragraph numbers)
 }
 

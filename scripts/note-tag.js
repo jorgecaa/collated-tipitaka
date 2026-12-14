@@ -478,6 +478,9 @@ export class LinkHandler {
             const newT = PitakaTree.filterCollection(coll, fileId);
             appTree.openBranch(fileId, false); // at once: nobody asked for a sliding tree
             appTabs.newTab(fileId, newT[1], coll, { lineToOpen: Number(lineId) }, { inNewTab: true }); // beside the kept tabs
+            // a link opened again shows its tab, kept at the place read last: the link leads to its own
+            // line. Not when the page is reloaded: the reading goes on where it was.
+            if (Number(lineId) && !Util.pageReloaded() && !appTabs.mobile?.active) appTabs.placeAt(Number(lineId));
             return true;
         }
         return false;

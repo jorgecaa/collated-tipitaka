@@ -190,6 +190,8 @@ const SCRIPT_SUBTAGS = new Map([['si', 'Sinh'], ['hi', 'Deva'], ['ro', 'Latn'], 
     ['my', 'Mymr'], ['km', 'Khmr'], ['be', 'Beng']]);
 const paliLang = script => SCRIPT_SUBTAGS.has(script) ? `pi-${SCRIPT_SUBTAGS.get(script)}` : 'pi';
 
+const LEFTOVER = 8;   // px (readingPosition)
+
 export class FileDisplay {
     constructor(elem, appTabs, fileId, collObj, highlight) {
         this.root = elem;
@@ -388,11 +390,13 @@ export class FileDisplay {
         if (open && progressive) this.buildProgressively(div, lines);
         scanPanel.onTextScroll(this); // opening/closing a title changes what is being read
     }
-    // The first visible line and how far the reader has scrolled into it.
+    // The first visible line and how far the reader has scrolled into it. A line of which only the last
+    // pixels are left is not being read: a title is placed a few pixels under the top, where the end of the
+    // line above it, the last of another sutta, still shows.
     readingPosition() {
         if (!this.loaded || !isVisible(this.root)) return { line: this.readLine, offset: this.readOffset };
         const top = this.scrollRoot.getBoundingClientRect().top;
-        const div = childrenOf(this.root, 'div[line-ind]').find(d => d.getClientRects().length && d.getBoundingClientRect().bottom > top);
+        const div = childrenOf(this.root, 'div[line-ind]').find(d => d.getClientRects().length && d.getBoundingClientRect().bottom > top + LEFTOVER);
         return div ? { line: Number(div.getAttribute('line-ind')), offset: Math.max(0,
             this.mobile ? top - div.getBoundingClientRect().top : -position(div).top) }
             : { line: 0, offset: 0 };

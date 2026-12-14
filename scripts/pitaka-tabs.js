@@ -600,10 +600,23 @@ export class PitakaTabs {
                 this.updateTabCount();
             } else this.newTab(fileId, title, collection, {});
         }
+        this.placeAt(line, offset);
+    }
+    // the size of the text changed: a hidden text, which can not scroll, goes back to the line it was read
+    // at when its tab is shown
+    holdHidden() {
+        this.files.forEach(fd => {
+            if (!fd.loaded || isVisible(fd.root) || fd.pendingLine || !fd.readLine) return;
+            [fd.pendingLine, fd.pendingOffset] = [fd.readLine, fd.readOffset];
+        });
+    }
+    // the text of the active tab at a line; one still loading is placed when it is there
+    placeAt(line, offset) {
         const display = this.files.get(this.activeTabId);
+        if (!display) return;
         display.pendingLine = line;
         display.pendingOffset = offset;
-        display.applyPendingLine();   // a text still loading is placed when it is there
+        display.applyPendingLine();
     }
     // options: line - the line to be read at, once the tab is shown; restore - do not replace in Single;
     // inNewTab - in tabs, open it in a tab of its own (Ctrl or middle click) instead of the tab being read

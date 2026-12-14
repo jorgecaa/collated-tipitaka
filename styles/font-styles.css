@@ -38,8 +38,13 @@
 @font-face { font-display: swap; src: url('../fonts/thai/THSarabunNew.ttf') format('truetype'); font-weight: normal; font-family: 'thai'; }
 @font-face { font-display: swap; src: url('../fonts/thai/THSarabunNew-Bold.ttf') format('truetype'); font-weight: bold; font-family: 'thai'; }
 
-@font-face { font-display: swap; src: url('../fonts/myanmar/mm3-multi-os(16-08-2011).ttf') format('truetype'); font-weight: normal; font-family: 'myanmar'; }
-@font-face { font-display: swap; src: url('../fonts/myanmar/mm3-multi-os(16-08-2011).ttf') format('truetype'); font-weight: bold; font-family: 'myanmar'; }
+/* all that this font has but its dashes and quotation marks (U+2013-201D), whose glyphs are in one another's
+   places (its – is drawn “, its “ is ‘ and its ‘ is –): those come from Noto Sans, as a family of their own
+   named before this one, since as a fallback after it Chrome loses an opening quote before ေ */
+@font-face { font-display: swap; src: url('../fonts/noto-sans/NotoSans-Regular.latin.woff2') format('woff2'); font-weight: normal; font-family: 'myanmar-quotes'; unicode-range: U+2013-201D; }
+@font-face { font-display: swap; src: url('../fonts/noto-sans/NotoSans-Bold.latin.woff2') format('woff2'); font-weight: bold; font-family: 'myanmar-quotes'; unicode-range: U+2013-201D; }
+@font-face { font-display: swap; src: url('../fonts/myanmar/mm3-multi-os(16-08-2011).ttf') format('truetype'); font-weight: normal; font-family: 'myanmar'; unicode-range: U+0020-007E,U+00D7,U+1000-109F,U+200B-200D,U+2060,U+2260,U+25CC; }
+@font-face { font-display: swap; src: url('../fonts/myanmar/mm3-multi-os(16-08-2011).ttf') format('truetype'); font-weight: bold; font-family: 'myanmar'; unicode-range: U+0020-007E,U+00D7,U+1000-109F,U+200B-200D,U+2060,U+2260,U+25CC; }
 
 @font-face { font-display: swap; src: url('../fonts/NotoSerifKhmer-Regular.ttf') format('truetype'); font-weight: normal; font-family: 'khmer'; }
 @font-face { font-display: swap; src: url('../fonts/NotoSerifKhmer-Bold.ttf') format('truetype'); font-weight: bold; font-family: 'khmer'; }
@@ -56,7 +61,7 @@
 .UT[lang=si] { font-family: 'sinhala', 'Noto Sans', sans-serif; line-height: 1.5rem; }
 .UT[lang=hi] { font-family: 'devanagari', 'Noto Sans', sans-serif;}
 .UT[lang=th] { font-family: 'thai', 'Noto Sans', sans-serif; font-size: 1.5rem; line-height: 1.7rem; }
-.UT[lang=my] { font-family: 'myanmar', 'Noto Sans', sans-serif;}
+.UT[lang=my] { font-family: 'myanmar-quotes', 'myanmar', 'Noto Sans', sans-serif;}
 html[lang=km] body, .UT[lang=km] { font-family: 'khmer', 'Noto Sans', sans-serif; }
 .UT[lang=lo] { font-family: 'lao', 'Noto Sans', sans-serif;}
 .UT[lang=be] { font-family: 'bengali', 'Noto Sans', sans-serif;}
@@ -67,7 +72,7 @@ html[lang=km] body, .UT[lang=km] { font-family: 'khmer', 'Noto Sans', sans-serif
 .PT[script=ro],.tab-content[script=ro] { font-family: 'Noto Sans', sans-serif; }
 .PT[script=th] { font-family: 'thai', 'Noto Sans', sans-serif; font-size: 1.5rem; line-height: 1.7rem; }
 .tab-content[script=th] { font-family: 'thai', 'Noto Sans', sans-serif; font-size: calc(var(--text-size, 16px) * 1.5); line-height: calc(var(--text-size, 16px) * 1.7); }
-.PT[script=my],.tab-content[script=my] { font-family: 'myanmar', 'Noto Sans', sans-serif; }
+.PT[script=my],.tab-content[script=my] { font-family: 'myanmar-quotes', 'myanmar', 'Noto Sans', sans-serif; }
 .PT[script=km],.tab-content[script=km] { font-family: 'khmer', 'Noto Sans', sans-serif; }
 .PT[script=lo],.tab-content[script=lo] { font-family: 'lao', 'Noto Sans', sans-serif; }
 .PT[script=be],.tab-content[script=be] { font-family: 'bengali', 'Noto Sans', sans-serif; }

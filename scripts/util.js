@@ -115,6 +115,12 @@ export class Util {
             results = regex.exec(location.search);
         return results === null ? defVal : decodeURIComponent(results[1].replace(/\+/g, " "));
     }
+    // whether this page was reloaded, or came back with the browser's history or its last session,
+    // rather than opened by a link or an address
+    static pageReloaded() {
+        const entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        return entry ? entry.type == 'reload' || entry.type == 'back_forward' : performance.navigation.type > 0;
+    }
     static capitalizeFirstLetter(str) {
         return str.charAt(0).toUpperCase() + str.slice(1);
     }
