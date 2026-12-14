@@ -83,7 +83,7 @@
     "parallels.passages": "অংশবিশেষের সমান্তরাল পাঠ",
     "parallels.source": "সমান্তরাল পাঠ SuttaCentral ({site}) থেকে।",
     "parallels.loading": "SuttaCentral থেকে লোড হচ্ছে…",
-    "parallels.from-site": "পাঠটি {site} থেকে প্রাপ্ত।",
+    "parallels.from-site": "পাঠ: {site}-এর API।",
     "parallels.text-failed": "SuttaCentral থেকে পাঠটি লোড করা যায়নি।",
     "parallels.no-text": "SuttaCentral এই সমান্তরাল পাঠের শুধু সূত্র দেয়, পাঠ নয়।",
     "parallels.version": "সংস্করণ",

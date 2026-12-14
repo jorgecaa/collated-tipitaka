@@ -83,7 +83,7 @@
     "parallels.passages": "អត្ថបទស្របនៃផ្នែកខ្លះ",
     "parallels.source": "អត្ថបទស្របពី SuttaCentral ({site})។",
     "parallels.loading": "កំពុងផ្ទុកពី SuttaCentral…",
-    "parallels.from-site": "អត្ថបទពី {site}។",
+    "parallels.from-site": "អត្ថបទ៖ API របស់ {site}។",
     "parallels.text-failed": "មិនអាចផ្ទុកអត្ថបទពី SuttaCentral បានទេ។",
     "parallels.no-text": "SuttaCentral ផ្តល់តែលេខយោងនៃអត្ថបទស្របនេះ មិនមានតួអត្ថបទទេ។",
     "parallels.version": "កំណែ",

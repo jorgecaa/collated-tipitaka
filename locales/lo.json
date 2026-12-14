@@ -83,7 +83,7 @@
     "parallels.passages": "ບົດຄູ່ຂະໜານຂອງບາງຕອນ",
     "parallels.source": "ບົດຄູ່ຂະໜານຈາກ SuttaCentral ({site}).",
     "parallels.loading": "ກຳລັງໂຫຼດຈາກ SuttaCentral…",
-    "parallels.from-site": "ຂໍ້ຄວາມຈາກ {site}.",
+    "parallels.from-site": "ຂໍ້ຄວາມ: API ຂອງ {site}.",
     "parallels.text-failed": "ໂຫຼດຂໍ້ຄວາມຈາກ SuttaCentral ບໍ່ໄດ້.",
     "parallels.no-text": "SuttaCentral ໃຫ້ພຽງເລກອ້າງອີງຂອງບົດຄູ່ຂະໜານນີ້, ບໍ່ມີຕົວບົດ.",
     "parallels.version": "ສະບັບ",

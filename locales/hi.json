@@ -83,7 +83,7 @@
     "parallels.passages": "अंशों के समानांतर पाठ",
     "parallels.source": "समानांतर पाठ SuttaCentral ({site}) से।",
     "parallels.loading": "SuttaCentral से लोड हो रहा है…",
-    "parallels.from-site": "पाठ {site} से प्राप्त।",
+    "parallels.from-site": "पाठ: {site} का API।",
     "parallels.text-failed": "SuttaCentral से पाठ लोड नहीं हो सका।",
     "parallels.no-text": "SuttaCentral इस समानांतर पाठ का केवल संदर्भ देता है, पाठ नहीं।",
     "parallels.version": "संस्करण",

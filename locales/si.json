@@ -83,7 +83,7 @@
     "parallels.passages": "කොටස්වල සමාන්තර පාඨ",
     "parallels.source": "සමාන්තර පාඨ SuttaCentral ({site}) වෙතින්.",
     "parallels.loading": "SuttaCentral වෙතින් පූරණය වෙමින්…",
-    "parallels.from-site": "පාඨය {site} වෙතින්.",
+    "parallels.from-site": "පාඨය: {site} හි API.",
     "parallels.text-failed": "SuttaCentral වෙතින් පාඨය පූරණය කළ නොහැකි විය.",
     "parallels.no-text": "SuttaCentral මෙම සමාන්තර පාඨයේ යොමුව පමණක් දෙයි, පාඨය නොවේ.",
     "parallels.version": "අනුවාදය",

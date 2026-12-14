@@ -83,7 +83,7 @@
     "parallels.passages": "บทคู่ขนานของบางตอน",
     "parallels.source": "บทคู่ขนานจาก SuttaCentral ({site})",
     "parallels.loading": "กำลังโหลดจาก SuttaCentral…",
-    "parallels.from-site": "ข้อความจาก {site}",
+    "parallels.from-site": "ข้อความ: API ของ {site}",
     "parallels.text-failed": "โหลดข้อความจาก SuttaCentral ไม่ได้",
     "parallels.no-text": "SuttaCentral ให้เพียงเลขอ้างอิงของบทคู่ขนานนี้ ไม่มีตัวบท",
     "parallels.version": "ฉบับ",

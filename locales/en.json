@@ -85,7 +85,7 @@
     "parallels.passages": "Parallels of passages",
     "parallels.source": "Parallels from SuttaCentral ({site}).",
     "parallels.loading": "Loading from SuttaCentral…",
-    "parallels.from-site": "Text supplied by {site}.",
+    "parallels.from-site": "Text: {site} API.",
     "parallels.text-failed": "The text could not be loaded from SuttaCentral.",
     "parallels.no-text": "SuttaCentral gives only the reference of this parallel, not its text.",
     "parallels.version": "Version",

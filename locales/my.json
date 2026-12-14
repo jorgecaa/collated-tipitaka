@@ -83,7 +83,7 @@
     "parallels.passages": "အပိုဒ်အချို့၏ အပြိုင်ပါဌ်များ",
     "parallels.source": "အပြိုင်ပါဌ်များကို SuttaCentral ({site}) မှ ရယူထားသည်။",
     "parallels.loading": "SuttaCentral မှ ဖွင့်နေသည်…",
-    "parallels.from-site": "စာသားကို {site} မှ ရယူထားသည်။",
+    "parallels.from-site": "စာသား- {site} ၏ API။",
     "parallels.text-failed": "SuttaCentral မှ စာသားကို ဖွင့်၍မရပါ။",
     "parallels.no-text": "SuttaCentral သည် ဤအပြိုင်ပါဌ်၏ ကိုးကားချက်ကိုသာ ပေးထားပြီး စာသား မပါရှိပါ။",
     "parallels.version": "မူကွဲ",
