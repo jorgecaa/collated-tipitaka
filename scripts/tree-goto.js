@@ -11,6 +11,7 @@ import { qs, getJSON } from './dom.js';
 import { t } from './i18n.js';
 import { Util, vManager } from './util.js';
 import { referenceKey } from './reference-key.js';
+import { referenceHelp } from './reference-help.js';
 
 export const treeGoto = {
     // treeReady: the promise of the tree once loaded (its collections are known then)
@@ -21,6 +22,7 @@ export const treeGoto = {
         const form = this.form = qs('#goto-form');
         this.input = qs('#goto-query', form);
         this.status = qs('#goto-status', form);
+        referenceHelp.init();
         form.addEventListener('submit', e => { e.preventDefault(); this.go(false); }); // Enter in the box, or the button
         // Ctrl or Cmd with them: in a tab of its own (the browser submits nothing on Ctrl+Enter)
         this.input.addEventListener('keydown', e => {
@@ -67,7 +69,7 @@ export const treeGoto = {
         // where the sidebar covers the text it is hidden, so that the text is seen
         if (!mobile && getComputedStyle(qs('#pitaka-tree-panel')).position == 'absolute') vManager.hideTree();
     },
-    // the line under the box: the kinds of reference, or what went wrong (until the reader types again)
+    // the line under the box: the notation to write in, or what went wrong (until the reader types again)
     help() {
         this.status.classList.remove('error');
         this.status.setAttribute('data-i18n', 'tree.goto-help'); // translated again when the language changes
@@ -75,7 +77,7 @@ export const treeGoto = {
     },
     fail(key, params) {
         this.status.classList.add('error');
-        this.status.removeAttribute('data-i18n'); // not replaced by the kinds of reference on a change of language
+        this.status.removeAttribute('data-i18n'); // not replaced by the notation on a change of language
         this.status.textContent = t(key, params);
     },
 };

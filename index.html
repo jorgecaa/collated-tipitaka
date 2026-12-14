@@ -173,7 +173,11 @@
                                 <button id="goto-submit" type="submit" class="sf-btn sf-btn-append" data-i18n-title="tree.goto-title"
                                     data-i18n-label="tree.goto-title"><i class="icon icon-arrow-right" aria-hidden="true"></i></button>
                             </div>
-                            <p id="goto-status" class="sf-help UT" role="status" data-i18n="tree.goto-help"></p>
+                            <div class="goto-foot">
+                                <p id="goto-status" class="sf-help UT" role="status" data-i18n="tree.goto-help"></p>
+                                <!-- what each abbreviation stands for (scripts/reference-help.js) -->
+                                <button type="button" id="goto-notation" data-i18n-label="tree.goto-notation" aria-describedby="reference-help">?</button>
+                            </div>
                         </form>
                         <div class="pitaka-tree"></div>
                     </div>

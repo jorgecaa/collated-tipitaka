@@ -22,6 +22,7 @@ Run after each phase and before release. The search cases require the search ind
 
 - [ ] Tree loads with the four collections.
 - [ ] Opening a tree leaf opens the corresponding text; clicking a folder (also a file with headings or a heading with sub-headings) only unfolds or folds it, without opening a text.
+- [ ] The question mark under the go-to box shows, on hover, with Tab and with a tap, what each abbreviation stands for, in the script of the interface; the pointer can move into the popup; it closes when left, with Escape and with a press elsewhere.
 - [ ] Go to a reference: above the tree, `SN 22.59` (Enter or the arrow button) opens the text at the title of the sutta, with its branch unfolded and its item in view; `MN 10`, `DN 2`, `Dhp 1-20`, `Ja 1`, `Bv 3`, `Vin I.1`, `Vin IV.46` and `Mil 7.1` (a text without a title of its own: at its line) open the same way; `SN 48.85` opens at the note with which the VRI abbreviates the chapter, `Kv 1.69` at the title of its kathā, `AN 1.90` and `AN 5.305` at their own paragraph; `xyz 12` and `SN 99.999` say so under the box; Ctrl+Enter or Ctrl+click opens a tab of its own; the tree still follows a search result with the tree visible.
 - [ ] Sections collapse and expand.
 - [ ] A file with a single title opens it automatically.

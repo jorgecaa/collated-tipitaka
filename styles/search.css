@@ -24,6 +24,33 @@
 #side-pane-tree .pitaka-tree { flex: 1 1 0; min-height: 0; overflow: auto; }
 #goto-form { flex: 0 0 auto; padding: 0.5rem 0.5rem 0.35rem; text-align: left; }
 #goto-form * { box-sizing: border-box; }
+.goto-foot { display: flex; align-items: center; margin-top: 0.3rem; }
+.goto-foot .sf-help { margin: 0; }
+/* the question mark: a white circle, whose popup says what each abbreviation stands for (reference-help.js);
+   pressed on a wider area than the circle (24 px, WCAG 2.5.8) */
+#goto-notation {
+    position: relative; flex: 0 0 auto; width: 18px; height: 18px; margin: 0 0.25rem 0 0.45rem; padding: 0;
+    border: 1px solid #000; border-radius: 50%; background-color: #fff; color: #000;
+    font: bold 12px/16px "Noto Sans", sans-serif; text-align: center; cursor: help;
+}
+#goto-notation::after { content: ""; position: absolute; top: -4px; right: -4px; bottom: -4px; left: -4px; }
+.touch-input #goto-notation::after { top: -14px; right: -14px; bottom: -14px; left: -14px; }
+#reference-help {
+    position: fixed; z-index: 310; box-sizing: border-box; max-width: calc(100vw - 16px); padding: 0.5rem 0.7rem 0.6rem;
+    overflow: auto; background-color: var(--paper); color: var(--ink); border: 1px solid var(--ink);
+    font-size: 0.85rem; text-align: left;
+}
+#reference-help p, #reference-help dl, #reference-help dd { margin: 0; }
+#reference-help i { font-style: normal; }
+#reference-help .rh-title { margin-bottom: 0.4rem; font-weight: bold; }
+.rh-groups { columns: 2; column-gap: 1.4rem; }
+.rh-group { margin-bottom: 0.5rem; }
+#reference-help .rh-band { break-after: avoid; border-bottom: 1px solid var(--ink); font-weight: 600; }
+.rh-row { display: flex; break-inside: avoid; line-height: 1.55; }
+.rh-row dt { flex: 0 0 6em; font-weight: bold; white-space: nowrap; }
+.rh-row dd { white-space: nowrap; }
+#reference-help .rh-parts { line-height: 1.55; }
+@media (max-width: 480px) { .rh-groups { columns: 1; } }   /* a phone: one column, scrolled */
 /* the bookmarks' tab: one row each, its sutta and the paragraph kept, and the button that removes it */
 #side-pane-bookmarks { padding: 0.5rem; text-align: left; background-color: var(--paper); color: var(--ink); }
 #bookmark-list { margin: 0; padding: 0; list-style: none; }
