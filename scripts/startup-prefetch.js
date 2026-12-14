@@ -2,7 +2,7 @@
 // style sheet and the bundle: asks at once for what the first view needs, instead of after the
 // bundle is downloaded and run. The modules take these requests from window.tipitakaStartup:
 //   tree    full-tree.json (PitakaTree.initialize), when there is a text to show
-//   texts   {fileId: [text, apparatus or null]} for the file of the link (?a=) and, on desktop, the kept tabs,
+//   texts   {fileId: [text, apparatus or null, sub-paragraph counts or null]} for the file of the link (?a=) and, on desktop, the kept tabs,
 //           the same files as the startup prefetch in index.js (FileDisplay.prefetch)
 //   errata  scans/vri_errata.json, needed as soon as a text is shown (scan-panel.js), likewise
 // Plain ES5 without modules: it runs as it is, also on Chrome 51. When something fails here the
@@ -41,7 +41,8 @@
         ids.forEach(function (id) {
             if (typeof id != 'string' || !/^[\w-]+$/.test(id) || startup.texts[id]) return;
             startup.texts[id] = [kept(get('./text/' + id + '.txt', false)),
-                withApparatus[id] ? kept(get('./apparatus/' + id + '.json', true, 'no-cache')['catch'](function () { return null; })) : null];
+                withApparatus[id] ? kept(get('./apparatus/' + id + '.json', true, 'no-cache')['catch'](function () { return null; })) : null,
+                kept(get('./subparagraphs/' + id + '.json', true)['catch'](function () { return null; }))];
         });
         // only with a text to show: then the text waits for the tree. Without one, asking for the tree
         // here delays the bundle (measured: home page LCP ~1.1-2.2 s -> ~2.7 s at 250 ms, 5 Mbit/s)

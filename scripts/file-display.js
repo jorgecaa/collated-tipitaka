@@ -220,15 +220,15 @@ export class FileDisplay {
         if (!/^[\w-]+$/.test(fileId) || prefetched.has(fileId)) return;
         const text = Promise.resolve(Util.fetchText(fileId));
         text.catch(() => { prefetched.delete(fileId); });
-        prefetched.set(fileId, [text, apparatusOf(fileId)]);
+        prefetched.set(fileId, [text, apparatusOf(fileId), fetchSubCounts(fileId)]);
     }
     // the texts asked for by the head of the page (scripts/startup-prefetch.js) before the bundle
     // ran; a request that failed there is made again here
     static adoptStartup(startup) {
         Object.keys((startup && startup.texts) || {}).forEach(fileId => {
             if (prefetched.has(fileId)) return;
-            const [text, apparatus] = startup.texts[fileId];
-            prefetched.set(fileId, [text.catch(() => Util.fetchText(fileId)), apparatus]);
+            const [text, apparatus, subCounts] = startup.texts[fileId];
+            prefetched.set(fileId, [text.catch(() => Util.fetchText(fileId)), apparatus, subCounts]);
         });
     }
     // startup is over: what was asked for and not opened is not kept
@@ -237,11 +237,10 @@ export class FileDisplay {
     }
     async load({ text, settleBeforePositioning = false } = {}) {
         try {
-            // the text and its apparatus are asked for at once
-            const [textRequest, apparatusRequest] = prefetched.get(this.fileId)
-                || [null, apparatusOf(this.fileId)];
+            // the text, its apparatus and its sub-paragraph counts are asked for at once
+            const [textRequest, apparatusRequest, subRequest] = prefetched.get(this.fileId)
+                || [null, apparatusOf(this.fileId), fetchSubCounts(this.fileId)];
             prefetched.delete(this.fileId);
-            const subRequest = fetchSubCounts(this.fileId);
             this.data = text ?? await (textRequest || Util.fetchText(this.fileId));
             this.subCounts = await subRequest;
             // critical apparatus of the four editions (four nikāyas only): {line: [[word, lemmaWords, n, text]]}

@@ -30,9 +30,9 @@ test('mobile startup does not prefetch texts from desktop tabs', () => {
     assert.deepEqual(Object.keys(startup.texts), []);
 });
 
-test('a mobile text link prefetches that text and its apparatus, not desktop tabs', () => {
+test('a mobile text link prefetches that text, its apparatus and its sub-paragraph counts, not desktop tabs', () => {
     const { requests, startup } = startupRequests({ mobile: true, link: '?a=aa9-20-ro' });
-    assert.deepEqual(requests, ['./text/aa9.txt', './apparatus/aa9.json', './json/full-tree.json', '/scans/vri_errata.json']);
+    assert.deepEqual(requests, ['./text/aa9.txt', './apparatus/aa9.json', './subparagraphs/aa9.json', './json/full-tree.json', '/scans/vri_errata.json']);
     assert.deepEqual(Object.keys(startup.texts), ['aa9']);
 });
 
@@ -40,7 +40,7 @@ test('desktop startup still prefetches its saved tabs, including without matchMe
     for (const withMatchMedia of [true, false]) {
         const { requests, classes } = startupRequests({ mobile: false, withMatchMedia });
         assert.deepEqual(classes, []);
-        assert.deepEqual(requests, ['./text/aa2.txt', './apparatus/aa2.json', './text/aa1.txt', './apparatus/aa1.json',
+        assert.deepEqual(requests, ['./text/aa2.txt', './apparatus/aa2.json', './subparagraphs/aa2.json', './text/aa1.txt', './apparatus/aa1.json', './subparagraphs/aa1.json',
             './json/full-tree.json', '/scans/vri_errata.json']);
     }
 });
