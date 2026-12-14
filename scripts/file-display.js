@@ -1,3 +1,4 @@
+import { setPlacing, watchReading } from './reading-anchor.js';
 import { TextProcessor, Script } from './pali-script.js';
 import { abbreviationInserted, lemmaWithApostrophes } from './reading-diff.js';
 import { UT } from './i18n.js';
@@ -212,6 +213,7 @@ export class FileDisplay {
         this.readOffset = 0;
         this.pendingLine = 0; // a restored tab: the line to show once it is loaded and visible
         this.buildQueue = []; this.buildTimer = null; this.built = []; // buildProgressively
+        if (!this.mobile) watchReading(elem);
         this.registerEvents();
     }
     // the texts the reader will open at startup (the tabs of the last visit, a link), asked for while
@@ -419,6 +421,7 @@ export class FileDisplay {
         cancelAnimationFrame(this.placing);
         this.finishPlacement?.();
         const target = div, root = this.scrollRoot;
+        setPlacing(root, true);
         this.placed = true; // brought here, not read up to here (bookmarks.js)
         this.userScrolled = false; // the placement owns the scroll until the reader scrolls it again
         if (offset !== undefined) {
@@ -448,6 +451,7 @@ export class FileDisplay {
         const again = () => {
             if (this.userScrolled || !frames--) { // the reader scrolled, or it never settles
                 this.finishPlacement?.();
+                setPlacing(root, false);
                 return;
             }
             const currentTop = this.mobile ? div.getBoundingClientRect().top - root.getBoundingClientRect().top : position(div).top;
@@ -456,6 +460,7 @@ export class FileDisplay {
                 settled = 0;
             } else if (++settled >= 10 && !this.buildQueue.length) {
                 this.finishPlacement?.();
+                setPlacing(root, false);
                 return;
             }
             this.placing = requestAnimationFrame(again);

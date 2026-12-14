@@ -7,7 +7,7 @@ import { Util, vManager } from './util.js';
 import { qs, qsa, create, append, empty, remove, insertBefore, insertAfter, on, isVisible, hide, show, toggle, offset } from './dom.js';
 import { Collection } from './note-tag.js';
 import { scanPanel } from './scan-panel.js';
-import { keepReading, keepReadingThrough } from './reading-anchor.js';
+import { keepReading } from './reading-anchor.js';
 import { escapeLayer, LAYER } from './layers.js';
 import { fitPanels } from './reading-width.js';
 import { onLocation, sectionsOf, topLine } from './location-strip.js';
@@ -604,14 +604,6 @@ export class PitakaTabs {
         }
         this.placeAt(line, offset);
     }
-    // the size of the text changed, or the view: a hidden text, which can not scroll, goes back to the line
-    // it was read at when its tab is shown
-    holdHidden() {
-        this.files.forEach(fd => {
-            if (!fd.loaded || isVisible(fd.root) || fd.pendingLine || !fd.readLine) return;
-            [fd.pendingLine, fd.pendingOffset] = [fd.readLine, fd.readOffset];
-        });
-    }
     // the text of the active tab at a line; one still loading is placed when it is there
     placeAt(line, offset) {
         const display = this.files.get(this.activeTabId);
@@ -881,15 +873,10 @@ export class PitakaTabs {
     setTCView(newView) {
         this.curTCView = newView;
         // Single shows only the active tab; the others are kept, and come back in tabs or columns
-        // A column is narrower than a tab, so the lines change their heights: the texts in sight keep
-        // their place, and one that is hidden before or after goes to its own when it is shown
-        this.holdHidden();
-        keepReadingThrough(() => {
-            childrenOf(this.strip, '.tab-head').concat(childrenOf(this.contents, '.tab-content'), [this.heads, this.contents])
-                .forEach(el => el.setAttribute('view', this.curTCView));
-            fitPanels();   // columns share the room with the panels
-        });
-        this.holdHidden();
+        childrenOf(this.strip, '.tab-head').concat(childrenOf(this.contents, '.tab-content'), [this.heads, this.contents])
+            .forEach(el => el.setAttribute('view', this.curTCView));
+        fitPanels();   // columns share the room with the panels
+        // the texts keep their places, also those shown again (reading-anchor.js); one never shown goes to its line
         this.files.forEach(display => display.applyPendingLine());
         this.keepActiveInSight();
         if (this.files.has(this.activeTabId)) {

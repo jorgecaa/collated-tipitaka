@@ -121,7 +121,7 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] Page tag format persists after reload.
 - [ ] Multi-file view (single, tabbed, columns) persists after reload.
 - [ ] Going from one view to another and back keeps the place read in every text, the hidden ones too, and the names of their tabs.
-- [ ] Opening and closing the scan panel keeps the place read.
+- [ ] A change of width keeps the place read: the window (also dragged slowly), the dictionary panel, the tree, the scan panel, a commentary beside the text, the zoom; a tab that was hidden meanwhile is at its place when shown.
 
 ## Help and licence
 
