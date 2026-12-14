@@ -62,6 +62,14 @@ body.mobile-ui #mobile-reader, html.mobile-starting #mobile-startup {
 #mobile-reader .mobile-reader-scroll .tab-content { --coll-room: 1rem; }
 #mobile-reader .mobile-reader-scroll .tab-content > div[line-ind] { padding-left: 1rem; padding-right: 1rem; }
 #mobile-reader .mobile-reader-scroll .tab-content div[tt] { cursor: auto; }
+/* on a phone the text takes the width of the screen, but for a thin margin: the one of the window's
+   reader, twice (the pane's and the line's), took 15 % of it (Jorge, 2026-12-14) */
+@media (max-width: 40em) {
+    #mobile-reader .mobile-reader-scroll > .tab-content { padding-left: 0; padding-right: 0; }
+    #mobile-reader .mobile-reader-scroll .tab-content { --coll-room: 10px; }
+    #mobile-reader .mobile-reader-scroll .tab-content > div[line-ind],
+    #mobile-reader .mobile-reader-scroll .tab-content .translation-credit { padding-left: 10px; padding-right: 10px; }
+}
 body.mobile-ui.apparatus-hidden #mobile-reader w.collated, body.mobile-ui.apparatus-hidden #mobile-reader .collated-gap { text-decoration: underline; cursor: pointer; }
 .mobile-card { display: flex; flex-direction: column; width: 100%; max-width: 42rem; margin: 0 auto; }
 .mobile-card-details { flex: 1 1 0; min-height: 0; overflow: auto; }
