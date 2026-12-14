@@ -256,7 +256,7 @@
     "scan.page-label": "{book}, vol. {volume}, p. {page}",
     "scan.page-label-no-volume": "{book}, p. {page}",
     "scan.page-label-page": "p. {page}",
-    "scan.alignment-warning": "WARNING: The scan and text do not align perfectly.",
+    "scan.menu": "Scan controls",
     "scan.open-sutta": "Open a sutta to see its scan.",
     "scan.no-marks": "This text has no page marks of the Myanmar edition.",
     "scan.not-available": "No scan is available for this text.",

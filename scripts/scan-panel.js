@@ -12,7 +12,7 @@ import { t, UT, serverMessage } from './i18n.js';
 import { rightsLink, vManager } from './util.js';
 import { ScanViewer, scanButton } from './scan-viewer.js';
 import { pageFraction } from './scan-anchor.js';
-import { qs, fromHtml, create, toggle } from './dom.js';
+import { qs, fromHtml, create, insertBefore, slide, toggle } from './dom.js';
 import { pageDividers, dividerMarks } from './note-tag.js';
 import { keepReadingThrough } from './reading-anchor.js';
 import { fitPanels } from './reading-width.js';
@@ -46,20 +46,18 @@ class ScanPanel {
 
     init() {
         this.root = fromHtml(`<div id="scan-panel">
-            <div class="scan-head">
-                <span class="scan-ref"></span>
-                <span class="scan-tools"></span>
-            </div>
-            <div class="scan-alignment-warning"></div>
             <div class="scan-view"></div>
             <div class="scan-msg"></div>
+            <div class="scan-menu">
+                <div class="scan-menu-body" id="scan-menu-body" style="display: none">
+                    <div class="scan-ref"></div>
+                    <div class="scan-tools"></div>
+                    <div class="scan-rights"></div>
+                </div>
+            </div>
         </div>`);
-        // marked, so that translateStatic re-translates it when the interface language changes
-        const warning = UT('scan.alignment-warning');
-        warning.setAttribute('data-i18n', 'scan.alignment-warning');
-        qs('.scan-alignment-warning', this.root).appendChild(warning);
-        const credit = create('div', { class: 'scan-rights' }, rightsLink());
-        this.root.appendChild(credit);
+        qs('.scan-rights', this.root).appendChild(rightsLink());
+        this.initMenu();
         qs('#text-view-area .tab-contents').appendChild(this.root);
         const tools = qs('.scan-tools', this.root);
         const tool = (icon, key, className, action) => {
@@ -79,8 +77,10 @@ class ScanPanel {
             fit: 'width',
             onResize: () => { if (this.lastText) this.onTextScroll(this.lastText); },
         });
+        // the image tools go in the menu too: the page has the whole panel
+        insertBefore(qs('.scan-image-tools', this.root), qs('.scan-rights', this.root));
         // the interface language changed without a reload: the message and the label, in the new one
-        // (the warning and the fixed texts are re-translated by translateStatic, the panel is in the document)
+        // (the fixed texts are re-translated by translateStatic, the panel is in the document)
         document.addEventListener('ui-language-change', () => {
             if (this.msg) this.message(this.msg.key, this.msg.params, this.msg.keep);
             if (this.volume && this.page) this.showLabel(this.page, this.labelNote);
@@ -97,6 +97,32 @@ class ScanPanel {
             if (opening) requestAnimationFrame(() => this.alignToPage());
         });
         this.setVisible(!!appSettings.get('scanPanel'));
+    }
+
+    // The scan takes the whole panel, so that it is read side by side with the text (Jorge,
+    // 2026-12-14): its name, the buttons and the rights are in a menu that unfolds downwards over it
+    // from a small handle at the top edge, and folds with the handle, Escape or a press outside it
+    initMenu() {
+        this.menu = qs('.scan-menu', this.root);
+        this.menuHandle = create('button', { type: 'button', class: 'scan-menu-handle', title: t('scan.menu'), 'aria-label': t('scan.menu'),
+            'data-i18n-title': 'scan.menu', 'data-i18n-label': 'scan.menu', 'aria-expanded': 'false', 'aria-controls': 'scan-menu-body' },
+            create('i', { class: 'icon icon-chevron-down', 'aria-hidden': 'true' }));
+        this.menu.appendChild(this.menuHandle);
+        this.menuHandle.addEventListener('click', () => this.setMenu(!this.menuOpen));
+        document.addEventListener('mousedown', e => { if (this.menuOpen && !this.menu.contains(e.target)) this.setMenu(false); });
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape' || !this.menuOpen) return;
+            const inside = this.menu.contains(document.activeElement);
+            this.setMenu(false);
+            if (inside) this.menuHandle.focus();
+        });
+    }
+    setMenu(open, duration = 200) {
+        if (!!this.menuOpen === open) return;
+        this.menuOpen = open;
+        this.menu.classList.toggle('open', open);
+        this.menuHandle.setAttribute('aria-expanded', String(open));
+        slide(qs('.scan-menu-body', this.menu), open, { duration });
     }
 
     // pinned: the page shown stays, whatever the text shows; unpinned, it follows the text again
@@ -128,6 +154,7 @@ class ScanPanel {
 
     setVisible(v) {
         this.visible = v;
+        if (!v) this.setMenu(false, 0);
         appSettings.set('scanPanel', v);
         // beside the text, or under it when the text would be too narrow; the line being read stays
         keepReadingThrough(() => {

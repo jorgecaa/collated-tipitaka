@@ -246,6 +246,7 @@ button.related-subcommentary:hover, button.related-back-to-text:hover { backgrou
 
 /* ---------- scan panel: half and half with the text ---------- */
 #scan-panel {
+    position: relative;
     order: 99;
     flex: 0 0 50%;
     min-width: 0;
@@ -254,7 +255,6 @@ button.related-subcommentary:hover, button.related-back-to-text:hover { backgrou
     flex-direction: column;
     box-sizing: border-box;
 }
-#scan-panel .scan-head { flex: 0 0 auto; }
 
 /* ---------- medium screens: the tree overlays ---------- */
 @media screen and (max-width: 64em) {

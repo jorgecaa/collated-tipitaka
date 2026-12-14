@@ -254,7 +254,7 @@
     "scan.page-label": "{book}, খণ্ড {volume}, পৃ. {page}",
     "scan.page-label-no-volume": "{book}, পৃ. {page}",
     "scan.page-label-page": "পৃ. {page}",
-    "scan.alignment-warning": "সতর্কতা: স্ক্যান এবং পাঠ পুরোপুরি সামঞ্জস্যপূর্ণ নয়।",
+    "scan.menu": "স্ক্যান নিয়ন্ত্রণ",
     "scan.open-sutta": "স্ক্যান দেখতে একটি sutta খুলুন।",
     "scan.no-marks": "এই পাঠে মিয়ানমার সংস্করণের পৃষ্ঠা চিহ্ন নেই।",
     "scan.not-available": "এই পাঠের কোনো স্ক্যান নেই।",

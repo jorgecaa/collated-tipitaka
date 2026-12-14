@@ -250,7 +250,7 @@
     "scan.page-label": "{book}၊ အတွဲ {volume}၊ စာမျက်နှာ {page}",
     "scan.page-label-no-volume": "{book}၊ စာမျက်နှာ {page}",
     "scan.page-label-page": "စာမျက်နှာ {page}",
-    "scan.alignment-warning": "သတိပေးချက်- စကင်န်ဖတ်ပုံနှင့် စာသားသည် အတိအကျ မကိုက်ညီပါ။",
+    "scan.menu": "စကင်ဖန် ထိန်းချုပ်မှုများ",
     "scan.open-sutta": "စကင်န်ဖတ်ပုံကို ကြည့်ရန် sutta တစ်ခုကို ဖွင့်ပါ။",
     "scan.no-marks": "ဤစာသားတွင် မြန်မာမူ၏ စာမျက်နှာအမှတ်များ မပါပါ။",
     "scan.not-available": "ဤစာသားအတွက် စကင်န်ဖတ်ပုံ မရှိပါ။",

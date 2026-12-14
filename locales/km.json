@@ -250,7 +250,7 @@
     "scan.page-label": "{book} ភាគ {volume} ទំព័រ {page}",
     "scan.page-label-no-volume": "{book} ទំព័រ {page}",
     "scan.page-label-page": "ទំព័រ {page}",
-    "scan.alignment-warning": "ការព្រមាន៖ រូបស្កេន និងអត្ថបទមិនត្រូវគ្នាទាំងស្រុងទេ។",
+    "scan.menu": "ការគ្រប់គ្រងស្កេន",
     "scan.open-sutta": "បើក sutta មួយ ដើម្បីមើលរូបស្កេន។",
     "scan.no-marks": "អត្ថបទនេះគ្មានលេខទំព័រនៃបោះពុម្ពមីយ៉ាន់ម៉ាទេ។",
     "scan.not-available": "គ្មានរូបស្កេនសម្រាប់អត្ថបទនេះទេ។",

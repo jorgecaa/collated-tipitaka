@@ -254,7 +254,7 @@
     "scan.page-label": "{book}, खंड {volume}, पृ. {page}",
     "scan.page-label-no-volume": "{book}, पृ. {page}",
     "scan.page-label-page": "पृ. {page}",
-    "scan.alignment-warning": "चेतावनी: स्कैन और पाठ पूरी तरह संरेखित नहीं हैं।",
+    "scan.menu": "स्कैन नियंत्रण",
     "scan.open-sutta": "स्कैन देखने के लिए कोई sutta खोलें।",
     "scan.no-marks": "इस पाठ में म्यांमार संस्करण के पृष्ठ चिह्न नहीं हैं।",
     "scan.not-available": "इस पाठ का कोई स्कैन उपलब्ध नहीं है।",

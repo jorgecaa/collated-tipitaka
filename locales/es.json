@@ -254,7 +254,7 @@
     "scan.page-label": "{book}, vol. {volume}, p. {page}",
     "scan.page-label-no-volume": "{book}, p. {page}",
     "scan.page-label-page": "p. {page}",
-    "scan.alignment-warning": "ADVERTENCIA: La alineación entre el escaneo y el texto no es perfecta.",
+    "scan.menu": "Controles del escaneo",
     "scan.open-sutta": "Abra un sutta para ver su escaneo.",
     "scan.no-marks": "Este texto no tiene marcas de página de la edición birmana.",
     "scan.not-available": "No hay escaneo disponible para este texto.",

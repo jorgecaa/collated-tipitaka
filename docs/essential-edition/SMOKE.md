@@ -49,7 +49,7 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] Underlined apparatus words show the popup on hover.
 - [ ] The popup shows lemma, entry number, readings, editions and M/V/P/T pages.
 - [ ] Apparatus entries are rendered as notes according to the footnote format.
-- [ ] Scan panel opens from the toolbar.
+- [ ] Scan panel opens from the toolbar; the page takes the whole panel, and the handle at its top edge unfolds the menu (name, page and image buttons, pin, close, rights); the handle, Escape or a click outside folds it. A double click (or tap) on a page zooms in and back, one click does not.
 - [ ] Scan follows the reading position, scrolling within the page as the text scrolls.
 - [ ] Manual scrolling or zooming pauses within-page follow until the page changes or Fit width / Fit page is pressed.
 - [ ] Previous/next page, zoom in/out, pin and close work.

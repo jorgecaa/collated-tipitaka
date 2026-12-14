@@ -564,7 +564,7 @@ pb.silent { cursor: default; }
 .page-divider { display: none; }
 .tab-contents.with-scan .page-divider {
     display: flex; align-items: center; width: 100%; margin: 0.5em 0;
-    color: var(--scan-link-color); font-weight: bold; font-size: 0.9em; text-indent: 0;
+    color: var(--scan-link-color); font-weight: bold; font-size: 16px; text-indent: 0;
     cursor: pointer; user-select: none;
 }
 .tab-contents.with-scan .page-divider:hover { opacity: 0.7; }
@@ -576,24 +576,27 @@ pb.silent { cursor: default; }
 /* the rule of a page that starts at a title (note-tag.js) is hidden with the title's section */
 .tab-contents.with-scan div[tt]:not(.open) > .page-divider { display: none; }
 #scan-panel { border-left: 1px solid var(--border-color); }
-/* the label centred on the panel, the buttons at its right (Jorge, 2026-12-12): three columns, the
-   middle one the label's, the outer ones equal */
-#scan-panel .scan-head { display: grid; grid-template-columns: 1fr minmax(0, max-content) 1fr; align-items: center; padding: 2px 6px; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
-#scan-panel .scan-head .scan-ref { grid-column: 2; text-align: center; min-width: 0; font-weight: 600; }   /* a title: semibold */
-#scan-panel .scan-head .scan-tools { grid-column: 3; justify-self: end; }
-#scan-panel .scan-ref { overflow: hidden; text-overflow: ellipsis; font-size: smaller; color: var(--scan-link-color); }   /* book, volume and page, in the blue of the page dividers */
-#scan-panel .scan-rights { flex: 0 0 auto; padding: 2px 6px; border-top: 1px solid var(--border-color); font-size: smaller; }
-#scan-panel .scan-alignment-warning {
-    order: -1;
-    flex: 0 0 auto;
-    padding: 0.25rem 0.6rem;
-    background-color: #a61b1b;
-    color: #fff;
-    font-size: smaller;
-    font-weight: bold;
+/* the name of the page, the buttons and the rights: a menu over the scan that unfolds downwards from
+   a small handle in the middle of the top edge (scan-panel.js) */
+#scan-panel .scan-menu { position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+#scan-panel .scan-menu > * { pointer-events: auto; }
+#scan-panel .scan-menu-body { box-sizing: border-box; max-width: 100%; padding: 0.3rem 0.8rem; text-align: center; border: 1px solid var(--ink); border-top: 0; background: var(--paper); }
+#scan-panel .scan-menu-handle {
+    flex: 0 0 auto; width: 48px; height: 18px; padding: 0; border: 1px solid var(--ink); border-top: 0; border-radius: 0 0 8px 8px;
+    background: var(--paper); color: var(--scan-link-color); font-size: 16px; line-height: 1; cursor: pointer;
 }
+.touch-input #scan-panel .scan-menu-handle { width: 64px; height: 28px; font-size: 20px; }   /* a finger (input-mode.js) */
+#scan-panel .scan-menu-handle:hover { background: var(--accent-bg); color: var(--accent-text); }
+#scan-panel .scan-menu-handle .icon { display: inline-block; transition: transform 0.2s; }
+#scan-panel .scan-menu.open .scan-menu-handle .icon { transform: rotate(180deg); }
+#scan-panel .scan-ref { font-weight: 600; font-size: smaller; color: var(--scan-link-color); }   /* book, volume and page, in the blue of the page dividers */
+#scan-panel .scan-tools, #scan-panel .scan-image-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; padding: 0.15rem 0; border: 0; }
+/* the way out, seen at once: red, as the button that disables the dictionary */
+#scan-panel .scan-tools .scan-close { border-color: #c62828; background: #c62828; color: #fff; }
+#scan-panel .scan-tools .scan-close:hover { border-color: #a31f1f; background: #a31f1f; color: #fff; }
+#scan-panel .scan-rights { padding-top: 2px; font-size: smaller; }
 #scan-panel .scan-missing { margin: 1rem; padding: 3rem 1rem; border: 1px dashed var(--border-color); color: var(--special-color); }
-#scan-panel .scan-msg { padding: 1rem; color: var(--icon-color); }
+#scan-panel .scan-msg { padding: 1.8rem 1rem 1rem; color: var(--icon-color); }
 @media screen and (max-width: 44em) {
     .tab-contents.with-scan > #scan-panel { border-left: none; border-top: 1px solid var(--border-color); }
 }
@@ -631,5 +634,4 @@ body.translation-hidden .line-translation, body.translation-hidden .translation-
 #scan-panel .scan-pin.pf-pinned i { transform: none; }
 #scan-panel .scan-pin.pf-pinned { box-shadow: inset 0 0 0 1px var(--pin-color); background: var(--paper); }
 /* a message over the page kept (the reader in the index or a part without marks of the same text) */
-#scan-panel .scan-msg.scan-msg-over { order: -1; flex: 0 0 auto; padding: 0.3rem 0.6rem; font-size: smaller; border-bottom: 1px solid var(--border-color); }
-#scan-panel .scan-head { order: -2; }
+#scan-panel .scan-msg.scan-msg-over { order: -1; flex: 0 0 auto; padding: 1.4rem 0.6rem 0.3rem; font-size: smaller; border-bottom: 1px solid var(--border-color); }

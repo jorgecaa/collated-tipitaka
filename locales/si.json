@@ -254,7 +254,7 @@
     "scan.page-label": "{book}, වෙළුම {volume}, පිටුව {page}",
     "scan.page-label-no-volume": "{book}, පිටුව {page}",
     "scan.page-label-page": "පිටුව {page}",
-    "scan.alignment-warning": "අවවාදයයි: ස්කෑන් පිටපත සහ පාඨය නිවැරදිව නොගැළපේ.",
+    "scan.menu": "ස්කෑන් පාලන",
     "scan.open-sutta": "එහි ස්කෑන් පිටපත බැලීමට sutta එකක් විවෘත කරන්න.",
     "scan.no-marks": "මෙම පාඨයේ මියන්මාර සංස්කරණයේ පිටු සලකුණු නැත.",
     "scan.not-available": "මෙම පාඨයට ස්කෑන් පිටපතක් නැත.",

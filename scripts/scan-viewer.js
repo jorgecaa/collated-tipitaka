@@ -4,6 +4,7 @@ import { anchorScrollTop } from './scan-anchor.js';
 
 const ZOOM_LEVELS = [100, 125, 150, 200, 250, 300, 400];
 const WHOLE_PAGE = [0, 0, 1, 1];
+const DOUBLE_CLICK = { time: 500, distance: 25 };   // ms and px between the two clicks (or taps)
 const CLICK_SLOP = 4;   // px the pointer may move between press and release for a click
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
@@ -63,7 +64,8 @@ export class ScanViewer {
         });
         this.updateControls();
 
-        // one click zooms in or back to the fitted view; a click, not the end of a drag that pans
+        // a double click zooms in or back to the fitted view (Jorge, 2026-12-14), counted here so that two
+        // taps of a finger do too; a click, not the end of a drag that pans
         // the page: the pointer moved less than CLICK_SLOP
         on(view, 'click', '.scan-image-page', e => {
             const down = this.down;
@@ -71,6 +73,11 @@ export class ScanViewer {
             if (e.button !== 0 || !down || Math.abs(e.clientX - down.x) > CLICK_SLOP
                 || Math.abs(e.clientY - down.y) > CLICK_SLOP) return;
             this.interact();
+            const first = this.firstClick;
+            const second = first && e.timeStamp - first.time < DOUBLE_CLICK.time
+                && Math.abs(e.clientX - first.x) < DOUBLE_CLICK.distance && Math.abs(e.clientY - first.y) < DOUBLE_CLICK.distance;
+            this.firstClick = second ? null : { time: e.timeStamp, x: e.clientX, y: e.clientY };
+            if (!second) return;
             if (this.zoom === 100) this.zoomAt(200, e.clientX, e.clientY);
             else this.reset();
         });

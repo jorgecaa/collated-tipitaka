@@ -250,7 +250,7 @@
     "scan.page-label": "{book} ເຫຼັ້ມ {volume} ໜ້າ {page}",
     "scan.page-label-no-volume": "{book} ໜ້າ {page}",
     "scan.page-label-page": "ໜ້າ {page}",
-    "scan.alignment-warning": "ຄຳເຕືອນ: ພາບສະແກນ ແລະ ຂໍ້ຄວາມບໍ່ກົງກັນຢ່າງສົມບູນ.",
+    "scan.menu": "ຕົວຄວບຄຸມຮູບສະແກນ",
     "scan.open-sutta": "ເປີດ sutta ເພື່ອເບິ່ງພາບສະແກນ.",
     "scan.no-marks": "ຂໍ້ຄວາມນີ້ບໍ່ມີເລກໜ້າຂອງສະບັບມຽນມາ.",
     "scan.not-available": "ບໍ່ມີພາບສະແກນສຳລັບຂໍ້ຄວາມນີ້.",

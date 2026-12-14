@@ -250,7 +250,7 @@
     "scan.page-label": "{book} เล่ม {volume} หน้า {page}",
     "scan.page-label-no-volume": "{book} หน้า {page}",
     "scan.page-label-page": "หน้า {page}",
-    "scan.alignment-warning": "คำเตือน: ภาพสแกนและข้อความไม่ตรงกันพอดี",
+    "scan.menu": "ตัวควบคุมภาพสแกน",
     "scan.open-sutta": "เปิด sutta เพื่อดูภาพสแกน",
     "scan.no-marks": "ข้อความนี้ไม่มีเลขหน้าของฉบับพม่า",
     "scan.not-available": "ไม่มีภาพสแกนสำหรับข้อความนี้",
