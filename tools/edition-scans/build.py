@@ -32,6 +32,13 @@ install, like the FTS index.
 Usage:
   python3 tools/edition-scans/build.py FOUREDITIONS_DIR [OUT] [--se-scans SE_SCANS] [--ke-scans KE_SCANS]
 Omit a scan source to leave its files alone. Thai extraction requires PyMuPDF.
+
+With --all, the pages the apparatus does not cite are built too: every numbered Pāli page of the
+Cambodian PDFs, and, with --pts-scans PTS_SCANS (the folder of the PTS PDFs that the "pts" rules of
+escaneos.json name), every page of the PTS volumes from 1 to the last one its rule reaches, or the end
+of its PDF, as grey JPEGs at the resolution of the pages the volume already has. The Thai volumes are
+always whole. The volumes that pts-media.json withholds are never built.
+  python3 tools/edition-scans/build.py FOUREDITIONS_DIR --all --pts-scans PTS_SCANS --ke-scans KE_SCANS
 """
 import argparse, glob, json, os, pathlib, re, shutil, subprocess, tempfile, unicodedata
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
@@ -185,12 +192,86 @@ def ke_pages(khmer, volume):
     return pages
 
 
-def build_ke(foureditions, out, keys, scans):
+# The PTS volumes by the names the apparatus gives them, where the manifest's differ
+PTS_NAMES = {"It": "Iti", "Patis": "Ps"}
+PTS_DPI = 110
+# After the text, blank pages the scan leaves out: [page by the volume's rule, how many are missing
+# before it]. Read on the printed numbers of the indexes (2026-12-14).
+PTS_SKIPPED = {
+    "AN:II": [(258, 1), (259, 2)], "Nidd:II": [(288, 1)], "SN:II": [(287, 2)], "SN:III": [(280, 1)],
+    "SN:IV": [(404, 1), (405, 2)], "Vin:III": [(280, 1), (281, 2)], "Vin:IV": [(352, 1)],
+}
+# The last page by the rule, where the PDF goes on: library cards and empty leaves (Dhs, MN II), or
+# the index of both works under the numbers of the Therīgāthā, where it is (Thag)
+PTS_LAST = {"Dhs:0": 284, "MN:II": 266, "Thag:0": 115}
+
+
+# PTS volume ("SN:V", "Ud:0") → [(PDF, first page, last page or None, PDF page of page 0)]
+def pts_volumes(manifest, scans):
+    volumes = {}
+    for name, rule in manifest["pts"].items():
+        book, _, volume = name.partition(" ")
+        # Ap: two volumes numbered as one, both withheld; Tikap: the PDF of its first part is the reprint
+        # of 1988, which pts-media.json says nothing of, and no apparatus cites it
+        if book in ("Ap", "Tikap"):
+            continue
+        parts = [part for part in rule.get("partes", [rule]) if part["raiz"] == "pts"]
+        if parts:
+            volumes[f"{PTS_NAMES.get(book, book)}:{volume or 0}"] = (
+                [(os.path.join(scans, part["archivo"]), part.get("desde", 1), part.get("hasta"), part["desfase"])
+                 for part in parts], set(rule.get("faltan", [])))
+    return volumes
+
+
+def render_pts(job):
+    import fitz
+    from PIL import Image
+
+    directory, parts, missing, skipped, end = job
+    os.makedirs(directory, exist_ok=True)
+    present = {int(name[:-4]) for name in os.listdir(directory) if re.fullmatch(r"\d+\.jpg", name)}
+    written = []
+    dpi = PTS_DPI
+    for pdf, first, last, offset in parts:
+        with fitz.open(pdf) as document:
+            last = min(page for page in (last, len(document) - offset, end) if page is not None)
+            sample = next((n for n in sorted(present) if first <= n <= last), None)
+            if sample is not None:
+                with Image.open(os.path.join(directory, f"{sample}.jpg")) as image:
+                    dpi = round(image.width * 72 / document[sample + offset - 1].rect.width)
+            for counted in range(first, last + 1):
+                number = counted + max((blank for page, blank in skipped if page <= counted), default=0)
+                if number in present or number in missing:
+                    continue
+                pixels = document[counted + offset - 1].get_pixmap(dpi=dpi, colorspace=fitz.csGRAY, alpha=False)
+                destination = os.path.join(directory, f"{number}.jpg")
+                pathlib.Path(destination + ".part").write_bytes(pixels.tobytes("jpeg", jpg_quality=78))
+                os.replace(destination + ".part", destination)
+                written.append(number)
+    return written, dpi
+
+
+def build_all_pts(manifest, out, scans):
+    blocked_scans = set(pts_media_policy()["blockedScans"])
+    volumes = {name: rule for name, rule in pts_volumes(manifest, scans).items() if name not in blocked_scans}
+    jobs = [(os.path.join(out, "pts", *name.split(":")), *rule, PTS_SKIPPED.get(name, []), PTS_LAST.get(name)) for name, rule in volumes.items()]
+    total = 0
+    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1), mp_context=get_context('spawn')) as pool:
+        for name, (written, dpi) in zip(volumes, pool.map(render_pts, jobs)):
+            total += len(written)
+            print(f"Ee {name}: {len(written)} pages rendered at {dpi} dpi, last {max(written, default='-')}", flush=True)
+    print(f"Ee: {total} pages rendered in {len(volumes)} volumes")
+
+
+def build_ke(foureditions, out, keys, scans, every=False):
     khmer = os.path.join(foureditions, "data", "raw", "khmer")
     with open(os.path.join(khmer, "ke-volumes.json"), encoding="utf-8") as f:
         volumes = {v["number"]: v for v in json.load(f)["volumes"]}
     pages = sorted({tuple(int(x) for x in key[len("ke:"):].rstrip("?").split(":")) for key in keys})
     pdf_pages = {}                  # volume → {cited page: PDF page}
+    if every:
+        pdf_pages = {number: ke_pages(khmer, v) for number, v in volumes.items()}
+        pages = sorted(set(pages) | {(number, n) for number, found in pdf_pages.items() for n in found})
     todo, missing = [], 0
     for vol, n in pages:
         v = volumes.get(vol)
@@ -211,7 +292,7 @@ def build_ke(foureditions, out, keys, scans):
           f"({len(todo)} rendered now, {size / 1e6:.0f} MB), {missing} without a PDF page")
 
 
-def build(foureditions, out, se_scans=None, ke_scans=None):
+def build(foureditions, out, se_scans=None, ke_scans=None, pts_scans=None, every=False):
     keys = cited_keys()
     blocked_scans = set(pts_media_policy()["blockedScans"])
     copied = missing = withheld = 0
@@ -239,10 +320,12 @@ def build(foureditions, out, se_scans=None, ke_scans=None):
     print(f"Ee: {len(keys['Ee'])} cited pages, {copied} copied or present, {missing} without a scan, {withheld} withheld")
     print(f"Ce: {len(keys['Ce'])} cited pages in {len(bjt_files)} files, rules for {len(books)} files"
           + (f", no rule for {', '.join(without_rule)}" if without_rule else ""))
+    if every and pts_scans:
+        build_all_pts(manifest, out, pts_scans)
     if se_scans:
         build_se(foureditions, out, keys["Se"], se_scans)
     if ke_scans:
-        build_ke(foureditions, out, keys["Ke"], ke_scans)
+        build_ke(foureditions, out, keys["Ke"], ke_scans, every)
     else:
         print(f"Ke: {len(keys['Ke'])} cited readings; no --ke-scans, not built")
 
@@ -253,5 +336,9 @@ if __name__ == "__main__":
     parser.add_argument("out", nargs="?", default=DEFAULT_OUT)
     parser.add_argument("--se-scans")
     parser.add_argument("--ke-scans")
+    parser.add_argument("--pts-scans")
+    parser.add_argument("--all", action="store_true", help="the pages the apparatus does not cite too")
     args = parser.parse_args()
-    build(args.foureditions, args.out, args.se_scans, args.ke_scans)
+    if args.pts_scans and not args.all:
+        parser.error("--pts-scans is only read with --all")
+    build(args.foureditions, args.out, args.se_scans, args.ke_scans, args.pts_scans, args.all)
