@@ -120,6 +120,8 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] Footnote format persists after reload.
 - [ ] Page tag format persists after reload.
 - [ ] Multi-file view (single, tabbed, columns) persists after reload.
+- [ ] Going from one view to another and back keeps the place read in every text, the hidden ones too, and the names of their tabs.
+- [ ] Opening and closing the scan panel keeps the place read.
 
 ## Help and licence
 

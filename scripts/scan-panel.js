@@ -14,7 +14,7 @@ import { ScanViewer, scanButton } from './scan-viewer.js';
 import { pageFraction } from './scan-anchor.js';
 import { qs, fromHtml, create, toggle } from './dom.js';
 import { pageDividers, dividerMarks } from './note-tag.js';
-import { keepReading } from './reading-anchor.js';
+import { keepReadingThrough } from './reading-anchor.js';
 import { fitPanels } from './reading-width.js';
 import { bookOf } from './tree-book.js';
 import { TextProcessor } from './pali-script.js';
@@ -130,7 +130,7 @@ class ScanPanel {
         this.visible = v;
         appSettings.set('scanPanel', v);
         // beside the text, or under it when the text would be too narrow; the line being read stays
-        keepReading(() => {
+        keepReadingThrough(() => {
             toggle(this.root, v);
             this.root.parentNode.classList.toggle('with-scan', !!v);
             // opened, the tree folds away (Jorge, 2026-12-12) and comes back when it closes
