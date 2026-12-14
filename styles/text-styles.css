@@ -316,11 +316,10 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 .rp-buttons button.dpd-disable-confirm { background-color: #c62828; border-color: #c62828; color: #ffffff; }
 .rp-buttons button.dpd-disable-confirm:hover { background-color: #a31f1f; border-color: #a31f1f; }
 #apparatus-popup .gc-card { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--ink); }
-/* the foot of both popups: the DPD credit on the left, when they show its record, and "Report a problem" on the right */
+/* the foot of both popups: the notice on the left and "Report a problem" on the right */
 .gc-foot { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; }
-.gc-foot .rp-open { margin: 0 0 0 auto; }
-.gc-credit { font-size: 0.75em; color: var(--icon-color); text-decoration: none; }
-.gc-credit:hover { text-decoration: underline; }
+.gc-foot .rp-open { flex: 0 0 auto; margin: 0 0 0 auto; }
+.gc-notice { font-size: 0.75em; font-weight: 600; color: var(--icon-color); }
 .gc-tabs { display: flex; flex-flow: row nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; margin-bottom: 0.4rem; border-bottom: 1px solid var(--ink); }
 .gc-tabs::-webkit-scrollbar { height: 3px; }
 .gc-tab { flex: 0 0 auto; padding: 0.15rem 0.5rem; white-space: nowrap; cursor: pointer; font-size: 0.85em; border-right: 1px solid var(--border-color); }

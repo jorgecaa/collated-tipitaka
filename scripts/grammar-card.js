@@ -223,7 +223,7 @@ class GrammarCard {
                 this.root.replaceChild(card, previous);
                 const bar = qs('.pf-bar', this.root), foot = qs('.gc-foot', this.root);
                 if (bar) this.root.replaceChild(popupBar(this.pinned), bar);
-                if (foot) this.root.replaceChild(popupFoot(true), foot);
+                if (foot) this.root.replaceChild(popupFoot(), foot);
                 placePopup(this.root, this.word);
                 this.completeSupplement(card, answer, this);
             });
@@ -320,7 +320,7 @@ class GrammarCard {
         this.word = word;
         resetFrame(this.root);
         const card = this.render(form, answer, true);
-        append(empty(this.root), popupBar(false), card, popupFoot(true));
+        append(empty(this.root), popupBar(false), card, popupFoot());
         placePopup(this.root, word);
         this.completeSupplement(card, answer, this);
     }

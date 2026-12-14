@@ -7,9 +7,9 @@
 import { lemmaPieces, paliIn, plainApostrophes, visibleClauses } from './reading-diff.js';
 import { t, SOURCE_LANGUAGE, uiLanguage } from './i18n.js';
 import { appSettings } from './settings.js';
-import { append, create, empty, hide as hideElement, insertBefore, isVisible, on, prepend, qs, qsa, remove, show as showElement } from './dom.js';
+import { append, create, empty, hide as hideElement, insertBefore, isVisible, on, qs, qsa, remove, show as showElement } from './dom.js';
 import { editionScan, pageMedia, vriPageKey, MS_LICENSE_LABEL, SCAN_TRANSITION_DELAY } from './edition-scan.js';
-import { dpdCredit, popupFoot, reportDialog } from './report-dialog.js';
+import { popupFoot, reportDialog } from './report-dialog.js';
 import { frameBusy, frameKept, makePopupFrame, pointerNear, popupBar, resetFrame } from './popup-frame.js';
 import { escapeLayer, LAYER } from './layers.js';
 
@@ -383,7 +383,7 @@ class ApparatusPopup {
         if (!isVisible(this.root) || !this.entries) return;
         const { heads, variants } = this.buildSections(this.entries, appSettings.get('paliScript'), fileOf(this.word));
         const section = this.childOf('.gc-card');
-        append(empty(this.root), popupBar(this.pinned), heads, section || [], variants, popupFoot(!!section));
+        append(empty(this.root), popupBar(this.pinned), heads, section || [], variants, popupFoot());
     }
 
     // word: the hovered <w>; entries: its apparatus entries; script: the reading script; now: asked
@@ -677,7 +677,7 @@ class ApparatusPopup {
         this.word = word;
         this.entries = entries;
         resetFrame(this.root);
-        append(empty(this.root), popupBar(false), heads, section || [], variants, popupFoot(!!section));
+        append(empty(this.root), popupBar(false), heads, section || [], variants, popupFoot());
         this.place(word);
     }
 
@@ -692,12 +692,9 @@ class ApparatusPopup {
 
     replaceSection(section) {
         Array.prototype.filter.call(this.root.children, c => c.matches('.gc-card')).forEach(remove);
-        qsa('.gc-credit', this.root).forEach(remove);
         if (section) {
             const variants = this.childOf('.ap-variants');
             if (variants) insertBefore(section, variants);
-            const foot = qs('.gc-foot', this.root);
-            if (foot) prepend(foot, dpdCredit());
         }
         this.place(this.word);
     }

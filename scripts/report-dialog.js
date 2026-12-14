@@ -16,9 +16,9 @@ import { solveChallenge } from './altcha.js';
 
 // the button at the foot of a popup
 export const reportButton = () => create('button', { class: 'rp-open', type: 'button' }, t('report.button'));
-// the foot of both popups: "Report a problem" on the right and, when they show DPD's record, its credit on the left
-export const popupFoot = withDpd => create('div', { class: 'gc-foot' }, withDpd ? dpdCredit() : [], reportButton());
-export const dpdCredit = () => create('a', { class: 'gc-credit', href: 'https://www.dpdict.net', target: '_blank', rel: 'noopener' }, t('card.powered-by'));
+// the foot of both popups: the notice that the reader is in development, so that the variants are to be
+// checked, and "Report a problem" on the right. DPD is credited at the foot of its panel and in the help
+export const popupFoot = () => create('div', { class: 'gc-foot' }, create('span', { class: 'gc-notice' }, t('card.notice')), reportButton());
 
 // where the word is, as the report carries it; notes: the apparatus entries of the word, if any
 function placeOf(word, entries) {
