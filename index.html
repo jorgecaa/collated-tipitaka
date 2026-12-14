@@ -89,6 +89,10 @@
                         viewBox="0 0 16 16" aria-hidden="true"><rect class="panel-fill" x="1.5" y="2.5" width="4.5" height="11"/><rect
                         x="1.5" y="2.5" width="13" height="11" rx="1.5"/><line x1="6" y1="2.5" x2="6" y2="13.5"/></svg><span
                         class="tree-toggle-label bar-label UT" data-i18n="nav.hide-tree"></span></button>
+                <!-- the bookmarks, as a list in the sidebar (scripts/bookmarks.js) -->
+                <button id="bookmarks-toggle" class="button" type="button" aria-controls="side-pane-bookmarks" aria-expanded="false"
+                    data-i18n-title="bookmarks.title" data-i18n-label="bookmarks.title"><svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z"/></svg> <span
+                        class="bar-label UT" data-i18n="bookmarks.title"></span></button>
                 <div class="search-center">
                     <button id="search-button" class="button" type="button" aria-controls="side-pane-search" aria-expanded="false">
                         <i class="icon icon-search" aria-hidden="true"></i> <span class="bar-label UT" data-i18n="search.placeholder"></span></button>
@@ -146,8 +150,8 @@
                 <div class="custom-radio lang-menu-list" data-i18n-label="nav.language-menu-title"></div>
             </div>
 
-            <!-- the sidebar, as in the Digital Pali Reader: a tab for the tree and one for the search form
-                 (scripts/side-tabs.js); the hits of a search open in a tab of the text area
+            <!-- the sidebar, as in the Digital Pali Reader: a tab for the tree, one for the search form and one
+                 for the bookmarks (scripts/side-tabs.js); the hits of a search open in a tab of the text area
                  (scripts/search-client.js, docs/search/DESIGN.md); the tree tab has a box that goes to
                  a text by its reference (scripts/tree-goto.js) -->
             <div id="pitaka-tree-panel" class="pitaka-tree-container">
@@ -157,6 +161,8 @@
                             aria-controls="side-pane-tree" value="tree" data-i18n="side.navigation"></button>
                         <button type="button" id="side-tab-search" class="side-tab UT" role="tab" aria-selected="false"
                             aria-controls="side-pane-search" value="search" tabindex="-1" data-i18n="search.placeholder"></button>
+                        <button type="button" id="side-tab-bookmarks" class="side-tab UT" role="tab" aria-selected="false"
+                            aria-controls="side-pane-bookmarks" value="bookmarks" tabindex="-1" data-i18n="bookmarks.title"></button>
                     </div>
                     <div id="side-pane-tree" class="side-pane" role="tabpanel" aria-labelledby="side-tab-tree">
                         <!-- go to a text by its reference, as in SN 22.59 (scripts/tree-goto.js); the tree scrolls under it -->
@@ -226,11 +232,18 @@
                             </details>
                         </form>
                     </div>
+                    <div id="side-pane-bookmarks" class="side-pane" role="tabpanel" aria-labelledby="side-tab-bookmarks" style="display: none">
+                        <p id="bookmarks-empty" class="sf-help UT" data-i18n="bookmarks.empty"></p>
+                        <ul id="bookmark-list"></ul>
+                    </div>
                 </div>
             </div>
 
             <div id="text-view-area" class="text-section top-pane">
                 <div class="tab-heads"></div>
+                <!-- the place being read (scripts/location-strip.js) and the star that keeps it (scripts/bookmarks.js) -->
+                <div id="location-strip"><button type="button" id="bookmark-star" aria-pressed="false"><svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z"/></svg></button>
+                    <div id="location-name" class="PT" aria-live="polite"></div></div>
                 <div class="tab-contents"></div>
                 <div class="home-view"><img src="./images/logo-home.png" alt="" width="186" height="240"><span class="home-title" data-i18n="nav.title">A Collated Tipiṭaka</span></div>
             </div>

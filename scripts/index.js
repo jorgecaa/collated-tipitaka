@@ -9,6 +9,7 @@ import { PitakaTabs } from './pitaka-tabs.js';
 import { searchClient } from './search-client.js';
 import { sideTabs } from './side-tabs.js';
 import { PitakaTree } from './pitaka-tree.js';
+import { bookmarks } from './bookmarks.js';
 import { treeGoto } from './tree-goto.js';
 import { LinkHandler } from './note-tag.js';
 import { Util, slideMenu, openLinkedDocument, vManager } from './util.js';
@@ -66,6 +67,7 @@ sideTabs.init();
 document.addEventListener('tree-open', () => sideTabs.select('tree'));
 searchClient.init(appTree, appTabs);
 treeGoto.init(appTree, appTabs, treeReady);
+bookmarks.init(appTree, appTabs, treeReady);
 
 
 // populating the language menu and reader options
@@ -160,7 +162,7 @@ initLocationStrip(fileId => {
     const coll = fileId && appTree.getCollection(fileId);
     const entry = coll && coll.n.find(v => v[2] === fileId);
     return entry ? entry[0] : '';
-});
+}).then(() => bookmarks.render());
 // the button next to Text: hides the page marks, or shows them again in the last format chosen in the menu
 function updatePageTagToggle(val) {
     if (val != 'none') appSettings.set('pageTagShownFormat', val);

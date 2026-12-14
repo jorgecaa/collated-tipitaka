@@ -577,6 +577,34 @@ export class PitakaTabs {
         if (coll) this.newTab(view.fileId, view.title, coll, view.highlight,
             { line: view.line, restore, inNewTab: true });
     }
+    // the text being read: that of the active tab, or the commentary that took its place beside its
+    // subcommentary; none on the tab of the search results
+    displayBeingRead() {
+        return this.related?.leftCommentary?.display || this.files.get(this.activeTabId);
+    }
+    // a place of a text, {fileId, line, offset} (bookmarks.js): in the tab that shows that text, else
+    // opened as the tree opens it; inNewTab: in a tab of its own, also when that text is open already
+    openPlace({ fileId, line, offset }, inNewTab = false) {
+        const collection = this.appTree.getCollection(fileId);
+        if (!collection) return;
+        vManager.showPane('text');
+        const open = !inNewTab && [...this.views].find(([id, view]) => view.fileId == fileId && this.files.has(id));
+        if (open) {
+            if (this.related?.leftCommentary) this.closeRelated();   // it would hide the text
+            this.showTab(open[0]);
+        } else {
+            const title = collection.n.find(entry => entry[2] === fileId)[1];
+            if (inNewTab) {
+                if (this.curTCView == 'disabled') this.useTabs();
+                this.createTab(fileId, title, collection, {});
+                this.updateTabCount();
+            } else this.newTab(fileId, title, collection, {});
+        }
+        const display = this.files.get(this.activeTabId);
+        display.pendingLine = line;
+        display.pendingOffset = offset;
+        display.applyPendingLine();   // a text still loading is placed when it is there
+    }
     // options: line - the line to be read at, once the tab is shown; restore - do not replace in Single;
     // inNewTab - in tabs, open it in a tab of its own (Ctrl or middle click) instead of the tab being read
     newTab(fileId, title, collection, highlight = {}, options = {}) {

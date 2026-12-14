@@ -1,7 +1,7 @@
 "use strict";
 
 // The tabs of the sidebar, as in the Digital Pali Reader: the tree, and the search form
-// (search-client.js). The tab chosen last is kept for the next visit. The keyboard follows the
+// (search-client.js) and the bookmarks (bookmarks.js). The tab chosen last is kept for the next visit. The keyboard follows the
 // WAI-ARIA Authoring Practices for Tabs: Left and Right go to the previous and next tab and show it,
 // Home and End to the first and last.
 
@@ -32,9 +32,10 @@ export const sideTabs = {
             else return;
             e.preventDefault();
         });
-        this.select(appSettings.get('side-tab') == 'search' ? 'search' : 'tree');
+        const kept = appSettings.get('side-tab');
+        this.select(['search', 'bookmarks'].includes(kept) ? kept : 'tree');
     },
-    // name: 'tree' or 'search'
+    // name: 'tree', 'search' or 'bookmarks'
     select(name) {
         qsa('#pitaka-tree-panel .side-tab').forEach(tab => {
             const on = tab.getAttribute('value') == name;

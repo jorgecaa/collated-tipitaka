@@ -28,7 +28,7 @@ import unitsUrl from '../data/reference-units.json?url';
 import linksUrl from '../server-data/commentary-links.json?url';
 import { TextProcessor, Script } from './pali-script.js';
 import { appSettings } from './settings.js';
-import { create, qs } from './dom.js';
+import { qs } from './dom.js';
 import { t } from './i18n.js';
 
 let units = null;            // fileId → its units, once downloaded
@@ -71,6 +71,7 @@ function otherTitle(fileId, line) {
 }
 
 let strip = null, frame = 0;
+const listeners = [];       // told each time the place read may have changed (bookmarks.js)
 let kindOf = () => '';       // fileId → its kind in its collection: m (root text), a, t, ta …
 
 // the title of a unit as the reader's script writes it
@@ -84,7 +85,7 @@ function displayTitle(title) {
 }
 
 // the line div shown at the top of a text pane: the one under a point just inside its top edge
-function topLine(pane) {
+export function topLine(pane) {
     const box = pane.getBoundingClientRect();
     const x = box.left + box.width / 2;
     for (let dy = 4; dy < Math.min(box.height, 120); dy += 12) {
@@ -108,7 +109,7 @@ function titleAbove(line) {
 
 // the name of a place of a text: its unit and number, else the title above it; titleOf gives the
 // title above a line, from the page shown or from the file
-function placeLabel(fileId, at, titleOf) {
+function placeName(fileId, at, titleOf) {
     const list = (units && units[fileId]) || [];
     let unit = null;
     for (const entry of list) {   // a few hundred at most, in the order of the text
@@ -135,18 +136,44 @@ function linked(fileId, at, hier) {
     return section >= 0 && sections[section][hier] || null;
 }
 
+// The unit (the sutta) of a place, as the strip names it, for the bookmarks: {fileId, line, kind}, the
+// text and line where it starts. That of a commentary (kind a) or subcommentary (kind t) is the unit
+// of the root text it comments. titleLine: the line of the title above the place (0: none), which
+// is the unit where the table has none (kind ''). null while the tables are being downloaded.
+export function unitOf(fileId, at, titleLine) {
+    if (!units) return null;
+    const unitIn = (file, line, titled) => {
+        const list = units[file] || [];
+        return list.filter(entry => entry[0] <= line).pop() || (titled ? null : list[0]);
+    };
+    const kind = (kindOf(fileId) || '').charAt(0);
+    if (kind === 'a' || kind === 't') {
+        if (!links) { loadLinks(); return null; }
+        const place = linked(fileId, at, 'm');
+        const unit = place && unitIn(place[0], place[1], false);
+        if (unit) return { fileId: place[0], line: unit[0], kind };
+    }
+    const own = unitIn(fileId, at, titleLine > 0);
+    return { fileId, line: own ? own[0] : titleLine, kind: '' };
+}
+// its name in the interface language and the reader's script; title: that printed above the place
+export function unitName(unit, title) {
+    const name = placeName(unit.fileId, unit.line, () => unit.kind ? '' : title);
+    return unit.kind ? t(unit.kind === 'a' ? 'location.commentary-of' : 'location.subcommentary-of', { title: name }) : name;
+}
+
 function label(pane) {
     const line = topLine(pane);
     if (!line) return '';
     const fileId = pane.getAttribute('file-id');
     const at = Number(line.getAttribute('line-ind'));
-    const own = placeLabel(fileId, at, () => titleAbove(line));
+    const own = placeName(fileId, at, () => titleAbove(line));
     const kind = kindOf(fileId) || '';
     const commentary = kind.startsWith('a'), sub = kind.startsWith('t');
     if (!commentary && !sub) return own;
     if (!links) { loadLinks(); return ''; }
     const place = linked(fileId, at, commentary ? 'm' : 'a');
-    const name = !place ? own : commentary ? placeLabel(place[0], place[1], () => otherTitle(place[0], place[1]))
+    const name = !place ? own : commentary ? placeName(place[0], place[1], () => otherTitle(place[0], place[1]))
         : otherTitle(place[0], place[1]);
     if (name === null) return '';   // the other text's titles are being read: asked again then
     if (!name) return own;
@@ -164,20 +191,30 @@ function update() {
     const text = pane ? label(pane) : '';
     strip.textContent = text || ' ';   // the strip keeps its height while nothing is known
     strip.setAttribute('script', appSettings.get('paliScript'));
+    listeners.forEach(listener => listener());
 }
 const soon = () => { if (!frame) frame = requestAnimationFrame(update); };
 
+export function onLocation(listener) { listeners.push(listener); }
+
+// returns the promise of the names of the units
 export function initLocationStrip(kind) {
     if (kind) kindOf = kind;
     const contents = qs('#text-view-area .tab-contents');
-    if (!contents) return;
-    strip = create('div', { id: 'location-strip', class: 'PT', 'aria-live': 'polite' }, ' ');
-    contents.parentNode.insertBefore(strip, contents);
+    if (!contents) return Promise.resolve();
+    strip = qs('#location-name');
     // scroll does not bubble: listened to in the capture phase for every pane
-    contents.addEventListener('scroll', soon, { capture: true, passive: true });
+    // and once more when it stops: lines that come near the view are laid out then, with other heights
+    // than the estimated ones (content-visibility), which changes the line at the top without a scroll
+    let settled = 0;
+    contents.addEventListener('scroll', () => {
+        soon();
+        clearTimeout(settled);
+        settled = setTimeout(soon, 250);
+    }, { capture: true, passive: true });
     // another tab, a text built or rebuilt, a title opened or closed
     new MutationObserver(soon).observe(contents, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
     window.addEventListener('resize', soon);
     document.addEventListener('ui-language-change', soon);
-    loadUnits();
+    return loadUnits();
 }

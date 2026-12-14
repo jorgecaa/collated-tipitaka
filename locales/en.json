@@ -3,6 +3,11 @@
 
     "nav.tree-view": "Tree View",
     "nav.hide-tree": "Hide tree",
+    "bookmarks.title": "Bookmarks",
+    "bookmarks.add": "Bookmark this sutta",
+    "bookmarks.remove": "Remove this bookmark",
+    "bookmarks.empty": "No bookmarks yet. The star above the text keeps the sutta you are reading and your paragraph in it.",
+    "bookmarks.failed": "This browser could not save the bookmark.",
     "side.navigation": "Navigation",
     "nav.beta": "BETA",
     "nav.dedication": "This website is dedicated to all the forgotten monks and nuns who preserved and transmitted the Dhamma through the ages.",

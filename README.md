@@ -9,7 +9,7 @@ Cambodian) and the Mahāsaṅgīti, the Myanmar Sixth Council scans, eight Pali
 display scripts, full-text search, a grammar card and a dictionary panel. The
 interface is translated into several languages.
 
-There are no bookmarks, script converter or desktop/Android packaging in this
+There is no script converter or desktop/Android packaging in this
 edition.
 
 ## The collation software

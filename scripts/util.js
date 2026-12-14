@@ -355,6 +355,10 @@ class ViewManager {
             const tops = onBar.map(b => b.getBoundingClientRect().top), heights = onBar.map(b => b.offsetHeight);
             return onBar.length > 0 && Math.max(...tops) - Math.min(...tops) > Math.min(...heights) / 2;
         };
+        // the Bookmarks button shows only its star where its name would take the bar to another row
+        const bar = qs('#search-bar-div');
+        bar.classList.remove('short-bookmarks');
+        if (wraps()) bar.classList.add('short-bookmarks');
         if (!isVisible(tree) || getComputedStyle(tree).position == 'absolute' || wraps()) return;
         center.classList.add('anchored');
         const shift = tree.getBoundingClientRect().right - qs('#search-button').getBoundingClientRect().left;

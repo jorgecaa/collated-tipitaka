@@ -24,7 +24,7 @@ const titleTypes = new Map([['cha', '1-2-3'], ['tit', '1-2'], ['sub', '1']]);
 // the last numbered line. A file without that list shows no numbers.
 const fetchSubCounts = fileId => getJSON(`./subparagraphs/${fileId}.json`).catch(() => null);
 const HEADING_TYPES = new Set([...titleTypes.keys(), 'nik', 'boo', 'ssh']);
-function subParagraphLabels(lines, counts, script) {
+export function subParagraphLabels(lines, counts, script) {
     const labels = new Array(lines.length).fill('');
     // one count per line of the file (its last line break gives one more, empty, line)
     if (!counts || (counts.length !== lines.length && !(counts.length === lines.length - 1 && !lines[lines.length - 1]))) return labels;
@@ -297,6 +297,8 @@ export class FileDisplay {
         const scrolled = () => { this.userScrolled = true; };
         root.addEventListener('wheel', scrolled, { passive: true });
         root.addEventListener('touchmove', scrolled, { passive: true });
+        // the scroll bar (the pane itself is pressed, not its text) and the middle button
+        root.addEventListener('mousedown', e => { if (e.target == root || e.button == 1) scrolled(); });
         root.addEventListener('keydown', e => {
             if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) scrolled();
         });
@@ -414,6 +416,7 @@ export class FileDisplay {
         cancelAnimationFrame(this.placing);
         this.finishPlacement?.();
         const target = div, root = this.scrollRoot;
+        this.placed = true; // brought here, not read up to here (bookmarks.js)
         this.userScrolled = false; // the placement owns the scroll until the reader scrolls it again
         if (offset !== undefined) {
             // While restoring an exact position, let the target lay out and keep the browser

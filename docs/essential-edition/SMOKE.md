@@ -54,6 +54,14 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] Page dividers appear while the scan panel is open, and layout changes (resize, Tab/Columns, returning from mobile) keep the scan on the current page without scrolling.
 - [ ] VRI errata and missing-page messages behave correctly.
 
+## Bookmarks
+
+- [ ] The star over the text is white; pressed, it turns yellow and the sutta appears first in the list, with its paragraph; it stays yellow all through that sutta and is white in the next one; pressed while yellow, it removes the bookmark.
+- [ ] Reading on in a kept sutta moves its bookmark: the paragraph in the list changes when the scrolling stops, and a click (also after closing the tab or the browser) returns to the last one. Opening the sutta from the tree and reading its beginning does not move it.
+- [ ] The Bookmarks button shows the sidebar on its Bookmarks tab; pressed again, it goes back to the tab shown before (the tree or the search), and hides the sidebar only if it was hidden before.
+- [ ] A bookmark opens the text at the same line and height, also after closing the tab or the browser; Ctrl+click opens it in a tab of its own.
+- [ ] The star is not shown on the tab of the search results.
+
 ## Dictionary panel
 
 - [ ] The » button in the panel hides it, leaving a strip on the right edge; the strip shows it again; the choice survives a reload.
@@ -145,7 +153,6 @@ Run after each phase and before release. The search cases require the search ind
 
 - [ ] No dictionary search mode or word-analysis window (the Digital Pāḷi Dictionary panel is the only dictionary).
 - [ ] No dictionary database files.
-- [ ] No bookmark stars, pane, counter or strings.
 - [ ] No flags or fonts for removed scripts.
 - [ ] No script converter page or menu item.
 - [ ] No offline software menu or settings block.
