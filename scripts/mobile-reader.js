@@ -20,6 +20,7 @@ const PRESS_MS = 400;
 const HISTORY_KEY = 'mobileReadingHistory';
 const MAX_HISTORY = 100;
 const MAX_LOADED_FILES = 4;
+const SAVE_POSITION_MS = 500; // after the last scroll, the place reached is kept in the history
 const button = (label, action, cls = '') => {
     const b = create('button', { type: 'button', class: cls });
     b.textContent = label;
@@ -126,6 +127,11 @@ export class MobileReader {
             const word = node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement).closest('w');
             if (word && screen.scroll.contains(word)) { e.preventDefault(); this.openCard(word, screen); }
         });
+        // closing the browser or changing to another app: the place reached is kept
+        window.addEventListener('pagehide', () => this.savePosition());
+        document.addEventListener('visibilitychange', () => document.hidden && this.savePosition());
+        // the text to continue is offered at once; once the tree is there, only if it still exists
+        this.treeReady.then(() => this.updateContinue(), () => {});
         window.addEventListener('popstate', e => {
             if (!this.active || e.state?.mobileSession === this.session || this.stack.length < 2) return;
             this.pop();
@@ -137,6 +143,7 @@ export class MobileReader {
 
     setActive(on) {
         if (this.active === on) return;
+        this.savePosition();
         this.active = on;
         document.body.classList.toggle('mobile-ui', on);
         document.documentElement.classList.remove('mobile-starting');
@@ -185,6 +192,7 @@ export class MobileReader {
 
     push(screen, remember = true) {
         const current = this.current();
+        this.savePosition(); // while the text can still be measured
         if (current) current.el.hidden = true;
         this.stack.push(screen);
         this.body.appendChild(screen.el);
@@ -194,6 +202,7 @@ export class MobileReader {
     }
     pop() {
         if (this.stack.length < 2) return;
+        this.savePosition();
         const screen = this.stack.pop();
         screen.cleanup?.();
         screen.el.remove();
@@ -205,6 +214,7 @@ export class MobileReader {
             }
         }
         this.current().el.hidden = false;
+        if (this.stack.length === 1) this.updateContinue();
         this.updateHeader();
     }
     back() {
@@ -263,7 +273,20 @@ export class MobileReader {
         append(s.el,
             create('img', { src: './images/logo-home.png', alt: '', width: 186, height: 240 }),
             create('span', { class: 'home-title', 'data-i18n': 'nav.title' }, t('nav.title')));
+        this.updateContinue(s);
         return s;
+    }
+    // under the logo, the text read last, opened at the place reached; nothing for a first visit
+    updateContinue(home = this.stack[0]) {
+        const old = qs('.mobile-continue', home.el);
+        if (old) old.remove();
+        const item = (this.tree.dataReady ? this.readHistory() : this.storedHistory())[0];
+        home.el.classList.toggle('can-continue', !!item);
+        if (!item) return;
+        const b = button('', () => this.openView(item), 'mobile-continue');
+        append(b, create('span', { class: 'mobile-continue-label', 'data-i18n': 'mobile.continue' }, t('mobile.continue')),
+            create('span', { class: 'mobile-continue-title' }, PT(item.title)));
+        home.el.appendChild(b);
     }
     openMenu() {
         if (this.current().type === 'menu') return this.back();
@@ -329,9 +352,9 @@ export class MobileReader {
         }
     }
 
-    openText(fileId, title, collection, highlight = {}, line = 0, nested = false) {
+    openText(fileId, title, collection, highlight = {}, line = 0, nested = false, offset = undefined) {
         if (!this.tree.dataReady) return this.waitForTree(() => this.openText(fileId, title,
-            collection || this.tree.getCollection(fileId), highlight, line, nested));
+            collection || this.tree.getCollection(fileId), highlight, line, nested, offset));
         if (!collection) return false;
         if (!this.sequence) this.sequence = corpusFileSequences(this.tree.treeJson);
         // Another text reached from a text replaces it; Back closes the reader.
@@ -345,24 +368,39 @@ export class MobileReader {
         s.next = fileId;
         s.cleanup = () => { s.cancelled = true; s.displays.forEach(fd => fd.dispose()); };
         this.push(s);
-        this.remember({ fileId, title, highlight, line });
+        s.view = { fileId, title, highlight };
+        this.remember(Object.assign({ line, offset }, s.view));
         this.bindWordPress(s);
         s.scroll.addEventListener('scroll', () => {
+            clearTimeout(s.saveTimer);
+            s.saveTimer = setTimeout(() => this.savePosition(s), SAVE_POSITION_MS);
             this.restoreNearby(s);
             this.trimReading(s);
             const current = this.currentDisplay(s);
             if (current && s.lastReadFile !== current.fileId) {
                 s.lastReadFile = current.fileId;
-                const name = this.tree.getCollection(current.fileId).n.find(entry => entry[2] === current.fileId)?.[1];
-                if (current.fileId !== fileId && name) this.remember({ fileId: current.fileId, title: name, highlight: {} });
                 if (this.current() === s) this.updateHeader();
             }
             this.maybeContinue(s);
         }, { passive: true });
-        this.addFile(s, fileId, title, highlight, line);
+        this.addFile(s, fileId, title, highlight, line, offset);
         return true;
     }
-    async addFile(s, fileId, title, highlight = {}, line = 0) {
+    // keeps the place reached in the text on the screen, as the first of the history: that of the
+    // text opened, or of the one after it that the reading has come to. Hidden or still loading, a
+    // text has no place to keep.
+    savePosition(s = this.current()) {
+        if (!s || s.type !== 'reading' || s.cancelled) return;
+        const fd = this.currentDisplay(s);
+        if (!fd || !fd.loaded) return;
+        const { line, offset } = fd.readingPosition();
+        if (!line) return;
+        const { fileId } = fd;
+        const title = fileId !== s.view.fileId && this.tree.getCollection(fileId).n.find(entry => entry[2] === fileId)?.[1];
+        if (fileId !== s.view.fileId && !title) return;
+        this.remember(Object.assign({}, title ? { fileId, title, highlight: {} } : s.view, { line, offset: Math.round(offset) }));
+    }
+    async addFile(s, fileId, title, highlight = {}, line = 0, offset = undefined) {
         if (s.loading || s.cancelled) return;
         s.loading = true;
         const root = create('div', { class: 'tab-content active' });
@@ -370,7 +408,7 @@ export class MobileReader {
         const fd = new FileDisplay(root, this.tabs, fileId, this.tree.getCollection(fileId), highlight);
         const segment = { fileId, title, root, fd, loading: true };
         s.segments.push(segment);
-        if (line) fd.pendingLine = line;
+        if (line) [fd.pendingLine, fd.pendingOffset] = [line, offset];
         s.displays.push(fd);
         await fd.load();
         if (s.cancelled) return;
@@ -641,9 +679,17 @@ export class MobileReader {
         requestAnimationFrame(() => editionScan.viewer.resize());
     }
 
-    readHistory() {
-        try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]').filter(item => this.tree.getCollection(item.fileId)); }
+    storedHistory() {
+        try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
         catch (e) { return []; }
+    }
+    readHistory() {
+        return this.storedHistory().filter(item => this.tree.getCollection(item.fileId));
+    }
+    // a text of the history, at the place reached in it
+    openView(item) {
+        return this.openText(item.fileId, item.title, this.tree.dataReady ? this.tree.getCollection(item.fileId) : null,
+            item.highlight || {}, item.line, false, item.offset);
     }
     remember(view) {
         const list = this.readHistory().filter(item => item.fileId !== view.fileId || JSON.stringify(item.highlight || {}) !== JSON.stringify(view.highlight || {}));
@@ -655,8 +701,7 @@ export class MobileReader {
         const s = this.screen('history', '', 'mobile.history');
         const items = this.readHistory();
         if (!items.length) s.el.appendChild(create('p', { class: 'mobile-message' }, t('mobile.history-empty')));
-        items.forEach(item => s.el.appendChild(this.row(item.title, () => this.openText(item.fileId, item.title,
-            this.tree.getCollection(item.fileId), item.highlight || {}, item.line), true)));
+        items.forEach(item => s.el.appendChild(this.row(item.title, () => this.openView(item), true)));
         this.push(s);
     }
     openSearch() {

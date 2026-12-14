@@ -133,6 +133,7 @@ Run after each phase and before release. The search cases require the search ind
 
 - [ ] On a cold mobile start, the logo appears without flashing the desktop UI. Saved desktop tabs do not fetch their texts or build the desktop tree until the viewport changes to desktop; direct text links still open.
 - [ ] At phone and tablet widths, the menu, collections and text use one window at a time. Back closes each window in hierarchy order, including with the browser or Android Back button; consulted texts appear in History.
+- [ ] After reading a text on a phone and closing the browser, the home screen offers Continue reading with its title; it and History open the text at the place reached, also when the reading had gone on to the next text.
 - [ ] The reading arrows move through the text, the two size buttons are square, and scrolling continues into the next file. After passing several files, scrolling back restores an earlier one.
 - [ ] A tap on a variant opens its compact card; holding an ordinary word opens a card when a dictionary entry exists. Starting a scroll cancels the hold, and closing the card preserves the reading position.
 - [ ] The card contains the relevant meaning, construction, grammar and variants. Opening a scanned edition shows the image or text, their two tabs and the instruction for finding the reading; Back returns to the card.

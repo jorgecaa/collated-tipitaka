@@ -38,6 +38,17 @@ body.mobile-ui #mobile-reader, html.mobile-starting #mobile-startup {
 .mobile-home img, .mobile-startup-home img { width: auto; height: 240px; max-height: 40vh; opacity: 0.85; }
 [data-theme="dark"] .mobile-home img, [data-theme="dark"] .mobile-startup-home img { filter: invert(1); }
 .mobile-home .home-title, .mobile-startup-home .home-title { white-space: normal; }
+/* at the foot of the home screen, out of the flow: the logo stays where the startup page drew it */
+.mobile-home { position: relative; }
+.mobile-continue { position: absolute; left: 50%; bottom: 16px; width: calc(100% - 24px); max-width: 24rem; min-height: 48px; padding: 6px 12px; transform: translateX(-50%); border: 1px solid var(--ink); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.mobile-continue:hover { background: var(--accent-bg); color: var(--accent-text); }
+.mobile-continue-label { display: block; font-size: 13px; }
+.mobile-continue-title { display: block; overflow: hidden; font-weight: bold; text-overflow: ellipsis; white-space: nowrap; }
+/* a phone on its side: no room for the logo, the title and the button; the header has the title too */
+@media (max-height: 30em) {
+    .mobile-continue { position: static; flex: none; margin-top: 12px; transform: none; }
+    .mobile-home.can-continue .home-title { display: none; }
+}
 .mobile-screen-title { max-width: 40rem; margin: 0 auto 12px; font: 700 1.1rem/1.4 'Noto Sans', sans-serif; }
 .mobile-row { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 40rem; min-height: 48px; margin: 0 auto; padding: 8px; border: 0; border-bottom: 1px solid var(--border-color); background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
 .mobile-row-main { font-weight: bold; }
