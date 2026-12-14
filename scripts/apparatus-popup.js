@@ -638,10 +638,16 @@ class ApparatusPopup {
                 // edition prints it, dry, in the reading column, as the rows above (Jorge, 2026-12-08:
                 // «en la tarjeta no van comentario, va la lectura seca»)
                 if (reading && FORM_CAUSES.includes(cause)) {
-                    table.appendChild(create('tr', { class: 'ap-form' }, siglaCell(wits),
+                    // in the blue of the rows above, when it is a national edition's, and counted as they are
+                    // (Jorge, 2026-12-14)
+                    const sigla = siglaCell(wits);
+                    qsa('.ap-wit', sigla).forEach((sig, i) => sig.classList.toggle('ap-national', NATIONAL.includes(wits[i])));
+                    const national = !!qs('.ap-national', sigla);
+                    const description = t('apparatus.attestation', { count: wits.length });
+                    table.appendChild(create('tr', { class: national ? 'ap-form ap-edition' : 'ap-form' }, sigla,
                         create('td', { class: 'ap-reading' },
                             create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script))),
-                        create('td', {})));
+                        create('td', { class: 'ap-attestation', title: description, 'aria-label': description }, `+${wits.length}`)));
                     continue;
                 }
                 const label = t(cause === 'unavailable' ? 'apparatus.unavailable' : `apparatus.unknown.${cause}`);
