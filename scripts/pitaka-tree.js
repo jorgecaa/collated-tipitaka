@@ -143,11 +143,6 @@ class PitakaTree {
 
     registerClick() {
         on(this.root, 'click', '.tree-divider', (e, divider) => this.toggleGroup(divider));
-        // tabs: the + on the item under the mouse opens it in a tab of its own, like Ctrl or the middle button
-        on(this.root, 'click', '.tree-new-tab', (e, button) => {
-            e.stopImmediatePropagation(); // the click does not reach the item's own handler below
-            this.openItem(button.closest('li'), true);
-        });
         on(this.root, 'click', 'li > a', (e, a) => { // delegate to new ajax elements(li > a) as well
             const li = a.parentElement;
             // only the leaves open a text; a folder (with children) only folds or unfolds
@@ -163,8 +158,7 @@ class PitakaTree {
         });
         on(this.root, 'mousedown', 'li > a', e => e.button == 1 && e.preventDefault()); // no autoscroll
         on(this.root, 'auxclick', 'li > a', (e, a) => e.button == 1 && this.openItem(a.parentElement, true));
-        // a touch screen has no pointer resting on an item, so no +: a long press on a text opens it in a
-        // tab of its own instead of the browser's menu (in the tabbed view, as the + does)
+        // a touch screen: a long press on a text opens it instead of the browser's menu (in the tabbed view)
         on(this.root, 'contextmenu', 'li > a', (e, a) => {
             if (!byTouch() || this.appTabs.curTCView != 'tabbed' || !this.opensText(a.parentElement)) return;
             e.preventDefault();
@@ -175,12 +169,6 @@ class PitakaTree {
             this.root.removeEventListener('mouseover', firstVisit);
             titleStorage.load().catch(() => {});
         });
-        on(this.root, 'mouseenter', 'li > a', (e, a) => {
-            if (this.appTabs.curTCView == 'tabbed' && this.opensText(a.parentElement)) append(a, this.newTabButton);
-            else remove(this.newTabButton);
-        });
-        this.newTabButton = create('i', { class: 'icon tree-new-tab icon-plus', title: t('tree.open-new-tab'),
-            'data-i18n-title': 'tree.open-new-tab' });
     }
     // The tree for the keyboard (WAI-ARIA Authoring Practices, Tree View): one item is reached with
     // Tab (the current text's, else the first); Up and Down move through the items shown, Right

@@ -52,10 +52,6 @@
 .pitaka-tree a:active { font-weight: normal; }
 /* the text of the active tab: bold and blue, like the chevrons of the branches that lead to it */
 .pitaka-tree li.current-text > a { font-weight: 600; color: var(--tree-way-color); }
-/* tabs: the + on the text under the mouse opens it in a tab of its own */
-.pitaka-tree .tree-new-tab { position: absolute; right: 0.3rem; top: 50%; transform: translateY(-50%); padding: 0.15rem 0.35rem;
-    background-color: var(--main-bcolor); border: 1px solid var(--border-color); border-radius: 3px; font-size: 0.85rem; }
-.pitaka-tree .tree-new-tab:hover { background-color: var(--accent-bg); color: var(--accent-text); }
 
 .pitaka-tree a:before {
     font-family: "lucide";
