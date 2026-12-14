@@ -27,7 +27,9 @@
 //   CPD  A Critical Pāli Dictionary, cpd.uni-koeln.de in a frame, relayed by the server (cpd.js) in
 //        the same way and opened at the same lemma.
 // At most MAX_TABS of them are tabs, chosen in the settings (DPD always); until the reader
-// chooses, those of the interface language (DEFAULT_TABS). The tab shown is kept; the history holds the words looked up, shown in the tab of the moment.
+// chooses, those of the interface language (DEFAULT_TABS). A word sent to the panel, from the page
+// or from its search box, always opens in DPD, whatever tab is open; another tab then shows that
+// same word. The one exception is a Sanskrit word (of a Sanskrit field), which opens in the MW.
 // The DPD tab asks the local Spanish edition through the relay when the interface is in Spanish.
 
 import { appSettings, PT } from './settings.js';
@@ -230,7 +232,7 @@ class DpdPanel {
         this.searchSeq = 0;
         this.localDpd = null;   // false once the server says it has no extraction of DPD: dpdict.net then
         this.parts = new Map(); // address of a large section (GET /dpd/part) → promise of its HTML
-        this.dict = DICTIONARIES[appSettings.get('dpdDictionary')] ? appSettings.get('dpdDictionary') : 'dpd';
+        this.dict = 'dpd';      // the tab chosen for the word shown: each new word starts in DPD (search)
     }
 
     // the reader's choice of tabs, one per interface language: {language: [keys in their order]}.
@@ -453,8 +455,7 @@ class DpdPanel {
         // in the window's own orientation change too (some phones send no resize for it at once)
         window.addEventListener('orientationchange', () => setTimeout(() => this.applyWidth(), 300));
 
-        // a word chosen on the page opens in the tab the reader chose (shown in DPD when that
-        // dictionary has no entry for it; in the MW tab, by the Sanskrit DPD gives for it); one of the words of a Sanskrit field (of the grammar
+        // a word chosen on the page opens in DPD; one of the words of a Sanskrit field (of the grammar
         // card or of a DPD entry) in the MW, and the rest of that field (+, brackets, notes)
         // looks nothing up
         watchSelections(this.root, (text, target) => {
@@ -740,14 +741,13 @@ class DpdPanel {
         if (tab.classList.contains('unavailable')) return this.showTabNote(tab); // a click says what the mouse over it says
         if (key == this.dict) return;
         this.dict = key;
-        appSettings.set('dpdDictionary', key);
         this.closeMenus();
         this.showDictionary();
         if (this.historyIndex >= 0) this.showEntries();   // the same word, in the other dictionary
     }
 
     // the tab and the name of the dictionary shown: the one chosen, or DPD while the word is not
-    // in the PED or the MW, or the DoP is not available (the choice stays for the next word)
+    // in the PED or the MW, or the DoP is not available (the choice stays while that word is shown)
     showDictionary(shown = this.dict) {
         const spanish = shown == 'dpd' && uiLanguage == 'es';
         const d = spanish ? DPD_SPANISH : DICTIONARIES[shown];
@@ -849,18 +849,18 @@ class DpdPanel {
         if (q) this.search(q);
     }
 
-    // dict: the tab to open the word in ('mw' for a Sanskrit word, looked up as it is); none: the
-    // one shown
-    search(text, dict) {
+    // dict: the tab to open the word in: DPD, whatever tab is open, or 'mw' for a Sanskrit word,
+    // looked up as it is
+    search(text, dict = 'dpd') {
         const sanskrit = dict == 'mw';
         // a Sanskrit field is in Roman letters already, some of which Pāḷi has not (ś, ṛ); a root
         // is written with √, a headword of the MW without it
         const word = sanskrit ? cleanWord(text.replace(/√/g, '')) : cleanWord(toRoman(cleanWord(text)));
         if (!word) return;
-        if (dict && dict != this.dict) {
+        if (dict != this.dict) {
             this.dict = dict;
-            appSettings.set('dpdDictionary', dict);
             this.closeMenus();
+            document.dispatchEvent(new CustomEvent('dpd-tabs-change'));   // the mobile reader's list of tabs shows it
         }
         if (!this.visible && this.canShow()) this.setVisible(true); // a lookup opens it again
         this.input.value = word;
