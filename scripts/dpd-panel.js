@@ -27,9 +27,9 @@
 //   CPD  A Critical Pāli Dictionary, cpd.uni-koeln.de in a frame, relayed by the server (cpd.js) in
 //        the same way and opened at the same lemma.
 // At most MAX_TABS of them are tabs, chosen in the settings (DPD always); until the reader
-// chooses, those of the interface language (DEFAULT_TABS). A word sent to the panel, from the page
-// or from its search box, always opens in DPD, whatever tab is open; another tab then shows that
-// same word. The one exception is a Sanskrit word (of a Sanskrit field), which opens in the MW.
+// chooses, those of the interface language (DEFAULT_TABS). A word chosen on the page
+// always opens in DPD, whatever tab is open; another tab then shows that same word. A word typed in
+// the search box is looked up in the tab open (Jorge, 2026-12-14). The one exception is a Sanskrit word (of a Sanskrit field), which opens in the MW.
 // The DPD tab asks the local Spanish edition through the relay when the interface is in Spanish.
 
 import { appSettings, PT } from './settings.js';
@@ -232,7 +232,7 @@ class DpdPanel {
         this.searchSeq = 0;
         this.localDpd = null;   // false once the server says it has no extraction of DPD: dpdict.net then
         this.parts = new Map(); // address of a large section (GET /dpd/part) → promise of its HTML
-        this.dict = 'dpd';      // the tab chosen for the word shown: each new word starts in DPD (search)
+        this.dict = 'dpd';      // the tab chosen for the word shown: a word of the page starts in DPD, a typed one in this tab (search)
     }
 
     // the reader's choice of tabs, one per interface language: {language: [keys in their order]}.
@@ -801,6 +801,15 @@ class DpdPanel {
         });
     }
 
+    // the one headword a site in a frame (DoP, CPD) is opened at: the word itself when it is a lemma of
+    // DPD (dhamma, not its other lemma dhammā), else the first lemma DPD gives for it, else the word
+    lemmaOf(item) {
+        return grammarCard.lookUp(item.query).then(card => {
+            const lemmas = card ? card.entries.map(e => bareLemma(e.lemma)) : [];
+            return !lemmas.length || lemmas.includes(item.query) ? item.query : lemmas[0];
+        });
+    }
+
     // the keys of the word of a history item in a local dictionary (LOCAL), found once in its
     // index: {headwords, alike}
     localOf(item, key) {
@@ -815,15 +824,15 @@ class DpdPanel {
         return found[key];
     }
 
-    // the DoP page of the word of a history item, found once: {url} or {failed}; it opens at the
-    // first lemma DPD gives for the word (its headwords are lemmas), else at the word
+    // the DoP page of the word of a history item, found once: {url} or {failed}; it opens at its
+    // lemma (lemmaOf; its headwords are lemmas)
     dopOf(item) {
-        if (!item.dop) item.dop = this.wordAndLemmas(item).then(words => dopPage(words[1] || words[0]));
+        if (!item.dop) item.dop = this.lemmaOf(item).then(dopPage);
         return item.dop;
     }
     // the CPD page of the word of a history item, found once, at the same lemma: {url} or {failed}
     cpdOf(item) {
-        if (!item.cpd) item.cpd = this.wordAndLemmas(item).then(words => cpdPage(words[1] || words[0]));
+        if (!item.cpd) item.cpd = this.lemmaOf(item).then(cpdPage);
         return item.cpd;
     }
 
@@ -846,13 +855,12 @@ class DpdPanel {
 
     searchTyped() {
         const q = this.input.value.trim();
-        if (q) this.search(q);
+        if (q) this.search(q, this.dict, false);
     }
 
-    // dict: the tab to open the word in: DPD, whatever tab is open, or 'mw' for a Sanskrit word,
-    // looked up as it is
-    search(text, dict = 'dpd') {
-        const sanskrit = dict == 'mw';
+    // dict: the tab to open the word in: DPD, whatever tab is open, for a word of the page; 'mw' for
+    // a Sanskrit one, looked up as it is; the tab open for a typed word, taken as Pāḷi (sanskrit false)
+    search(text, dict = 'dpd', sanskrit = dict == 'mw') {
         // a Sanskrit field is in Roman letters already, some of which Pāḷi has not (ś, ṛ); a root
         // is written with √, a headword of the MW without it
         const word = sanskrit ? cleanWord(text.replace(/√/g, '')) : cleanWord(toRoman(cleanWord(text)));

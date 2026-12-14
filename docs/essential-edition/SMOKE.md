@@ -69,7 +69,7 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] The » button in the panel hides it, leaving a strip on the right edge; the strip shows it again; the choice survives a reload.
 - [ ] The first time, the panel shows How to use.
 - [ ] Double-clicking a word in the text, in any Pali script, shows its entries; a drag selection outside the panel does too.
-- [ ] With another tab open (the DoP, say), a double-clicked or typed word opens in DPD; a word of a Sanskrit field opens in the MW.
+- [ ] With another tab open (the DoP, say), a double-clicked word opens in DPD, and a typed one in the tab open (in DPD when that dictionary does not have it); a word of a Sanskrit field opens in the MW.
 - [ ] Typing Velthuis in the search box gives Pāḷi letters; Enter and the search button look the word up.
 - [ ] Back and forward walk the history.
 - [ ] Section buttons open and close; with one section at a time, opening one closes the others.
