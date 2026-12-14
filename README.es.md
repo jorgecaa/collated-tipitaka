@@ -13,6 +13,9 @@ varios idiomas.
 En esta edición no hay marcadores, conversor de escrituras ni empaquetado para
 escritorio o Android.
 
+**Teléfonos y tabletas:** el soporte para smartphones y tabletas aún no está
+garantizado; será revisado en el futuro.
+
 ## El software de colación
 
 El aparato crítico lo produce un programa aparte,

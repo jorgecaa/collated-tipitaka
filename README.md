@@ -12,6 +12,9 @@ interface is translated into several languages.
 There is no script converter or desktop/Android packaging in this
 edition.
 
+**Phones and tablets:** support for smartphones and tablets is not guaranteed yet;
+it will be reviewed in the future.
+
 ## The collation software
 
 The critical apparatus is produced by a separate program,
