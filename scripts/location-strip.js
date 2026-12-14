@@ -28,6 +28,7 @@ import unitsUrl from '../data/reference-units.json?url';
 import linksUrl from '../server-data/commentary-links.json?url';
 import { TextProcessor, Script } from './pali-script.js';
 import { appSettings } from './settings.js';
+import { treeHeadings } from './tree-units.js';
 import { qs } from './dom.js';
 import { t } from './i18n.js';
 
@@ -84,18 +85,30 @@ function displayTitle(title) {
     return TextProcessor.convert(TextProcessor.convertFrom(title, Script.RO), script);
 }
 
-// the line div shown at the top of a text pane: the one under a point just inside its top edge
+// whether something of a line can be read below the top edge of the pane: not when only the space under
+// its last row, or the feet of its letters, is left there (Jorge, 2026-12-14)
+function isReadable(line, top) {
+    if (line.getBoundingClientRect().bottom - top > 80) return true;
+    const range = document.createRange();
+    range.selectNodeContents(line);
+    return Array.prototype.some.call(range.getClientRects(), row => row.width > 0 && row.bottom - top > row.height * 0.4);
+}
+
+// the line div shown at the top of a text pane: the first one under its top edge that can be read
 export function topLine(pane) {
     const box = pane.getBoundingClientRect();
     const x = box.left + box.width / 2;
+    let passed = null;       // a line that only touches the edge, taken when there is no other
     for (let dy = 4; dy < Math.min(box.height, 120); dy += 12) {
         // all the elements there: the list of parallels or a popup may lie over the text
         for (const hit of document.elementsFromPoint(x, box.top + dy)) {
             const line = hit.closest('div[line-ind]');
-            if (line && pane.contains(line)) return line;
+            if (!line || line === passed || !pane.contains(line)) continue;
+            if (isReadable(line, box.top)) return line;
+            passed = line;
         }
     }
-    return null;
+    return passed;
 }
 
 // the title printed above a line (or the line itself when it is a title), as the text shows it
@@ -208,6 +221,28 @@ export function currentUnit() {
 export function titleOfUnit(unit) {
     const entry = ((unit && units && units[unit.fileId]) || []).filter(known => known[0] <= unit.line).pop();
     return entry && entry[2] ? TextProcessor.convertFrom(entry[2], Script.RO) : '';
+}
+
+// The sections of a text that name its tab as it is read, [[line, title in Sinhala], …] in the order of
+// the text: the units of the table (the suttas), with the headings before the first one; in a text
+// with none (the commentaries), the headings that the tree shows, down to the suttas and not to their
+// parts. lines: those of its file. null while the units are being downloaded.
+export function sectionsOf(fileId, lines) {
+    if (!units) return null;
+    const headings = [];
+    lines.forEach((line, i) => {
+        const m = TITLE_LINE.exec(line);
+        const title = m && m[2].replace(/<n>.*?<\/n>/g, '').replace(/<[^>]*>/g, '').replace(/[*$]/g, '').trim();
+        if (title) headings.push(['', title, m[1], '', fileId, i + 1]);
+    });
+    const list = units[fileId] || [];
+    if (!list.length) {
+        const own = headings.find(entry => entry[2] == 'cha'), shown = treeHeadings(fileId, headings, lines);
+        return headings.filter(entry => entry == own || shown.includes(entry)).map(entry => [entry[5], entry[1]]);
+    }
+    const above = line => (headings.filter(entry => entry[5] <= line).pop() || [])[1] || '';
+    return headings.filter(entry => entry[5] < list[0][0]).map(entry => [entry[5], entry[1]])
+        .concat(list.map(([line, , title]) => [line, title ? TextProcessor.convertFrom(title, Script.RO) : above(line)]));
 }
 
 // The tab of a parallel (suttacentral.js) is named by its title and reference and by the unit it is a

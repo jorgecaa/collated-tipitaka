@@ -10,6 +10,7 @@ import { scanPanel } from './scan-panel.js';
 import { keepReading } from './reading-anchor.js';
 import { escapeLayer, LAYER } from './layers.js';
 import { fitPanels } from './reading-width.js';
+import { onLocation, sectionsOf, topLine } from './location-strip.js';
 
 export class PitakaTabs {
     constructor(elem, tree) {
@@ -160,6 +161,7 @@ export class PitakaTabs {
 
         // the reading position of every tab is kept when the page is left (reload, language change)
         window.addEventListener('pagehide', () => this.save());
+        onLocation(() => this.nameTabs());
         document.addEventListener('visibilitychange', () => document.hidden && this.save());
         on(this.heads, 'click', '.tab-head', (e, head) => {
             if (e.target.closest('.close-icon, .keep-icon')) return; // handled below, as the inner element first
@@ -625,7 +627,16 @@ export class PitakaTabs {
         // the same text opened from the same place: go to its tab instead of opening it twice
         const key = viewKey(fileId, highlight);
         const same = [...this.views].find(([_1, view]) => viewKey(view.fileId, view.highlight) == key);
-        if (same) return this.showTab(same[0]);
+        if (same) {
+            this.showTab(same[0]);
+            // it was read on into another sutta, and has its name: back to the place asked for
+            const display = this.files.get(same[0]), place = highlight.section || highlight.lineToOpen || 1;
+            if (!this.restoring && !options.line && display.loaded && !display.pendingLine) {
+                const read = this.sectionAt(display, display.lineBeingRead()), asked = this.sectionAt(display, place);
+                if (read && asked && read[0] != asked[0]) this.placeAt(place);
+            }
+            return true;
+        }
         // tabs: every text opened gets a tab of its own, and none takes the place of another (Jorge, 2026-12-14)
         // Single: the new text takes the place of the one being read, which can be reopened
         const replaced = this.curTCView == 'disabled' && !options.restore && !this.special.has(this.activeTabId) ? this.activeTabId : '';
@@ -775,6 +786,27 @@ export class PitakaTabs {
         // so that the logo does not flash before the kept tabs
         if (this.restored) this.root.classList.toggle('no-tabs', this.tabs.size == 0);
     }
+    // the section (the sutta) of a line of a text: [its first line, its title]; null while it is not known
+    sectionAt(display, line) {
+        if (!display.sections) display.sections = sectionsOf(display.fileId, display.data.split(/\r?\n/));
+        const sections = display.sections;
+        return (sections && (sections.filter(([first]) => first <= line).pop() || sections[0])) || null;
+    }
+    // the tabs of the texts in sight take the name of the sutta being read as they are scrolled (Jorge, 2026-12-14)
+    nameTabs() {
+        this.files.forEach((display, tabId) => {
+            if (!display.loaded || display.pendingLine || !isVisible(display.root)) return;
+            const line = topLine(display.root);
+            const section = line && this.sectionAt(display, Number(line.getAttribute('line-ind')));
+            const view = this.views.get(tabId);
+            if (!section || !section[1] || view.title == section[1]) return;
+            view.title = section[1];   // kept with the tab, for the next visit and the closed ones
+            const label = qs('.head-label', this.tabs.get(tabId)[0]), name = PT(tabTitle(view.title));
+            if (label.textContent == name.textContent) return;
+            append(empty(label), name);
+            label.setAttribute('title', name.textContent);
+        });
+    }
     // what a tab shows and where it is being read
     viewToKeep(tabId) {
         return Object.assign({ line: this.files.get(tabId).lineBeingRead() }, this.views.get(tabId));
@@ -866,7 +898,7 @@ export class PitakaTabs {
 const collectionNames = new Map([
     ['M', 'tab.collection-m'], ['A', 'tab.collection-a'], ['T', 'tab.collection-t'], ['E', 'tab.collection-e'],
 ]);
-const tabTitle = title => title.replace(/^[\(\)\d+\s\-\.]+/, ''); // without the leading number
+const tabTitle = title => title.replace(/^\(?\d[\(\)\d+\s\-\.]*/, ''); // without the leading number
 // the children of el that match selector, as an array
 const childrenOf = (el, selector) => Array.prototype.filter.call(el.children, child => child.matches(selector));
 const maxClosed = 10; // closed tabs that can be reopened
