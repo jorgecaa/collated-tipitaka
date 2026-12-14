@@ -52,7 +52,7 @@
     "nav.apparatus-title": "Muestra u oculta el aparato crítico de las ediciones",
     "nav.translation": "Traducción",
     "nav.translation-title": "Muestra u oculta la traducción bajo cada párrafo, en el idioma de la interfaz",
-    "translation.ai-note": "Traducción asistida por IA: úsela solo como referencia (véase {site})",
+    "translation.ai-note": "Traducción asistida por IA: por favor, verifíquela con el pāḷi (véase {site})",
     "translation.none": "E-Piṭaka no tiene traducción de este texto en {language}.",
     "translation.failed": "No se pudo cargar la traducción.",
     "translation.retry": "Reintentar",

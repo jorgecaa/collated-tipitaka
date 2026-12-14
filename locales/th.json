@@ -52,7 +52,7 @@
     "nav.apparatus-title": "แสดงหรือซ่อนปริจเฉทวิเคราะห์ของฉบับพิมพ์ต่าง ๆ",
     "nav.translation": "คำแปล",
     "nav.translation-title": "แสดงหรือซ่อนคำแปลใต้แต่ละย่อหน้า ในภาษาของส่วนติดต่อผู้ใช้",
-    "translation.ai-note": "คำแปลที่ใช้ AI ช่วย: ใช้เป็นข้อมูลอ้างอิงเท่านั้น (ดู {site})",
+    "translation.ai-note": "คำแปลที่ใช้ AI ช่วย: โปรดตรวจเทียบกับภาษาบาลี (ดู {site})",
     "translation.none": "E-Piṭaka ไม่มีคำแปลของข้อความนี้ในภาษา{language}",
     "translation.failed": "ไม่สามารถโหลดคำแปลได้",
     "translation.retry": "ลองอีกครั้ง",

@@ -53,7 +53,7 @@
     "nav.apparatus-title": "Show or hide the critical apparatus of the editions",
     "nav.translation": "Translation",
     "nav.translation-title": "Show or hide the translation under each paragraph, in the language of the interface",
-    "translation.ai-note": "AI-assisted translation: use it only as a reference (see {site})",
+    "translation.ai-note": "AI-assisted translation: Please, verify against the Pāḷi (see {site})",
     "translation.none": "E-Piṭaka has no translation of this text in {language}.",
     "translation.failed": "The translation could not be loaded.",
     "translation.retry": "Try again",

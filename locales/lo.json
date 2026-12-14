@@ -52,7 +52,7 @@
     "nav.apparatus-title": "ສະແດງ ຫຼື ເຊື່ອງ critical apparatus ຂອງສະບັບຕ່າງໆ",
     "nav.translation": "ຄຳແປ",
     "nav.translation-title": "ສະແດງ ຫຼື ເຊື່ອງຄຳແປຢູ່ກ້ອງແຕ່ລະວັກ ໃນພາສາຂອງສ່ວນຕິດຕໍ່",
-    "translation.ai-note": "ຄຳແປທີ່ໃຊ້ AI ຊ່ວຍ: ໃຊ້ເປັນຂໍ້ມູນອ້າງອີງເທົ່ານັ້ນ (ເບິ່ງ {site})",
+    "translation.ai-note": "ຄຳແປທີ່ໃຊ້ AI ຊ່ວຍ: ກະລຸນາກວດສອບທຽບກັບພາສາບາລີ (ເບິ່ງ {site})",
     "translation.none": "E-Piṭaka ບໍ່ມີຄຳແປຂອງຂໍ້ຄວາມນີ້ໃນພາສາ {language}.",
     "translation.failed": "ບໍ່ສາມາດໂຫຼດຄຳແປໄດ້.",
     "translation.retry": "ລອງໃໝ່",
