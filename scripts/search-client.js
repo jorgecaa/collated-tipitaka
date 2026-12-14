@@ -42,9 +42,9 @@ function PW(text) {
 }
 
 // The search is always in the text (Bᵉ) and in the variant readings of the editions checked (the
-// apparatus as published, without Kᵉ); with none checked, in the text only.
-const WITNESSES = ['Ce', 'Ee', 'Se', 'Ms'];
-const SIGLA = { Ce: 'Cᵉ', Ee: 'Eᵉ', Se: 'Sᵉ', Ms: 'Mᵉ' };
+// apparatus); with none checked, in the text only.
+const WITNESSES = ['Ce', 'Ee', 'Se', 'Ke', 'Ms'];
+const SIGLA = { Ce: 'Cᵉ', Ee: 'Eᵉ', Se: 'Sᵉ', Ke: 'Kᵉ', Ms: 'Mᵉ' };
 
 // letters taken as the same (server/search/equiv.go), with their letter in the address
 const EQUIVALENCES = { bv: 'v', pb: 'b', gem: 'g', long: 'l', retro: 't' };
@@ -53,7 +53,7 @@ const EQUIVALENCES = { bv: 'v', pb: 'b', gem: 'g', long: 'l', retro: 't' };
 // is found typed by its stem (karaṇīya finds karaṇīyaṃ, karaṇīyanti…); whole word on request
 // OPTIONS_VERSION is raised when one of these defaults changes: options saved before it take the
 // new default once, and keep the rest
-const OPTIONS_VERSION = 2;
+const OPTIONS_VERSION = 3;
 const defaults = { version: OPTIONS_VERSION, mode: 'words', exact: false, phrase: true, order: true,
     distance: 10, sort: 'book', wit: WITNESSES, equiv: [], pair: ['', ''] };
 
@@ -66,7 +66,10 @@ class SearchClient {
         this.input = qs('#search-query', this.root);
         this.buildResults();
         const saved = Object.assign({}, appSettings.get('search-options') || {});
-        if (saved.version !== OPTIONS_VERSION) delete saved.exact; // saved with an older default
+        if (!(saved.version >= 2)) delete saved.exact; // saved with an older default
+        // saved before Kᵉ was searched: every edition then means every edition now
+        if (!(saved.version >= 3) && saved.wit && saved.wit.length == WITNESSES.length - 1) delete saved.wit;
+        saved.version = OPTIONS_VERSION;
         this.options = Object.assign({}, defaults, saved);
         this.timer = 0;
         this.sent = '';      // the last request sent, to send it once

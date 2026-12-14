@@ -100,7 +100,7 @@ Run after each phase and before release. The search cases require the search ind
       "Keep this tab" keep the preview tab.
 - [ ] Reloading the page keeps the query (`?q=…`) and shows the same hits.
 - [ ] `savyañjanaṃ` finds the readings of Eᵉ, each under the underlined words of the text it replaces; opening one
-      highlights those words. Unchecking an edition drops its readings; with none checked it finds nothing.
+      highlights those words. The editions are Cᵉ Eᵉ Sᵉ Kᵉ Mᵉ. Unchecking an edition drops its readings; with none checked it finds nothing.
 - [ ] Opening the search hides the tree; closing it shows the tree again (not when the tree was hidden before).
 - [ ] Word distance option accepts 1-99.
 - [ ] Sort by book option works.

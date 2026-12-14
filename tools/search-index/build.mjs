@@ -24,8 +24,7 @@
 //   postings(form, data)                   where each form is: (file delta, count, offset deltas)…,
 //                                          all varints
 //   readings(id, file, first, last, line, wit, text)
-//                                          the readings of the other editions (the apparatus
-//                                          without Kᵉ, public-apparatus.mjs): one row per
+//                                          the readings of the other editions (the apparatus): one row per
 //                                          note and distinct reading, in book order; first..last: the
 //                                          offsets of the base words it replaces; wit: the editions
 //                                          that print it (bits of WITNESSES); text: its words (Sinhala)
@@ -42,7 +41,6 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { TextProcessor } from '../../scripts/pali-script.js';
 import { searchTokens, tokenizerFilterRegex, tokenizerSplitRegex } from '../../scripts/search-tokenizer.js';
-import { publicApparatus } from '../collation-import/public-apparatus.mjs';
 import { treeHeadings } from '../../scripts/tree-units.js';
 
 const TOKENIZER_VERSION = '1';
@@ -162,7 +160,7 @@ function fileReadings(text, apparatus) {
     for (let i = 0; i < text.length; i++) if (text[i] == '\n') lineStart.push(i + 1);
     const out = [];
     let unplaced = 0;
-    for (const [line, entries] of Object.entries(publicApparatus(apparatus))) {
+    for (const [line, entries] of Object.entries(apparatus)) {
         const from = lineStart[line - 1], to = line < lineStart.length ? lineStart[line] : text.length;
         const segment = text.slice(from, to);
         const inNote = new Uint8Array(segment.length);

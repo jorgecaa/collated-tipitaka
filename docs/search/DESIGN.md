@@ -322,9 +322,9 @@ What differs from the sections above, and what was measured:
 
 ## 13. Phase 2 as built (2026-11-28): readings of the other editions
 
-- **Source**: the apparatus as the reader publishes it (`publicApparatus`, `tools/collation-import/public-apparatus.mjs`),
-  so Kᵉ, whose own variant readings are not collated, is not searched (the reader shows its readings in the
-  apparatus since 2026-11-28); the editions are Cᵉ, Eᵉ, Sᵉ and Mᵉ. 709 texts, 169,430 notes.
+- **Source**: the apparatus, as the reader shows it; the editions are Cᵉ, Eᵉ, Sᵉ, Kᵉ and Mᵉ. 709 texts, 169,430
+  notes. Kᵉ was left out until 2026-12-13, when its readings were indexed too (Jorge): the collation has those of
+  its main text, not of its own notes. With it, 189,329 readings instead of 180,582; 159.9 MB.
 - **Placing a note**: an entry names its last base word by its number among the words of its line (the runs of
   Sinhala letters outside the notes, as `FileDisplay.addApparatus` counts them) and its length; the builder maps
   those words to the tokenizer's offsets through the characters of the text. Measured: every note placed; for

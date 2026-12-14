@@ -6,14 +6,13 @@
 // word, and compares the count with the total the running server answers (POST /search). The scan
 // splits the words with its own rule, written here again from the tokenizer's description, and not
 // with the index's code; only the Sinhala → Roman conversion is the reader's (TextProcessor).
-// The readings of the other editions are counted from the apparatus without Kᵉ
-// (public-apparatus.mjs), as the index has them: the words of each distinct reading of each note, once per note.
+// The readings of the other editions are counted from the apparatus,
+// as the index has them: the words of each distinct reading of each note, once per note.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TextProcessor } from '../../scripts/pali-script.js';
-import { publicApparatus } from '../collation-import/public-apparatus.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const server = (process.argv[2] || 'http://127.0.0.1:8402').replace(/\/$/, '');
@@ -44,6 +43,7 @@ const queries = [
 const readingQueries = [
     [{ q: 'savyañjanaṃ', exact: true }, null, w => w == 'savyañjanaṃ'],
     [{ q: 'sārāṇīyaṃ', exact: true, wit: ['Se'] }, ['Se'], w => w == 'sārāṇīyaṃ'],
+    [{ q: 'dukkhaṃ', exact: true, wit: ['Ke'] }, ['Ke'], w => w == 'dukkhaṃ'],
     [{ q: 'bhagavāti', exact: true, wit: ['Ce', 'Ee'] }, ['Ce', 'Ee'], w => w == 'bhagavāti'],
     [{ q: 'pañca.*', mode: 'regex' }, null, w => /^pañca.*$/.test(w)],
 ];
@@ -88,14 +88,14 @@ for (const file of files) {
 const readingCounts = readingQueries.map(() => 0);
 const withApparatus = JSON.parse(fs.readFileSync(path.join(root, 'public/json/apparatus-files.json'), 'utf8'));
 for (const file of withApparatus) {
-    const apparatus = publicApparatus(JSON.parse(fs.readFileSync(path.join(root, 'public/apparatus', file + '.json'), 'utf8')));
+    const apparatus = JSON.parse(fs.readFileSync(path.join(root, 'public/apparatus', file + '.json'), 'utf8'));
     for (const entries of Object.values(apparatus)) {
         for (const entry of entries) {
             readingQueries.forEach(([, wit, test], i) => {
                 const distinct = new Set();
                 for (const [witness, reading] of entry[5]) {
                     const edition = witness.split('-')[0];
-                    if (reading && (!wit || wit.includes(edition)) && edition != 'Ke') distinct.add(readingWords(reading).join(' '));
+                    if (reading && (!wit || wit.includes(edition))) distinct.add(readingWords(reading).join(' '));
                 }
                 distinct.forEach(r => r.split(' ').forEach(w => { if (w && test(w)) readingCounts[i]++; }));
             });
