@@ -33,7 +33,7 @@ function anchorOf(pane) {
 // the anchors of the panes, taken before a change of layout
 export function holdReading(panes = document.querySelectorAll('.tab-content')) {
     const held = [];
-    Array.prototype.forEach.call(panes, pane => {
+    scrollersOf(panes).forEach(pane => {
         const anchor = anchorOf(pane);
         if (anchor) held.push(Object.assign({ pane }, anchor));
     });
@@ -73,8 +73,21 @@ export function keepReadingThrough(change) {
     change();
     settle(held);
 }
-// puts the panes back at their places until they are still
-function settle(held) {
+// The same for what is added under the text of each line or taken from there (the translations): the line
+// keeps its distance from the top, since the part of it read is no longer the same; one read in what is
+// taken away ends with the last rows of its text in view.
+const LAST_ROWS = 40;
+export function keepReadingInPlace(change) {
+    const held = settling ? settling.held : holdScrollers().map(anchor => Object.assign(anchor, {
+        offset: anchor.line.getBoundingClientRect().top - anchor.pane.getBoundingClientRect().top, part: null, fixed: true }));
+    change();
+    held.forEach(anchor => {
+        if (anchor.fixed) anchor.offset = Math.max(anchor.offset, LAST_ROWS - anchor.line.getBoundingClientRect().height);
+    });
+    settle(held, 30);
+}
+// puts the panes back at their places until they are still, for so many frames at most
+function settle(held, frames = 300) {
     if (settling) settling.stop();
     const restore = () => held.reduce((moved, { pane, line, offset, part }) => {
         if (!line.getClientRects().length) return moved;
@@ -88,11 +101,17 @@ function settle(held) {
         return moved || pane.scrollTop !== from;   // at the end of the text it can not move
     }, false);
     restore();
-    let frame = 0, frames = 300, still = 0;
+    let frame = 0, still = 0;
     const stop = () => {
         cancelAnimationFrame(frame);
         SCROLLS.forEach(type => document.removeEventListener(type, scrolled, true));
         settling = null;
+        held.forEach(({ pane, fixed }) => {   // the part of the line read is another
+            const place = fixed && places.get(pane);
+            if (!place) return;
+            place.scrolled = -1;
+            keepPlace(pane);
+        });
     };
     // not the press on the size button itself, which comes again
     const scrolled = e => { if (held.some(({ pane }) => pane.contains(e.target))) stop(); };
@@ -105,10 +124,12 @@ function settle(held) {
     settling = { held, stop };
     frame = requestAnimationFrame(again);
 }
-// the anchors of what scrolls: each pane, or on a phone the screen that holds the texts one after another
+// what scrolls: each pane, or on a phone the screen that holds the texts one after another
+function scrollersOf(panes) {
+    return [...new Set(Array.prototype.map.call(panes, pane => pane.closest('.mobile-reader-scroll') || pane))];
+}
 function holdScrollers() {
-    const scrollers = new Set(Array.prototype.map.call(document.querySelectorAll('.tab-content'), pane => pane.closest('.mobile-reader-scroll') || pane));
-    return [...scrollers].map(pane => placeOf(pane) || partAnchor(pane)).filter(Boolean);
+    return scrollersOf(document.querySelectorAll('.tab-content')).map(pane => placeOf(pane) || partAnchor(pane)).filter(Boolean);
 }
 function partAnchor(pane) {
     const anchor = anchorOf(pane);

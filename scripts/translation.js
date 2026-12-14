@@ -10,7 +10,7 @@ import { t, locale, uiLanguage, SOURCE_LANGUAGE, PSEUDO_LANGUAGE } from './i18n.
 import { appSettings } from './settings.js';
 import { qs, qsa, create, fromHtml, prepend, remove, setHtml } from './dom.js';
 import { WARNING_SIGN } from './warning-sign.js';
-import { keepReading } from './reading-anchor.js';
+import { keepReading, keepReadingInPlace } from './reading-anchor.js';
 
 // the language of the interface now (qps shows the English translations, accented)
 const translationLanguage = () => uiLanguage == PSEUDO_LANGUAGE ? SOURCE_LANGUAGE : uiLanguage;
@@ -48,11 +48,12 @@ function aiNote() {
 }
 // root: the text of a tab (FileDisplay's root); divs: an array of its line divs just built. Their translations,
 // once known, go below their text, each with the note that it is AI-assisted; a text without them says so at the top.
-export function addTranslations(root, divs) {
+// keep: how the line being read stays in place; once for the lines built while the reader scrolls
+export function addTranslations(root, divs, keep = keepReading) {
     if (!translationShown()) return;
     const fileId = root.getAttribute('file-id');
     if (!fileId) return;
-    translationsOf(fileId).then(lines => keepReading(() => {   // the line being read stays in place
+    translationsOf(fileId).then(lines => keep(() => {
         childrenOf(root, '.translation-credit.failed').forEach(remove);
         if (!lines && !childrenOf(root, '.translation-credit').length) {
             prepend(root, create('div', { class: 'translation-credit', lang: locale() }, t('translation.none', { language: t('language.name') })));
@@ -83,11 +84,11 @@ export function initTranslationToggle() {
     const button = qs('#translation-toggle');
     const apply = () => {
         const shown = translationShown();
-        keepReading(() => document.body.classList.toggle('translation-hidden', !shown));
+        keepReadingInPlace(() => document.body.classList.toggle('translation-hidden', !shown));
         button.classList.toggle('active', shown);
         button.setAttribute('aria-pressed', String(shown));
         if (shown) qsa('.tab-content[file-id]').forEach(root => {
-            addTranslations(root, childrenOf(root, 'div[line-ind]').filter(div => div.firstChild));
+            addTranslations(root, childrenOf(root, 'div[line-ind]').filter(div => div.firstChild), keepReadingInPlace);
         });
     };
     button.addEventListener('click', () => {
