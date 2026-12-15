@@ -104,7 +104,18 @@ function expandToWord(selection) {
 function isControl(target) {
     return /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName) ||
         !!target.closest('button, a.button, .dpd-search, .dpd-menu') ||
-        !!target.closest('.line-translation, .translation-ai-note, .translation-credit, .sub-num, .hangnum');
+        !!target.closest('.line-translation, .translation-ai-note, .translation-credit, .sub-num, .hangnum') ||
+        isParallelNotIndic(target);
+}
+
+// The parallels (their list, and the tab with the text of one) look nothing up but their Sanskrit and
+// Prakrit (Gāndhārī among them), marked by their lang: not the Chinese, Tibetan or English, nor a
+// reference, a note or a heading (Jorge, 2026-12-14)
+const INDIC = /^(san|pra|pgd)$/;
+function isParallelNotIndic(target) {
+    if (!target.closest('#parallels-list, .parallel-page')) return false;
+    const marked = target.closest('[lang]');
+    return !marked || !INDIC.test(marked.getAttribute('lang')) || !!target.closest('.parallel-ref');
 }
 
 // A word picked in a shortened reading of the apparatus popup ("-paccaya-", "° pesuñña…"): its

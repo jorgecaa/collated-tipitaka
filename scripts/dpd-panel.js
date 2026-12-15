@@ -149,6 +149,9 @@ const THEMES = {
 };
 const THEME_KEYS = [['auto', 'dpd.theme-auto'], ['light', 'dpd.theme-light'], ['dark', 'dpd.theme-dark']];
 
+// not Pāḷi, so a double click on them looks nothing up: the meaning of a DPD entry, in bold (in the entries
+// laid out here and in DPD's own pages), the panel's start screen (How to use) and the hint under its search box
+const DPD_MEANING = '.dpd.summary b, .dpd-info, .dpd-hint';
 // the cells of the Sanskrit fields, in the grammar card and in a DPD entry
 const SANSKRIT_FIELD = '.gc-sanskrit > td:last-child, .gc-sanskrit-root > td:last-child, .dpd-sanskrit';
 
@@ -459,6 +462,8 @@ class DpdPanel {
         // looks nothing up
         watchSelections(this.root, (text, target) => {
             if (!this.enabled || !this.canShow()) return;
+            // the meaning of a DPD entry, the start screen and the hint are not Pāḷi (DPD_MEANING)
+            if (target && target.closest(DPD_MEANING) && this.root.contains(target)) return;
             if (!target || !target.closest(SANSKRIT_FIELD)) return this.search(text);
             // shown in the reader's script, a word keeps its Roman form, the MW's, in data-roman
             const word = target.closest('.sanskrit-word');
