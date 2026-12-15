@@ -29,8 +29,8 @@
 // At most MAX_TABS of them are tabs, chosen in the settings (DPD always); until the reader
 // chooses, those of the interface language (DEFAULT_TABS). A word chosen in the reader's text
 // outside the panel opens in DPD, whatever tab is open; this and the back and forward arrows,
-// which restore the tab of each history lookup, are the only events other than pressing a tab
-// that change the active tab. A word double-clicked in the entry shown in the panel is looked up
+// which restore the tab each lookup was last shown in, are the only events other than pressing a
+// tab that change the active tab. A word double-clicked in the entry shown in the panel is looked up
 // in the active dictionary tab, and a word of a DoP or CPD frame in that same frame's tab; the
 // lemma comes from DPD. A word typed in the search box is looked up in the tab open
 // (Jorge, 2026-12-14). A dictionary without the word stays active and says the word does not
@@ -1075,21 +1075,26 @@ class DpdPanel {
         }
         this.history = history;
         this.historyIndex = history.length - 1;
+        const shown = item === this.current && dict == this.dict;
         this.current = item;
         this.updateHistoryButtons();
+        // the same word shown again in a DoP or CPD frame: a new frame would only reload its page
+        if (shown && (dict == 'dop' || dict == 'cpd')) return;
         this.showEntries();
     }
 
-    // the lookup before or after the one shown (step -1 or 1); it restores the tab it was made in
+    // the lookup before or after the one shown (step -1 or 1); it restores the tab it is shown in
     goHistory(step) {
         const index = this.historyIndex + step;
         if (index < 0 || index >= this.history.length) return;
         this.historyIndex = index;
         const item = this.history[index];
         this.current = item;
-        if (item.dict != this.dict) {
+        // a tab removed since the lookup (settings, language): DPD, always a tab, shows it
+        const dict = this.hasTab(item.dict) ? item.dict : 'dpd';
+        if (dict != this.dict) {
             this.closeMenus();
-            this.setActiveDictionary(item.dict);
+            this.setActiveDictionary(dict);
         }
         this.input.value = item.query;
         this.updateHistoryButtons();
@@ -1127,6 +1132,7 @@ class DpdPanel {
         const item = this.current;
         if (!item) return;
         const word = item.query, dict = this.dict;
+        item.dict = dict;   // the tab it is shown in is the one back and forward restore, also after switching tab
         const signal = this.beginView();
         this.viewDict = dict;
         const seq = ++this.searchSeq; // a slower earlier answer must not replace a newer one
