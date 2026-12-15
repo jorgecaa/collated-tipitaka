@@ -132,8 +132,12 @@ export class PitakaTabs {
         on(this.heads, 'click', '.tab-list-item', (e, item) => {
             // chosen from the keyboard (Enter or Space: a click without a pointer, detail 0)
             const keyboard = !e.detail && this.tabList.contains(document.activeElement);
+            if (item.classList.contains('disabled')) return;
             this.hideTabList();
-            if (item.hasAttribute('tab-id')) this.showTab(item.getAttribute('tab-id'));
+            if (item.classList.contains('tab-list-close-all')) {
+                this.closeAllTabs();
+                if (keyboard) this.listButton.focus();
+            } else if (item.hasAttribute('tab-id')) this.showTab(item.getAttribute('tab-id'));
             else this.reopenTab(Number(item.getAttribute('closed-ind')));
             if (keyboard && this.tabs.has(this.activeTabId)) this.tabs.get(this.activeTabId)[0].focus();   // not lost on the page
         });
@@ -378,21 +382,26 @@ export class PitakaTabs {
             scanPanel.onTextScroll(active);
         }
     }
-    removeTab(tabId) {
-        // the last text stays; a tab of the search results can always be closed (it is not reopened)
+    removeTab(tabId, force = false) {
+        // the last text stays; a tab of the search results can always be closed (it is not reopened);
+        // force closes the last text too (closeAllTabs)
         const special = this.special.has(tabId);
-        if (!this.tabs.has(tabId) || (this.tabs.size <= 1 && !special)) return false;
+        if (!this.tabs.has(tabId) || (!force && this.tabs.size <= 1 && !special)) return false;
         if (!special) {
             this.closed.push(this.viewToKeep(tabId));
             if (this.closed.length > maxClosed) this.closed.shift();
         }
+        if (this.related && this.related.owner == tabId) this.closeRelated();
         // closing the active tab activates its right neighbour, or the left one when it was the last
         const ids = [...this.tabs.keys()], i = ids.indexOf(tabId);
         const neighbour = ids[i + 1] || ids[i - 1];
         this.discardTab(tabId);
         if (this.activeTabId == tabId) { // if deleting the active tab
             if (neighbour) this.showTab(neighbour);
-            else this.activeTabId = '';
+            else {
+                this.activeTabId = '';
+                this.updateCommentaryButton();
+            }
         }
         this.updateTabCount();
         this.save();
@@ -413,6 +422,13 @@ export class PitakaTabs {
         const toClose = action == 'others' ? ids.filter(id => id != tabId) : ids.slice(i + 1);
         if (toClose.includes(this.activeTabId)) this.showTab(tabId);
         toClose.forEach(id => this.removeTab(id));
+    }
+    // every open tab is closed, the last one too (the menu of open tabs): the text area goes back to
+    // the start page; the texts stay among the recently closed ones
+    closeAllTabs() {
+        const ids = [...this.tabs.keys()].filter(id => id != this.activeTabId);
+        if (this.tabs.has(this.activeTabId)) ids.push(this.activeTabId);
+        ids.forEach(id => this.removeTab(id, true));
     }
     hideTabList() {
         hide(this.tabList);
@@ -555,15 +571,24 @@ export class PitakaTabs {
             append(this.tabList, create('div', { class: 'tab-list-item', 'closed-ind': i, role: 'menuitem', tabindex: '-1' },
                 PitakaTabs.getCollIcon(view.fileId, this.appTree.getCollection(view.fileId)), PT(tabTitle(view.title))));
         }
+        const closeAll = UT('tab.close-all');
+        closeAll.classList.add('tab-list-item', 'tab-list-close-all');
+        if (!this.tabs.size) {
+            closeAll.classList.add('disabled');
+            closeAll.setAttribute('aria-disabled', 'true');
+        }
+        closeAll.setAttribute('role', 'menuitem');
+        closeAll.setAttribute('tabindex', '-1');
+        append(this.tabList, closeAll);
         show(this.tabList);
         this.listButton.setAttribute('aria-expanded', 'true');
         if (filter) filter.focus();
-        else (childrenOf(this.tabList, '.tab-list-item.active')[0] || childrenOf(this.tabList, '.tab-list-item')[0]).focus();
+        else (childrenOf(this.tabList, '.tab-list-item.active')[0] || childrenOf(this.tabList, '.tab-list-item:not(.disabled)')[0] || this.listButton).focus();
     }
     // the titles are compared without diacritics or case, in the script they are shown in
     filterTabList(text) {
         const query = foldText(text);
-        childrenOf(this.tabList, '.tab-list-item').forEach(item => {
+        childrenOf(this.tabList, '.tab-list-item:not(.tab-list-close-all)').forEach(item => {
             const label = childrenOf(item, '.PT, .tab-label').map(el => el.textContent).join('');
             toggle(item, foldText(label).includes(query));
         });

@@ -51,9 +51,10 @@
 .tab-list-item, .tab-menu-item { cursor: pointer; padding: 0.4rem 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tab-menu-item { display: block; font-style: normal; }
 .tab-list-item:hover, .tab-list-item.active, .tab-menu-item:hover { background-color: var(--accent-bg); color: var(--accent-text); }
+.tab-list-close-all { display: block; font-style: normal; border-top: 1px solid var(--ink); }
 /* the menu of a tab (right click): placed at the mouse */
 .tab-menu { top: 0; right: auto; min-width: 12rem; }
-.tab-menu-item.disabled { opacity: 0.4; pointer-events: none; }
+.tab-list-item.disabled, .tab-menu-item.disabled { opacity: 0.4; pointer-events: none; }
 
 
 /* The remaining collection links float at the top left while their text scrolls. */

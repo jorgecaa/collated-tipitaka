@@ -72,6 +72,7 @@ html, body { height: 100%; overflow: hidden; margin: 0; }
 #parallels-list li a:hover .parallel-ref, #parallels-list li a:focus .parallel-ref { color: #fff; }
 #parallels-list .parallels-source a { color: var(--scan-link-color); }
 #parallels-list .parallel-ref { font-weight: 600; color: var(--scan-link-color); }
+#parallels-list li a.parallel-no-text .parallel-ref { color: inherit; }
 #parallels-list .parallel-notes, .parallels-source { font-size: 0.8rem; }
 .parallels-source { margin: 0.6rem 0 0; padding-top: 0.3rem; border-top: 1px solid var(--ink); }
 /* the tab of a parallel whose text comes from SuttaCentral (suttacentral.js) */

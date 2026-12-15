@@ -41,11 +41,11 @@ const external = (href, ...children) => create('a', { href, target: '_blank', re
 // it, also where SuttaCentral has no page of it (its tab says so)
 function item([index, partial]) {
     const [ref, title, english, lang, uid, inEnglish] = data.texts[index];
-    const link = create('a', { href: uid ? `${SITE}/${uid}` : '#', class: 'parallel-site', target: uid && '_blank', rel: uid && 'noopener', 'data-index': index },
+    const link = create('a', { href: uid ? `${SITE}/${uid}` : '#', class: uid ? 'parallel-site' : 'parallel-site parallel-no-text', target: uid && '_blank', rel: uid && 'noopener', 'data-index': index },
         create('span', { class: 'parallel-ref' }, ref));
     if (title) append(link, ' ', create('span', { lang: lang || 'en' }, title));
     if (english) append(link, ' · ', create('span', { lang: 'en' }, english));
-    const notes = [LANGUAGES[lang] && t(LANGUAGES[lang]), partial && t('parallels.partial'), inEnglish && t('parallels.english')].filter(Boolean).join(', ');
+    const notes = [LANGUAGES[lang] && t(LANGUAGES[lang]), partial && t('parallels.partial'), inEnglish && t('parallels.english'), !uid && t('parallels.no-text-note')].filter(Boolean).join(', ');
     if (notes) append(link, ' ', create('span', { class: 'parallel-notes' }, `(${notes})`));
     return create('li', {}, link);
 }
@@ -99,7 +99,12 @@ function update() {
     }
     if (!isVisible(list)) return;
     if (id === undefined || button.disabled) setOpen(false);
-    else if (id !== shown) render();
+    // scrolling into another sutta closes the list (the strip and the tab name follow it likewise);
+    // only before the tables or the unit are known is it drawn again for the unit that arrived
+    else if (id !== shown) {
+        if (shown === null || shown === undefined) render();
+        else setOpen(false);
+    }
 }
 
 export function initParallels(tabs) {
