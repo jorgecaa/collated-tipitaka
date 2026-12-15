@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RequestManager, abortError, isAbortError, makeAbortController, canAbortFetch } from '../scripts/request-manager.js';
+import { RequestManager, abortError, isAbortError, makeAbortController, canAbortFetch, fetchOptions } from '../scripts/request-manager.js';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const aborted = err => isAbortError(err);
@@ -207,6 +207,20 @@ test('abort errors are recognized and no other error is', () => {
     assert.equal(isAbortError(coded), true);
     assert.equal(isAbortError(new Error('network')), false);
     assert.equal(isAbortError(null), false);
+});
+
+test('fetchOptions adds the signal only where fetch can abort', () => {
+    const controller = new AbortController();
+    const init = { method: 'POST' };
+    assert.deepEqual(fetchOptions(controller.signal, init), { method: 'POST', signal: controller.signal });
+    assert.deepEqual(fetchOptions(null, init), init);
+    const saved = globalThis.AbortController;
+    globalThis.AbortController = undefined;
+    try {
+        assert.deepEqual(fetchOptions(controller.signal, init), init);
+    } finally {
+        globalThis.AbortController = saved;
+    }
 });
 
 test('without AbortController the fallback controller has the abort signal surface', () => {

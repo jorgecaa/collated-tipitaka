@@ -49,6 +49,7 @@ import { paliInflections, paliText } from './pali-fields.js';
 import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle } from './dom.js';
 import { setDictionaryHtml } from './dictionary-html.js';
 import { escapeLayer, LAYER } from './layers.js';
+import { RequestManager, makeAbortController, isAbortError, abortError, fetchOptions } from './request-manager.js';
 
 const HISTORY_SIZE = 50;        // per dictionary tab
 const MIN_WIDTH = 360;          // px, on windows at least MIN_WIDTH_FROM wide: room for MAX_TABS tabs
@@ -354,7 +355,13 @@ class DpdPanel {
         this.current = null;    // the word item shown, the same in every tab
         this.searchSeq = 0;
         this.localDpd = null;   // false once the server says it has no extraction of DPD: dpdict.net then
-        this.parts = new Map(); // address of a large section (GET /dpd/part) → promise of its HTML
+        this.requests = new RequestManager();   // shared lookups and sections, cancelled with the view
+        this.viewController = null;
+        this.viewSignal = null;
+        this.viewPending = false;     // the active view still awaits its answer
+        this.pendingParts = 0;        // large sections of the active view still loading
+        this.viewInterrupted = false; // hidden while waiting: when shown again, ask again
+        this.nextItemId = 0;
         this.dict = 'dpd';      // the tab chosen for the word shown: a word of the page starts in DPD, a typed one in this tab (search)
     }
 
@@ -536,10 +543,7 @@ class DpdPanel {
 
         // interface texts; again when the interface language changes without a reload
         this.applyTexts();
-        let spanish = uiLanguage == 'es';
         document.addEventListener('ui-language-change', () => {
-            const changedEdition = spanish != (uiLanguage == 'es');
-            spanish = uiLanguage == 'es';
             this.applyTexts();
             // the tabs of the language (the reader's choice for it, else its defaults); when they are
             // the same, only their names change to the new language, and each keeps its state
@@ -551,8 +555,7 @@ class DpdPanel {
                 document.dispatchEvent(new CustomEvent('dpd-tabs-change'));
             }
             if (!this.current && qs(':scope > .dpd-info', this.content)) this.showInfo();
-            if (changedEdition && this.dict == 'dpd' && this.current
-                && !qs(':scope > .dpd-info', this.content)) this.showEntries();
+            else if (this.current && !qs(':scope > .dpd-info', this.content)) this.showEntries();
         });
 
         // the tabs of the dictionaries
@@ -648,6 +651,10 @@ class DpdPanel {
         document.body.classList.toggle('dpd-open', v);
         document.body.classList.toggle('dpd-hidden', !v);
         if (!v) {
+            if (this.viewPending || this.pendingParts > 0) {
+                this.viewInterrupted = true;
+                this.abortView();
+            }
             document.body.style.paddingRight = '';
             this.sizeApp(0);
             this.closeMenus();
@@ -655,7 +662,8 @@ class DpdPanel {
             return;
         }
         this.applyWidth();
-        if (!this.current && !this.content.children.length) this.showInfo(); // a first look
+        if (this.viewInterrupted) { this.viewInterrupted = false; this.showEntries(); }
+        else if (!this.current && !this.content.children.length) this.showInfo(); // a first look
     }
 
     // The panel is docked beside the text in the desktop layout only: the mobile reader shows the
@@ -685,6 +693,9 @@ class DpdPanel {
         qsa('.dpd-tab', this.root).forEach(tab => { tab.disabled = !on; });
         if (!on) {
             this.searchSeq++;   // an answer still coming is not shown
+            this.abortView();
+            this.viewPending = false;
+            this.viewInterrupted = false;
             this.closeMenus();
             this.setStatus('');
             hide(empty(this.license));
@@ -927,15 +938,15 @@ class DpdPanel {
     // the word of a history item and the lemmas DPD gives for it, each once
     // the roots DPD gives for the word of a history item (√gam), and the word itself: a root typed
     // in the search box, as the traditional lists write it (gamu)
-    rootsOf(item) {
-        return grammarCard.lookUp(item.query).then(card => {
+    rootsOf(item, signal) {
+        return grammarCard.lookUp(item.query, null, { signal }).then(card => {
             const roots = card ? card.entries.map(e => e.root_key).filter(Boolean) : [];
             return roots.filter((r, i) => roots.indexOf(r) == i).concat([item.query.replace(/^√/, '')]);
         });
     }
 
-    wordAndLemmas(item) {
-        return grammarCard.lookUp(item.query).then(card => {
+    wordAndLemmas(item, signal) {
+        return grammarCard.lookUp(item.query, null, { signal }).then(card => {
             const lemmas = card ? card.entries.map(e => bareLemma(e.lemma)) : [];
             return [item.query].concat(lemmas.filter((l, i) => l != item.query && lemmas.indexOf(l) == i));
         });
@@ -943,52 +954,85 @@ class DpdPanel {
 
     // the one headword a site in a frame (DoP, CPD) is opened at: the word itself when it is a lemma of
     // DPD (dhamma, not its other lemma dhammā), else the first lemma DPD gives for it, else the word
-    lemmaOf(item) {
-        return grammarCard.lookUp(item.query).then(card => {
+    lemmaOf(item, signal) {
+        return grammarCard.lookUp(item.query, null, { signal }).then(card => {
             const lemmas = card ? card.entries.map(e => bareLemma(e.lemma)) : [];
             return !lemmas.length || lemmas.includes(item.query) ? item.query : lemmas[0];
         });
     }
 
+    // a completed value for the requesting view; rejected if its signal is already aborted
+    completed(value, signal) {
+        return signal && signal.aborted ? Promise.reject(abortError()) : Promise.resolve(value);
+    }
+    checkAbort(signal) { if (signal && signal.aborted) throw abortError(); }
+
     // the keys of the word of a history item in a local dictionary (LOCAL), found once in its
-    // index: {headwords, alike}
-    localOf(item, key) {
+    // index: {headwords, alike}; only completed results are kept on the item, pending work is abortable
+    localOf(item, key, signal) {
         const found = item.local_ || (item.local_ = {});
-        if (!found[key]) found[key] = (LOCAL[key].roots ? this.rootsOf(item) : this.wordAndLemmas(item)).then(LOCAL[key].lookup.headwords);
-        return found[key];
+        if (found[key] !== undefined) return this.completed(found[key], signal);
+        return this.requests.subscribe(`item:${item.id}:head:${key}`, async innerSignal => {
+            const words = LOCAL[key].roots ? await this.rootsOf(item, innerSignal) : await this.wordAndLemmas(item, innerSignal);
+            const result = await LOCAL[key].lookup.headwords(words, { signal: innerSignal });
+            this.checkAbort(innerSignal);
+            found[key] = result;
+            return result;
+        }, { signal, cache: false });
     }
     // their entries, downloaded once, when its tab shows them: {entries, alike}
-    localEntriesOf(item, key) {
+    localEntriesOf(item, key, signal) {
         const found = item.localEntries || (item.localEntries = {});
-        if (!found[key]) found[key] = this.localOf(item, key).then(LOCAL[key].lookup.entries);
-        return found[key];
+        if (found[key] !== undefined) return this.completed(found[key], signal);
+        return this.requests.subscribe(`item:${item.id}:entries:${key}`, async innerSignal => {
+            const local = await this.localOf(item, key, innerSignal);
+            const result = await LOCAL[key].lookup.entries(local, { signal: innerSignal });
+            this.checkAbort(innerSignal);
+            found[key] = result;
+            return result;
+        }, { signal, cache: false });
     }
 
     // the DoP page of the word of a history item, found once: {url} or {failed}; it opens at its
     // lemma (lemmaOf; its headwords are lemmas)
-    dopOf(item) {
-        if (!item.dop) item.dop = this.lemmaOf(item).then(dopPage);
-        return item.dop;
+    dopOf(item, signal) {
+        if (item.dop !== undefined) return this.completed(item.dop, signal);
+        return this.requests.subscribe(`item:${item.id}:dop`, async innerSignal => {
+            const lemma = await this.lemmaOf(item, innerSignal);
+            const result = await dopPage(lemma, { signal: innerSignal });
+            this.checkAbort(innerSignal);
+            item.dop = result;
+            return result;
+        }, { signal, cache: false });
     }
     // the CPD page of the word of a history item, found once, at the same lemma: {url} or {failed}
-    cpdOf(item) {
-        if (!item.cpd) item.cpd = this.lemmaOf(item).then(cpdPage);
-        return item.cpd;
+    cpdOf(item, signal) {
+        if (item.cpd !== undefined) return this.completed(item.cpd, signal);
+        return this.requests.subscribe(`item:${item.id}:cpd`, async innerSignal => {
+            const lemma = await this.lemmaOf(item, innerSignal);
+            const result = await cpdPage(lemma, { signal: innerSignal });
+            this.checkAbort(innerSignal);
+            item.cpd = result;
+            return result;
+        }, { signal, cache: false });
     }
 
     // the MW entries of the word of a history item, looked up once: {entries, sanskrit, failed}
     // with sanskrit the Sanskrit DPD gives for it, which the words looked up come from
-    mwOf(item) {
-        if (!item.mw) {
-            item.mw = grammarCard.lookUp(item.query).then(card => {
-                const fields = card ? card.entries.map(e => e.sanskrit).filter((s, i, all) => s && all.indexOf(s) == i) : [];
-                // DPD does not know the word: as it is, as Sanskrit typed in the search box
-                // a Sanskrit word (chosen in a Sanskrit field) as it is too
-                const groups = !item.sanskrit && card && card.entries.length ? sanskritWords(fields) : [[item.query], [], []];
-                return mwEntries(groups).then(found => Object.assign(found, { sanskrit: item.sanskrit ? '' : fields.join('; ') }));
-            });
-        }
-        return item.mw;
+    mwOf(item, signal) {
+        if (item.mw !== undefined) return this.completed(item.mw, signal);
+        return this.requests.subscribe(`item:${item.id}:mw`, async innerSignal => {
+            const card = await grammarCard.lookUp(item.query, null, { signal: innerSignal });
+            const fields = card ? card.entries.map(e => e.sanskrit).filter((s, i, all) => s && all.indexOf(s) == i) : [];
+            // DPD does not know the word: as it is, as Sanskrit typed in the search box
+            // a Sanskrit word (chosen in a Sanskrit field) as it is too
+            const groups = !item.sanskrit && card && card.entries.length ? sanskritWords(fields) : [[item.query], [], []];
+            const found = await mwEntries(groups, { signal: innerSignal });
+            this.checkAbort(innerSignal);
+            const result = Object.assign(found, { sanskrit: item.sanskrit ? '' : fields.join('; ') });
+            item.mw = result;
+            return result;
+        }, { signal, cache: false });
     }
 
     // ---------- searching ----------
@@ -1017,7 +1061,7 @@ class DpdPanel {
         if (last && last.query == word && last.sanskrit == sanskrit) {
             this.current = last;   // the same word looked up again: no duplicate entry
         } else {
-            const item = { query: word, sanskrit };   // its DPD answer, PED and MW entries and DoP page are kept here once they come
+            const item = { query: word, sanskrit, id: ++this.nextItemId };   // its DPD answer, PED and MW entries and DoP page are kept here once they come
             history.items.push(item);
             if (history.items.length > HISTORY_SIZE) history.items.shift();
             history.index = history.items.length - 1;
@@ -1051,113 +1095,154 @@ class DpdPanel {
         qs('.dpd-forward-button', this.root).disabled = history.index >= history.items.length - 1;
     }
 
+    // the controller of one view: it aborts the view's requests when the view changes or is hidden
+    beginView() {
+        this.abortView();
+        this.viewController = makeAbortController();
+        this.viewSignal = this.viewController.signal;
+        return this.viewSignal;
+    }
+    abortView() {
+        if (!this.viewController) return;
+        this.viewController.abort();
+        this.viewController = null;
+        this.viewSignal = null;
+    }
+
     // the entries of the word shown, in the active dictionary; a dictionary without
     // the word stays active and shows its empty state (Jorge, 2026-12-15)
     async showEntries() {
         const item = this.current;
         if (!item) return;
         const word = item.query, dict = this.dict;
+        const signal = this.beginView();
         const seq = ++this.searchSeq; // a slower earlier answer must not replace a newer one
-        // the tabs of the local dictionaries and the MW are marked while it is not known whether
-        // they have the word; a dictionary that is not a tab is not looked up
-        const local = {};
-        Object.keys(LOCAL).filter(key => this.hasTab(key)).forEach(key => {
-            this.setTab(key, this.missingText(key, word));
-            local[key] = this.localOf(item, key).then(found => {
-                if (seq == this.searchSeq) this.setTab(key, found.headwords.length ? null
-                    : found.failed ? serverMessage(found.failed, 0) : this.missingText(key, word));
+        this.viewPending = true;
+        try {
+            // the tabs of the local dictionaries and the MW are marked while it is not known whether
+            // they have the word; a dictionary that is not a tab is not looked up
+            const local = {};
+            Object.keys(LOCAL).filter(key => this.hasTab(key)).forEach(key => {
+                this.setTab(key, this.missingText(key, word));
+                const promise = this.localOf(item, key, signal).then(found => {
+                    if (seq == this.searchSeq) this.setTab(key, found.headwords.length ? null
+                        : found.failed ? serverMessage(found.failed, 0) : this.missingText(key, word));
+                    return found;
+                });
+                promise.catch(() => {});
+                local[key] = promise;
+            });
+            this.setTab('mw', t('dpd.mw-missing', { word }));
+            const none = Promise.resolve({ entries: [] });
+            const mw = !this.hasTab('mw') ? none : this.mwOf(item, signal).then(found => {
+                if (seq == this.searchSeq) this.setTab('mw', found.entries.length ? null
+                    : found.failed ? serverMessage(found.failed, 0) : t('dpd.mw-missing', { word }));
                 return found;
             });
-        });
-        this.setTab('mw', t('dpd.mw-missing', { word }));
-        const none = Promise.resolve({ entries: [] });
-        const mw = !this.hasTab('mw') ? none : this.mwOf(item).then(found => {
-            if (seq == this.searchSeq) this.setTab('mw', found.entries.length ? null
-                : found.failed ? serverMessage(found.failed, 0) : t('dpd.mw-missing', { word }));
-            return found;
-        });
-        const dop = !this.hasTab('dop') ? none : this.dopOf(item).then(found => {
-            if (seq == this.searchSeq) this.setTab('dop', found.failed ? serverMessage(found.failed, 0) : null);
-            return found;
-        });
-        const cpd = !this.hasTab('cpd') ? none : this.cpdOf(item).then(found => {
-            if (seq == this.searchSeq) this.setTab('cpd', found.failed ? serverMessage(found.failed, 0) : null);
-            return found;
-        });
-        if (dict == 'dop' || dict == 'cpd') {
-            this.setStatus(t('dpd.loading'), true);
-            const found = await (dict == 'dop' ? dop : cpd);
-            if (seq != this.searchSeq) return;
-            if (found.url) return dict == 'dop' ? this.showDop(found) : this.showCpd(found);
-            return this.showEmpty(dict, word, found);
-        }
-        // the entries of a local dictionary only for its tab: the other lookups need just its index
-        const entriesOf = LOCAL[dict] && local[dict]
-            ? () => local[dict].then(found => found.headwords.length ? this.localEntriesOf(item, dict) : found)
-            : dict == 'mw' ? () => mw : null;
-        if (entriesOf) {
-            this.setStatus(t('dpd.loading'), true);
-            const found = await entriesOf();
-            if (seq != this.searchSeq) return;
-            if (found.entries && found.entries.length) {
-                if (dict == 'ped') return this.showPed(word, found);
-                if (LOCAL[dict]) return this.showPaliSinhala(dict, word, found);
-                return this.showMw(found);
+            mw.catch(() => {});
+            const dop = !this.hasTab('dop') ? none : this.dopOf(item, signal).then(found => {
+                if (seq == this.searchSeq) this.setTab('dop', found.failed ? serverMessage(found.failed, 0) : null);
+                return found;
+            });
+            dop.catch(() => {});
+            const cpd = !this.hasTab('cpd') ? none : this.cpdOf(item, signal).then(found => {
+                if (seq == this.searchSeq) this.setTab('cpd', found.failed ? serverMessage(found.failed, 0) : null);
+                return found;
+            });
+            cpd.catch(() => {});
+            if (dict == 'dop' || dict == 'cpd') {
+                this.setStatus(t('dpd.loading'), true);
+                let found;
+                try {
+                    found = await (dict == 'dop' ? dop : cpd);
+                } catch (err) {
+                    if (isAbortError(err)) return;
+                    throw err;
+                }
+                if (signal.aborted || seq != this.searchSeq) return;
+                if (found.url) return dict == 'dop' ? this.showDop(found) : this.showCpd(found);
+                return this.showEmpty(dict, word, found);
             }
-            return this.showEmpty(dict, word, found);
-        }
-        if (dict != 'dpd') return this.showEmpty(dict, word, {});
-        // the Digital Pāḷi Dictionary
-        this.showDictionary();
-        const spanish = uiLanguage == 'es';
-        const relayResult = spanish ? 'dpdEs' : 'dpd';
-        if (item[relayResult]) { this.setStatus(''); this.render(item[relayResult]); return; }
-        if (!spanish && item.local) { this.renderLocal(item.local); return; }
-        this.setStatus(t('dpd.loading'), true);
-        this.closePopup();
-        empty(this.content);
-        hide(empty(this.license));
-        let answer, resp;
-        if (!spanish && this.localDpd !== false) {   // the server's own extraction of DPD
+            // the entries of a local dictionary only for its tab: the other lookups need just its index
+            const entriesOf = LOCAL[dict] && local[dict]
+                ? () => local[dict].then(found => found.headwords.length ? this.localEntriesOf(item, dict, signal) : found)
+                : dict == 'mw' ? () => mw : null;
+            if (entriesOf) {
+                this.setStatus(t('dpd.loading'), true);
+                let found;
+                try {
+                    found = await entriesOf();
+                } catch (err) {
+                    if (isAbortError(err)) return;
+                    throw err;
+                }
+                if (signal.aborted || seq != this.searchSeq) return;
+                if (found.entries && found.entries.length) {
+                    if (dict == 'ped') return this.showPed(word, found);
+                    if (LOCAL[dict]) return this.showPaliSinhala(dict, word, found);
+                    return this.showMw(found);
+                }
+                return this.showEmpty(dict, word, found);
+            }
+            if (dict != 'dpd') return this.showEmpty(dict, word, {});
+            // the Digital Pāḷi Dictionary
+            this.showDictionary();
+            const spanish = uiLanguage == 'es';
+            const relayResult = spanish ? 'dpdEs' : 'dpd';
+            if (item[relayResult]) { this.setStatus(''); this.render(item[relayResult]); return; }
+            if (!spanish && item.local) { this.renderLocal(item.local); return; }
+            this.setStatus(t('dpd.loading'), true);
+            this.closePopup();
+            empty(this.content);
+            hide(empty(this.license));
+            let answer, resp;
+            if (!spanish && this.localDpd !== false) {   // the server's own extraction of DPD
+                try {
+                    resp = await fetch(`/dpd/entry?q=${encodeURIComponent(word)}`, fetchOptions(signal));
+                    answer = await resp.json().catch(() => null);
+                } catch (e) {
+                    if (isAbortError(e)) return;
+                    answer = null;
+                }
+                if (signal.aborted || seq != this.searchSeq) return;
+                if (resp && resp.ok && answer) {
+                    this.localDpd = true;
+                    item.local = answer;
+                    this.renderLocal(answer);
+                    return;
+                }
+                // no extraction on this server (503 dpd-panel-missing), or a server older than it (404)
+                const missing = resp && (resp.status == 404 || (resp.status == 503 && answer && answer.code == 'dpd-panel-missing'));
+                if (!missing) {
+                    this.setStatus(t('dpd.failed', { reason: serverMessage(answer, resp ? resp.status : 0) }));
+                    return;
+                }
+                this.localDpd = false;   // dpdict.net, from now on
+            }
             try {
-                resp = await fetch(`/dpd/entry?q=${encodeURIComponent(word)}`);
+                resp = await fetch(`/dpd/search_json?q=${encodeURIComponent(word)}${spanish ? '&lang=es' : ''}`, fetchOptions(signal));
                 answer = await resp.json().catch(() => null);
             } catch (e) {
+                if (isAbortError(e)) return;
                 answer = null;
             }
-            if (seq != this.searchSeq) return;
-            if (resp && resp.ok && answer) {
-                this.localDpd = true;
-                item.local = answer;
-                this.renderLocal(answer);
-                return;
-            }
-            // no extraction on this server (503 dpd-panel-missing), or a server older than it (404)
-            const missing = resp && (resp.status == 404 || (resp.status == 503 && answer && answer.code == 'dpd-panel-missing'));
-            if (!missing) {
+            if (signal.aborted || seq != this.searchSeq) return;
+            if (!resp || !resp.ok || !answer) {
                 this.setStatus(t('dpd.failed', { reason: serverMessage(answer, resp ? resp.status : 0) }));
                 return;
             }
-            this.localDpd = false;   // dpdict.net, from now on
+            if (!answer.summary_html && !answer.dpd_html) {
+                this.setStatus(t('dpd.no-results', { word }));
+                return;
+            }
+            this.setStatus('');
+            item[relayResult] = answer.dpd_html || answer.summary_html;   // DPD's summary repeats the entries: only without them
+            this.render(item[relayResult]);
+        } catch (err) {
+            if (!isAbortError(err)) throw err;
+        } finally {
+            if (seq == this.searchSeq) this.viewPending = false;
         }
-        try {
-            resp = await fetch(`/dpd/search_json?q=${encodeURIComponent(word)}${spanish ? '&lang=es' : ''}`);
-            answer = await resp.json().catch(() => null);
-        } catch (e) {
-            answer = null;
-        }
-        if (seq != this.searchSeq) return;
-        if (!resp || !resp.ok || !answer) {
-            this.setStatus(t('dpd.failed', { reason: serverMessage(answer, resp ? resp.status : 0) }));
-            return;
-        }
-        if (!answer.summary_html && !answer.dpd_html) {
-            this.setStatus(t('dpd.no-results', { word }));
-            return;
-        }
-        this.setStatus('');
-        item[relayResult] = answer.dpd_html || answer.summary_html;   // DPD's summary repeats the entries: only without them
-        this.render(item[relayResult]);
     }
 
     // the PED entries of the word and of its lemmas in DPD
@@ -1326,25 +1411,26 @@ class DpdPanel {
         this.setupSorting();
     }
 
-    // the HTML of a large section, asked for once (GET /dpd/part)
-    part(address) {
-        if (!this.parts.has(address)) {
-            // a failure gives {status, answer}: the server's JSON error (its code), when it sent one
-            const html = fetch(`/dpd/part?${address}`).then(resp => resp.ok ? resp.text()
-                : resp.json().catch(() => null).then(answer => Promise.reject({ status: resp.status, answer })));
-            html.catch(() => this.parts.delete(address));   // asked for again the next time
-            this.parts.set(address, html);
-        }
-        return this.parts.get(address);
+    // the HTML of a large section, asked for once (GET /dpd/part); shared by its consumers and
+    // cancelled with the view
+    part(address, signal) {
+        return this.requests.subscribe(`part:${address}`, innerSignal =>
+            fetch(`/dpd/part?${address}`, fetchOptions(innerSignal)).then(resp => resp.ok ? resp.text()
+                : resp.json().catch(() => null).then(answer => Promise.reject({ status: resp.status, answer }))),
+            { signal });
     }
 
     // a section of the server's extraction opened for the first time: its content, asked for now
     loadPart(section) {
         const address = section.getAttribute('data-part');
         if (!address || section.getAttribute('data-loaded')) return;
+        const signal = this.viewSignal;
         section.setAttribute('data-loaded', 'loading');
         append(empty(section), create('p', { class: 'dpd-part-loading' }, t('dpd.loading')));
-        Promise.all(address.split('|').map(a => this.part(a))).then(parts => {
+        this.pendingParts++;
+        Promise.all(address.split('|').map(a => this.part(a, signal))).then(parts => {
+            this.pendingParts = Math.max(0, this.pendingParts - 1);
+            if (signal && signal.aborted) { section.removeAttribute('data-loaded'); return; }
             const box = setDictionaryHtml(create('div'), parts.join(''));
             const script = appSettings.get('paliScript');   // before its heading is translated:
             paliInflections(box, script, name => inflectionPattern(name, word => paliText(word, script)));
@@ -1357,6 +1443,11 @@ class DpdPanel {
             section.setAttribute('data-loaded', 'yes');
             this.applyNiggahita();
         }, failure => {
+            this.pendingParts = Math.max(0, this.pendingParts - 1);
+            if (isAbortError(failure)) {
+                section.removeAttribute('data-loaded');
+                return;
+            }
             const { status = 0, answer = null } = failure && typeof failure == 'object' ? failure : {};
             section.removeAttribute('data-loaded');
             append(empty(section), create('p', {}, t('dpd.failed', { reason: serverMessage(answer, status) })));
@@ -1584,6 +1675,8 @@ class DpdPanel {
             : create('div', { class: 'dpd-info' },
                 create('h3', {}, t('dpd.how-to-use')),
                 create('p', {}, t('dpd.start-dictionary', { dictionary: DICTIONARIES[this.dict].title })));
+        this.abortView();
+        this.viewPending = false;
         this.setContent(info);
         hide(empty(this.license));
         this.setStatus('');

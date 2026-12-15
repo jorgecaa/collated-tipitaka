@@ -6,6 +6,8 @@
 // Where that relay is comes from GET /dop/config; the reader does not know whether the DoP has a
 // word, so the tab stays available and gandhari.org says when it has none.
 
+import { abortError } from './request-manager.js';
+
 let config = null;   // promise of {url} or {failed: answer}
 
 function dopConfig() {
@@ -18,8 +20,9 @@ function dopConfig() {
 
 // the address of the DoP at a lemma through the relay (url) and on gandhari.org itself (site), or
 // {failed: answer} when the server has no relay
-export async function dopPage(lemma) {
+export async function dopPage(lemma, options = {}) {
     const found = await dopConfig();
+    if (options.signal && options.signal.aborted) throw abortError();
     if (found.failed) return found;
     const page = `/dictionary?section=dop&q=${encodeURIComponent(lemma)}`;
     return { url: found.url + page, site: 'https://gandhari.org' + page };

@@ -1,5 +1,7 @@
 "use strict";
 
+import { isAbortError, abortError, fetchOptions } from './request-manager.js';
+
 // The Monier-Williams Sanskrit-English Dictionary (1899), shown in the MW tab of the dictionary
 // panel. Its entries come from the server (GET /mw/entries, server/mw), which reads the local
 // database built by tools/mw/build.py. It is a Sanskrit dictionary: a word of the text is looked
@@ -34,16 +36,20 @@ export function sanskritWords(sanskritFields) {
 
 // the entries of the first group of words that has any: {entries: [{word, headword, html}, …]},
 // or {failed: answer} when the server could not answer (no database, an error)
-export async function mwEntries(groups) {
+export async function mwEntries(groups, options = {}) {
+    const signal = options.signal;
+    if (signal && signal.aborted) throw abortError();
     const words = [].concat(...groups);
     if (!words.length) return { entries: [] };
     let resp, answer;
     try {
-        resp = await fetch(`/mw/entries?q=${encodeURIComponent(words.join(','))}`);
+        resp = await fetch(`/mw/entries?q=${encodeURIComponent(words.join(','))}`, fetchOptions(signal));
         answer = await resp.json().catch(() => null);
     } catch (e) {
+        if (isAbortError(e)) throw e;
         answer = null;
     }
+    if (signal && signal.aborted) throw abortError();
     if (!resp || !resp.ok || !answer) return { entries: [], failed: answer || {} };
     for (const group of groups) {
         const entries = answer.entries.filter(e => group.includes(e.word));

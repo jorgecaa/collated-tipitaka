@@ -25,6 +25,7 @@ import { appSettings } from './settings.js';
 import { dpdHtml, paliFieldHtml, paliText, scriptDigits } from './pali-fields.js';
 import { loadRootMeanings, rootMeaning, rootMeaningTranslated } from './root-meanings.js';
 import { WARNING_SIGN } from './warning-sign.js';
+import { RequestManager, isAbortError, abortError, fetchOptions } from './request-manager.js';
 
 const SHOW_DELAY = 600;   // ms the mouse rests on a word before the card opens, time to start a selection first (500 until 2026-12-12)
 const HIDE_DELAY = 300;   // ms after leaving, so the pointer can move into the card
@@ -141,7 +142,8 @@ class GrammarCard {
     constructor() {
         this.spanish = uiLanguage == 'es';
         this.cache = new Map(); // form → answer, for this visit
-        this.pending = new Map(); // form → promise of its answer, while its request is on its way
+        this.pending = new Map(); // form → {key, forms} of the request under way for it
+        this.requests = new RequestManager();
         this.showTimer = this.hideTimer = null;
         this.showing = 0;       // the latest show: an earlier one still waiting is dropped
         this.asking = null;     // the card about to be asked for: [timer, its promise's resolve]
@@ -217,6 +219,7 @@ class GrammarCard {
             this.spanish = spanish;
             this.cache = new Map();
             this.pending = new Map();
+            this.requests = new RequestManager();
             this.showing++;
             this.cancelAsking();
         }
@@ -388,17 +391,36 @@ class GrammarCard {
         resolve(null);
     }
 
-    // the answer for form; word: the word of the text it is on, whose neighbours are asked for with it
-    lookUp(form, word) {
-        if (this.cache.has(form)) return Promise.resolve(this.cache.get(form));
-        if (this.pending.has(form)) return this.pending.get(form);
-        const forms = [form, ...this.neighbours(word, form)];
-        const pending = this.pending;
-        const request = this.fetchCards(forms, this.spanish, this.cache);
-        forms.forEach(f => pending.set(f, request.then(cards => cards ? cards[f] : null)));
-        const answer = pending.get(form);
-        request.then(() => forms.forEach(f => pending.delete(f)));
-        return answer;
+    // a completed value for this view, rejected if its signal is already aborted
+    completed(value, signal) {
+        return signal && signal.aborted ? Promise.reject(abortError()) : Promise.resolve(value);
+    }
+
+    // the entries whose requests ended, completed or cancelled, no longer wait for an answer
+    prunePending() {
+        this.pending.forEach((record, form) => {
+            if (this.cache.has(form) || !this.requests.has(record.key)) this.pending.delete(form);
+        });
+    }
+
+    // the answer for form; word: the word of the text it is on, whose neighbours are asked for with
+    // it; options.signal: cancellation of the view asking (an aborted view's promise rejects with
+    // AbortError, the shared request continues for its other consumers)
+    lookUp(form, word, options = {}) {
+        const signal = options.signal;
+        if (signal && signal.aborted) return Promise.reject(abortError());
+        if (this.cache.has(form)) return this.completed(this.cache.get(form), signal);
+        this.prunePending();
+        let record = this.pending.get(form);
+        if (!record) {
+            const forms = [form, ...this.neighbours(word, form)];
+            const key = `cards:${this.spanish ? 'es' : 'en'}:${forms.join(',')}`;
+            record = { key, forms };
+            forms.forEach(f => this.pending.set(f, record));
+        }
+        const forms = record.forms, spanish = this.spanish, cache = this.cache;
+        return this.requests.subscribe(record.key, innerSignal => this.fetchCards(forms, spanish, cache, innerSignal), { signal, cache: false })
+            .then(cards => cards ? cards[form] : null);
     }
 
     // the forms of the other words of word's line, nearest first, those after it more than those
@@ -423,18 +445,19 @@ class GrammarCard {
     }
 
     // {form: answer} for the forms, each kept; null if the server could not be reached (nothing
-    // kept: asked for again next time)
-    async fetchCards(forms, spanish, cache) {
+    // kept: asked for again next time); a cancellation rejects with AbortError
+    async fetchCards(forms, spanish, cache, signal) {
         try {
             // the meanings of the roots in the interface language come with the first cards
-            const [resp] = await Promise.all([fetch(spanish ? '/dpd/cards?lang=es' : '/dpd/cards', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ forms })
-            }), loadRootMeanings()]);
+            const [resp] = await Promise.all([fetch(spanish ? '/dpd/cards?lang=es' : '/dpd/cards',
+                fetchOptions(signal, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ forms }) })),
+                loadRootMeanings()]);
             if (!resp.ok) {
                 console.warn(`grammar cards for ${forms[0]}…: ${resp.status}`);
                 return null;
             }
             const answer = await resp.json();
+            if (signal && signal.aborted) throw abortError();
             const cards = {};
             forms.forEach(f => {
                 cards[f] = { entries: answer.cards[f] || [], grammar: (answer.grammar || {})[f] || [],
@@ -447,6 +470,7 @@ class GrammarCard {
             if (!spanish) preloadNcped(lemmas);
             return cards;
         } catch (e) {
+            if (isAbortError(e)) throw e;
             console.warn(`grammar cards for ${forms[0]}…: ${e}`);
             return null;
         }

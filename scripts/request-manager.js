@@ -70,6 +70,12 @@ export function canAbortFetch() {
     return hasNativeAbort();
 }
 
+// the init options of fetch with signal added where fetch can abort (passed as it is otherwise)
+export function fetchOptions(signal, init) {
+    if (signal && canAbortFetch()) return Object.assign({}, init || {}, { signal });
+    return init || {};
+}
+
 function listenAbort(signal, fn) {
     if (!signal) return;
     if (typeof signal.addEventListener == 'function') signal.addEventListener('abort', fn);
