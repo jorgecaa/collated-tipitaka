@@ -50,7 +50,7 @@ import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle } 
 import { setDictionaryHtml } from './dictionary-html.js';
 import { escapeLayer, LAYER } from './layers.js';
 
-const HISTORY_SIZE = 50;
+const HISTORY_SIZE = 50;        // per dictionary tab
 const MIN_WIDTH = 360;          // px, on windows at least MIN_WIDTH_FROM wide: room for MAX_TABS tabs
 const MIN_WIDTH_FROM = 1020;
 const MAX_WIDTH = 0.8;          // of the window
@@ -350,8 +350,8 @@ function readerColors() {
 class DpdPanel {
     constructor() {
         this.options = Object.assign({}, defaultOptions, appSettings.get('dpd') || {});
-        this.history = [];
-        this.historyIndex = -1;
+        this.histories = {};    // per dictionary tab: {items, index} of the words looked up in it
+        this.current = null;    // the word item shown, the same in every tab
         this.searchSeq = 0;
         this.localDpd = null;   // false once the server says it has no extraction of DPD: dpdict.net then
         this.parts = new Map(); // address of a large section (GET /dpd/part) → promise of its HTML
@@ -401,6 +401,7 @@ class DpdPanel {
             tabs.appendChild(tab);
         });
         this.showDictionary();
+        this.updateHistoryButtons();
         document.dispatchEvent(new CustomEvent('dpd-tabs-change'));
     }
     // the tabs are ordered by dragging them: pressed and moved sideways (mouse or touch), a tab follows
@@ -482,7 +483,7 @@ class DpdPanel {
     saveTabs(keys) {
         this.saveTabChoice(keys);
         this.buildTabs();
-        if (this.historyIndex >= 0 && !qs(':scope > .dpd-info', this.content)) this.showEntries();
+        if (this.current && !qs(':scope > .dpd-info', this.content)) this.showEntries();
     }
 
     init() {
@@ -546,7 +547,7 @@ class DpdPanel {
                 tabs.forEach(tab => { tab.textContent = DICTIONARIES[tab.getAttribute('dict')].tab; });
                 this.showDictionary();
             }
-            if (changedEdition && this.dict == 'dpd' && this.historyIndex >= 0
+            if (changedEdition && this.dict == 'dpd' && this.current
                 && !qs(':scope > .dpd-info', this.content)) this.showEntries();
         });
 
@@ -650,7 +651,7 @@ class DpdPanel {
             return;
         }
         this.applyWidth();
-        if (!this.history.length && !this.content.children.length) this.showInfo(); // a first look
+        if (!this.current && !this.content.children.length) this.showInfo(); // a first look
     }
 
     // The panel is docked beside the text in the desktop layout only: the mobile reader shows the
@@ -685,7 +686,7 @@ class DpdPanel {
             hide(empty(this.license));
             this.setContent(create('p', { class: 'dpd-disabled-note' }, t('dpd.disabled-note')));
         } else if (!starting) {
-            if (this.historyIndex >= 0) this.showEntries(); else this.showInfo();
+            if (this.current) this.showEntries(); else this.showInfo();
         }
     }
 
@@ -879,6 +880,7 @@ class DpdPanel {
         const changed = key != this.dict;
         this.dict = key;
         this.showDictionary();
+        this.updateHistoryButtons();
         if (changed) document.dispatchEvent(new CustomEvent('dpd-tabs-change'));
     }
 
@@ -887,7 +889,7 @@ class DpdPanel {
         if (!tab || key == this.dict) return;
         this.closeMenus();
         this.setActiveDictionary(key);
-        if (this.historyIndex >= 0) this.showEntries();   // the same word, in the other dictionary
+        if (this.current) this.showEntries();   // the same word, in the other dictionary
     }
 
     // the tab and the name of the active dictionary, painted from this.dict, the only state of the tab
@@ -1004,33 +1006,52 @@ class DpdPanel {
         }
         if (!this.visible && this.canShow()) this.setVisible(true); // a lookup opens it again
         this.input.value = word;
-        this.history = this.history.slice(0, this.historyIndex + 1);
-        this.history.push({ query: word, sanskrit });   // its DPD answer, PED and MW entries and DoP page are kept there once they come
-        if (this.history.length > HISTORY_SIZE) this.history.shift();
-        this.historyIndex = this.history.length - 1;
+        const history = this.historyOf(dict);
+        history.items = history.items.slice(0, history.index + 1);
+        const last = history.items[history.index];
+        if (last && last.query == word && last.sanskrit == sanskrit) {
+            this.current = last;   // the same word looked up again: no duplicate entry
+        } else {
+            const item = { query: word, sanskrit };   // its DPD answer, PED and MW entries and DoP page are kept here once they come
+            history.items.push(item);
+            if (history.items.length > HISTORY_SIZE) history.items.shift();
+            history.index = history.items.length - 1;
+            this.current = item;
+        }
         this.updateHistoryButtons();
         this.showEntries();
     }
 
-    // the word before or after the one shown in the history (step -1 or 1), in the tab open
+    // the history of a dictionary tab: its items and the index of the word looked up there
+    historyOf(key = this.dict) {
+        if (!this.histories[key]) this.histories[key] = { items: [], index: -1 };
+        return this.histories[key];
+    }
+
+    // the word before or after the one shown in the history of the active tab (step -1 or 1)
     goHistory(step) {
-        const index = this.historyIndex + step;
-        if (index < 0 || index >= this.history.length) return;
-        this.historyIndex = index;
-        this.input.value = this.history[index].query;
+        const history = this.historyOf();
+        const index = history.index + step;
+        if (index < 0 || index >= history.items.length) return;
+        history.index = index;
+        this.current = history.items[index];
+        this.input.value = this.current.query;
         this.updateHistoryButtons();
         this.showEntries();
     }
 
     updateHistoryButtons() {
-        qs('.dpd-back-button', this.root).disabled = this.historyIndex <= 0;
-        qs('.dpd-forward-button', this.root).disabled = this.historyIndex >= this.history.length - 1;
+        const history = this.historyOf();
+        qs('.dpd-back-button', this.root).disabled = history.index <= 0;
+        qs('.dpd-forward-button', this.root).disabled = history.index >= history.items.length - 1;
     }
 
-    // the entries of the word of the history shown, in the active dictionary; a dictionary without
+    // the entries of the word shown, in the active dictionary; a dictionary without
     // the word stays active and shows its empty state (Jorge, 2026-12-15)
     async showEntries() {
-        const item = this.history[this.historyIndex], word = item.query, dict = this.dict;
+        const item = this.current;
+        if (!item) return;
+        const word = item.query, dict = this.dict;
         const seq = ++this.searchSeq; // a slower earlier answer must not replace a newer one
         // the tabs of the local dictionaries and the MW are marked while it is not known whether
         // they have the word; a dictionary that is not a tab is not looked up
