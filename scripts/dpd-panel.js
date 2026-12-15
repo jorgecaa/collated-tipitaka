@@ -122,6 +122,9 @@ const MW_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/3.0/';
 // the dictionary's name and author and its licence, as DPD gives them, in the line dpd.credit
 // the foot of the tab cites DPD as its author asks (dpdict.net, How to Cite): author, title, version, address
 const DPD_CITATION = { author: 'Bodhirasa Bhikkhu', dictionary: 'Digital Pāḷi Dictionary', url: 'https://www.dpdict.net/' };
+// DPD's citation guide: the version used is always cited, with the DOI of the dictionary (Jorge, 2026-12-14)
+const DPD_DOI = 'https://doi.org/10.5281/zenodo.22979413';
+const DPD_CITE_GUIDE = 'https://digitalpalidictionary.github.io/how_to_cite/';
 const DPD_LICENSE_NAME = 'CC BY-NC-SA 4.0';
 const DPD_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
 const DPD_SPANISH = { title: 'Diccionario Digital Pāḷi', short: 'DPD en español',
@@ -152,7 +155,7 @@ const THEME_KEYS = [['auto', 'dpd.theme-auto'], ['light', 'dpd.theme-light'], ['
 
 // not Pāḷi, so a double click on them looks nothing up: the meaning of a DPD entry, in bold (in the entries
 // laid out here and in DPD's own pages), the panel's start screen (How to use) and the hint under its search box
-const DPD_MEANING = '.dpd.summary b, .dpd-info, .dpd-hint, .dpd-es-acknowledgement, .dpd table.grammar th, .dpd table.grammar_dict th, .dpd-footer, .dpd-no-lookup';
+const DPD_MEANING = '.dpd.summary b, .dpd-info, .dpd-hint, .dpd-es-acknowledgement, .dpd table.grammar th, .dpd table.grammar_dict th, .dpd-footer, [id^="feedback_"], .dpd-no-lookup';
 // The Grammar section of a DPD entry: which words of each row a double click looks up (Jorge, 2026-12-14).
 // pali: all but what is in round brackets (compound: those too); root: the word after √; base: that and the
 // words after >; construction: all but [ ] and the prefixes; sanskrit: all but round brackets; any other row
@@ -234,6 +237,36 @@ function markGrammarLookups(container) {
             pieces.forEach(piece => node.parentNode.insertBefore(piece, node));
             remove(node);
         });
+    });
+}
+
+// the families of a root, word, compound, idiom or set: only the words of the first column are
+// looked up; in the heading above a family, only its word or root, in bold, is looked up
+// (Jorge, 2026-12-15)
+function markFamilyLookups(container) {
+    qsa('table.family, table.root_family', container).forEach(table => {
+        qsa('tr', table).forEach(row => Array.prototype.forEach.call(row.children, (cell, i) => {
+            if (i > 0) cell.classList.add('dpd-no-lookup');
+        }));
+        const parent = table.parentElement;
+        const head = parent && parent.matches('p.heading') ? parent
+            : table.previousElementSibling && table.previousElementSibling.matches('p.heading') ? table.previousElementSibling : null;
+        if (head) markFamilyHeading(head, table);
+    });
+}
+
+function markFamilyHeading(head, table) {
+    const nodes = [];
+    (function walk(node) {
+        if (node === table) return;
+        node.nodeType == 3 ? nodes.push(node) : Array.prototype.forEach.call(node.childNodes, walk);
+    })(head);
+    nodes.forEach(node => {
+        if (!node.nodeValue.trim()) return;
+        const bold = node.parentNode && node.parentNode.tagName == 'B' ? node.parentNode.textContent.trim() : '';
+        if (bold && !/^\d[\d,.]*$/.test(bold)) return;   // the word or root, not the count
+        node.parentNode.insertBefore(create('span', { class: 'dpd-no-lookup' }, node.nodeValue), node);
+        remove(node);
     });
 }
 
@@ -521,7 +554,7 @@ class DpdPanel {
         this.enableTabDrag();
 
         // header
-        qs('.dpd-info-button', this.root).addEventListener('click', () => this.showInfo());
+        qs('.dpd-info-button', this.root).addEventListener('click', () => this.showCredits());
         // back and forward through the words looked up, shown again from what was kept of them (Jorge, 2026-12-14)
         qs('.dpd-back-button', this.root).addEventListener('click', () => this.goHistory(-1));
         qs('.dpd-forward-button', this.root).addEventListener('click', () => this.goHistory(1));
@@ -578,7 +611,7 @@ class DpdPanel {
     applyTexts() {
         this.rail.setAttribute('title', t('dpd.show'));
         this.rail.setAttribute('aria-label', t('dpd.show'));
-        qs('.dpd-info-button .dpd-tip-text', this.root).textContent = t('dpd.how-to-use');
+        qs('.dpd-info-button .dpd-tip-text', this.root).textContent = t('dpd.cite-title');
         qs('.dpd-back-button .dpd-tip-text', this.root).textContent = t('dpd.back');
         qs('.dpd-forward-button .dpd-tip-text', this.root).textContent = t('dpd.forward');
         qs('.dpd-back-button', this.root).setAttribute('aria-label', t('dpd.back'));
@@ -1250,6 +1283,7 @@ class DpdPanel {
         markApostrophes(results);
         markGrammarLookups(results);
         markGrammarDict(results);
+        markFamilyLookups(results);
         this.setLicense(credit);
         this.setContent(results);
         this.applyNiggahita();
@@ -1282,6 +1316,7 @@ class DpdPanel {
             paliInflections(box, script, name => inflectionPattern(name, word => paliText(word, script)));
             localizeDpdTables(box);
             markApostrophes(box);
+            markFamilyLookups(box);
             externalLinks(box, 'noopener');
             empty(section);
             while (box.firstChild) section.appendChild(box.firstChild);
@@ -1303,6 +1338,7 @@ class DpdPanel {
         qsa('a.dpd-button.play', results).forEach(remove);
         markGrammarLookups(results);
         markGrammarDict(results);
+        markFamilyLookups(results);
         // the grammar of the form (its heading and its table), DPD's last block, first (Jorge, 2026-12-14)
         qsa('h3[id^="grammar: "]', results).reverse().forEach(head => {
             const table = head.nextElementSibling;
@@ -1351,9 +1387,13 @@ class DpdPanel {
     }
 
     toggleSection(button) {
-        const section = dictionaryTarget(this.content, button.getAttribute('data-target'));
+        const target = button.getAttribute('data-target');
+        const section = dictionaryTarget(this.content, target) || dictionaryTarget(this.popupBody, target);
         if (!section) return;
-        if (section.classList.contains('dpd-popup-section')) return this.openPopup(section, button.textContent.trim());
+        if (section.classList.contains('dpd-popup-section')) {
+            if (!this.popup.hidden && this.popupBody.contains(section)) return this.closePopup();
+            return this.openPopup(section, button.textContent.trim());
+        }
         if (this.options.oneButton) {
             qsa('.dpd-button[data-target]', this.content).filter(b => b !== button).forEach(b => b.classList.remove('active'));
             qsa('.content', this.content).filter(c => c !== section && !c.matches('.summary')).forEach(c => c.classList.add('hidden'));
@@ -1380,20 +1420,45 @@ class DpdPanel {
         this.root.appendChild(this.popup);
         escapeLayer(LAYER.POPUP, () => !this.popup.hidden, () => this.closePopup());
         document.addEventListener('mousedown', e => {
-            if (!this.popup.hidden && !this.popup.contains(e.target)) this.closePopup();
+            // a button that opens a popup decides on click: a click on the one already open closes it
+            if (!this.popup.hidden && !this.popup.contains(e.target) && !e.target.closest('.dpd-button[data-target]')) this.closePopup();
         }, true);
     }
 
     openPopup(section, title) {
         this.closePopup();
-        this.popupPlace = document.createComment('popup');
-        section.parentNode.insertBefore(this.popupPlace, section);
+        this.popupPlace = section.parentNode ? document.createComment('popup') : null;
+        if (this.popupPlace) section.parentNode.insertBefore(this.popupPlace, section);
         qs('.dpd-popup-title', this.popup).textContent = title;
         this.popupBody.appendChild(section);
         section.classList.remove('hidden');
         this.popup.hidden = false;
         this.popupBody.scrollTop = 0;
-        this.loadPart(section);
+        if (section.getAttribute('data-part')) this.loadPart(section);
+    }
+
+    // The credits of DPD in the popup, as its citation guide asks (DPD_CITE_GUIDE): the version is the
+    // release of the server's extraction (GET /dpd/version), so an update needs no change here
+    showCredits() {
+        const version = create('span', {}, t('dpd.loading'));
+        const citation = create('p', { class: 'dpd-citation' }, `${DPD_CITATION.author}. `, create('i', {}, DPD_CITATION.dictionary),
+            '. ', version, ' ', create('a', { href: DPD_DOI, target: '_blank', rel: 'noopener' }, DPD_DOI));
+        const box = create('div', { class: 'dpd-credits' }, citation,
+            create('p', {}, `${t('dpd.cite-license')}: `, create('a', { href: DPD_LICENSE, target: '_blank', rel: 'license noopener' }, DPD_LICENSE_NAME)),
+            create('p', {}, create('a', { href: DPD_CITE_GUIDE, target: '_blank', rel: 'noopener' }, t('dpd.cite-guide'))));
+        this.openPopup(box, t('dpd.cite-title'));
+        if (!this.dpdVersion) {
+            this.dpdVersion = fetch('/dpd/version').then(resp => resp.ok ? resp.json() : null)
+                .then(answer => answer && answer.version || null, () => null);
+        }
+        this.dpdVersion.then(release => {
+            if (release) version.textContent = `Version ${release}.`;
+            else {
+                this.dpdVersion = null;   // asked again next time
+                version.textContent = '';
+                citation.appendChild(create('span', { class: 'dpd-citation-unknown' }, ` (${t('dpd.cite-unknown')})`));
+            }
+        });
     }
 
     closePopup() {

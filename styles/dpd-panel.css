@@ -768,3 +768,7 @@ body.dpd-bottom #dpd-panel .dpd-resize::before {
 #dpd-panel .dpd-popup-title { -webkit-flex: 1; flex: 1; }
 #dpd-panel .dpd-popup-close { border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; padding: 4px; }
 #dpd-panel .dpd-popup-body { overflow: auto; padding: 8px 12px; }
+#dpd-panel .dpd-credits { max-width: 520px; line-height: 1.5; }
+#dpd-panel .dpd-credits p { margin: 0 0 8px 0; }
+#dpd-panel .dpd-citation { -webkit-user-select: text; user-select: text; }
+#dpd-panel .dpd-citation-unknown { color: var(--dpd-gray); }

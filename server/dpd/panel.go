@@ -169,6 +169,19 @@ func paliSortKey(word string) string {
 
 type word map[string]any
 
+// HandleVersion answers GET /dpd/version: {version}, the DPD release of the extraction, which the
+// panel cites in its credits (DPD asks that the version used be cited)
+func HandleVersion(c *fiber.Ctx) error {
+	db, version, err := panelDBFor(c)
+	if db == nil {
+		return err
+	}
+	if fresh(c, version) {
+		return nil
+	}
+	return c.JSON(fiber.Map{"version": version})
+}
+
 // HandleEntry answers GET /dpd/entry?q=word
 func HandleEntry(c *fiber.Ctx) error {
 	q := cleanQuery(c.Query("q"))

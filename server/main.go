@@ -174,6 +174,7 @@ func main() {
 	// the DPD tab of the dictionary panel, from the local extraction of DPD (tools/dpd/build.py);
 	// without it the reader asks /dpd/search_json (dpdict.net)
 	app.Get("/dpd/entry", dpd.HandleEntry)
+	app.Get("/dpd/version", dpd.HandleVersion)
 	app.Get("/dpd/part", dpd.HandlePart)
 	// MW tab of the dictionary panel: Monier-Williams, from its local database (tools/mw/build.py)
 	app.Get("/mw/entries", mw.HandleEntries)
