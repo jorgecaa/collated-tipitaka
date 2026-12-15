@@ -257,6 +257,8 @@
     "scan.query-failed": "ບໍ່ສາມາດໂຫຼດພາບສະແກນໄດ້ ({reason}).",
     "scan.page-missing": "ບໍ່ມີໜ້າ {page} ໃນພາບສະແກນ.",
     "dpd.open-site": "ເປີດ {site}",
+    "dpd.back": "ກັບຄືນ",
+    "dpd.forward": "ໄປໜ້າ",
     "dpd.how-to-use": "ວິທີໃຊ້",
     "dpd.change-theme": "ປ່ຽນຮູບແບບສີ",
     "dpd.settings": "ການຕັ້ງຄ່າ",

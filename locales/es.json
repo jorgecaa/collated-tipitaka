@@ -261,6 +261,8 @@
     "scan.query-failed": "No se pudo cargar el escaneo ({reason}).",
     "scan.page-missing": "La página {page} no está en el escaneo.",
     "dpd.open-site": "Abrir {site}",
+    "dpd.back": "Atrás",
+    "dpd.forward": "Adelante",
     "dpd.how-to-use": "Cómo se usa",
     "dpd.change-theme": "Cambiar el tema",
     "dpd.settings": "Ajustes",

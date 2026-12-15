@@ -257,6 +257,8 @@
     "scan.query-failed": "စကင်န်ဖတ်ပုံကို ဖွင့်၍မရပါ ({reason})။",
     "scan.page-missing": "စာမျက်နှာ {page} သည် စကင်န်ဖတ်ပုံတွင် မပါပါ။",
     "dpd.open-site": "{site} ကို ဖွင့်ရန်",
+    "dpd.back": "နောက်သို့",
+    "dpd.forward": "ရှေ့သို့",
     "dpd.how-to-use": "အသုံးပြုပုံ",
     "dpd.change-theme": "အပြင်အဆင် ပြောင်းရန်",
     "dpd.settings": "ဆက်တင်များ",

@@ -261,6 +261,8 @@
     "scan.query-failed": "स्कैन लोड नहीं हो सका ({reason})।",
     "scan.page-missing": "पृष्ठ {page} स्कैन में नहीं है।",
     "dpd.open-site": "{site} खोलें",
+    "dpd.back": "पीछे",
+    "dpd.forward": "आगे",
     "dpd.how-to-use": "उपयोग कैसे करें",
     "dpd.change-theme": "थीम बदलें",
     "dpd.settings": "सेटिंग्स",

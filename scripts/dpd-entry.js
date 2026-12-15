@@ -37,12 +37,13 @@ function headword(text) {
 // a word that, clicked, is looked up in the panel
 const searchLink = (word, text = word) => `<a class="dpd-search-word" href="#" data-word="${esc(word)}">${esc(text)}</a>`;
 
-// a section: its button and its box (closed); part: the address of its content on the server
-function section(id, label, html, { name = '', part = '' } = {}) {
+// a section: its button and its box (closed); part: the address of its content on the server;
+// popup: the box opens in a popup over the page, not unfolded in the entry (dpd-panel.js)
+function section(id, label, html, { name = '', part = '', popup = false } = {}) {
     const named = name ? ` name="${name}-button"` : '', box = name ? ` name="${name}-div"` : '';
     return {
         button: `<a class="dpd-button" href="#"${named} data-target="${esc(id)}">${esc(label)}</a>`,
-        box: `<div id="${esc(id)}"${box} class="dpd content hidden"${part ? ` data-part="${esc(part)}"` : ''}>${html}</div>`,
+        box: `<div id="${esc(id)}"${box} class="dpd content hidden${popup ? ' dpd-popup-section' : ''}"${part ? ` data-part="${esc(part)}"` : ''}>${html}</div>`,
     };
 }
 
@@ -53,7 +54,7 @@ const partOf = params => Object.keys(params).map(k => `${k}=${encodeURIComponent
 const SANSKRIT_FIELDS = ['card.sanskrit', 'card.sanskrit-root'];
 function rows(list) {
     return list.filter(([, value]) => value && value != '-').map(([key, value]) =>
-        `<tr><th>${esc(t(key))}</th><td${SANSKRIT_FIELDS.includes(key) ? ' class="dpd-sanskrit"' : ''}>${value}</td></tr>`).join('');
+        `<tr data-field="${key}"><th>${esc(t(key))}</th><td${SANSKRIT_FIELDS.includes(key) ? ' class="dpd-sanskrit"' : ''}>${value}</td></tr>`).join('');
 }
 
 // ---------- entries ----------
@@ -126,7 +127,7 @@ function entryHtml(e) {
     if (e.example_1) sections.push(section(`${id}-examples`, t('dpd.button-examples'), examples(e), { name: 'example' }));
     if (e.has_inflections) {
         sections.push(section(`${id}-inflections`, t(VERBS.has(e.pos) ? 'dpd.button-conjugation' : 'dpd.button-declension'),
-            '', { part: partOf({ kind: 'inflections', id: e.id }) }));
+            '', { part: partOf({ kind: 'inflections', id: e.id }), popup: true }));
     }
     FAMILY_BUTTONS.forEach(([kind, label]) => {
         const keys = (e.families || {})[kind] || [];
@@ -136,7 +137,7 @@ function entryHtml(e) {
             { part: keys.map(key => partOf({ kind: 'family', type: kind, key })).join('|') }));
     });
     if (e.has_frequency) sections.push(section(`${id}-frequency`, t('dpd.button-frequency'), '',
-        { part: partOf({ kind: 'frequency', id: e.id }) }));
+        { part: partOf({ kind: 'frequency', id: e.id }), popup: true }));
     return `<h3 class="dpd" id="${id}">${headword(e.lemma_1)}</h3>`
         + `<div class="dpd summary"><p>${entrySummary(e)}${e.construction ? ` [${paliFieldHtml(String(e.construction).split('\n')[0], appSettings.get('paliScript'))}]` : ''}</p></div>`
         + `<div class="button-box">${sections.map(s => s.button).join('')}</div>`
@@ -179,7 +180,8 @@ function rootHtml(r) {
 // ---------- what DPD says of the word besides its entries ----------
 
 // a block with a heading, open: the parsings, deconstructions, variants…
-const block = (id, title, html) => `<h3 class="dpd" id="${esc(id)}">${esc(title)}</h3><div class="dpd">${html}</div>`;
+// title: text, or { html } already escaped
+const block = (id, title, html) => `<h3 class="dpd" id="${esc(id)}">${title.html || esc(title)}</h3><div class="dpd">${html}</div>`;
 
 function grammarDict(w) {
     const head = `<tr><th id="col1">${esc(t('dpd.col-word'))}</th><th id="col2">${esc(t('dpd.col-pos'))}</th>`
@@ -199,13 +201,14 @@ function variants(v) {
     return `<table class="variants">${lines.join('')}</table>`;
 }
 
-function wordBlocks(w) {
+// grammar: only the block of the form's grammar (shown first, above the entries: Jorge, 2026-12-14), or all but it
+function wordBlocks(w, grammar = false) {
     const key = w.key, out = [];
     // the form in the reader's script in the blocks where it is Pāḷi; the abbreviations, the help
     // and the English–Pāḷi words (an English word may be of Pāḷi letters: man) as DPD writes them
     const inScript = text => paliText(text, appSettings.get('paliScript'));
     const shown = inScript(key);
-    const add = (kind, title, html) => out.push(block(`dpd-${kind}-${key}`, title, html));
+    const add = (kind, title, html) => { if ((kind == 'grammar') == grammar) out.push(block(`dpd-${kind}-${key}`, title, html)); };
     if (w.abbrev) {
         const a = w.abbrev;
         add('abbrev', t('dpd.abbreviation', { word: key }), `<table class="help">${rows([
@@ -221,7 +224,8 @@ function wordBlocks(w) {
         add('deconstructor', t('dpd.deconstructor', { word: shown }),
             w.deconstructor.map(d => `<p>${esc(paliText(d, appSettings.get('paliScript')))}</p>`).join(''));
     }
-    if (w.grammar && w.grammar.length) add('grammar', t('dpd.grammar-dict', { word: shown }), grammarDict(w));
+    if (w.grammar && w.grammar.length) add('grammar', { html: esc(t('dpd.grammar-dict', { word: '\u0001' })).replace('\u0001', `<span class="dpd-grammar-word">${esc(shown)}</span>`) },
+        grammarDict(w));
     if (w.spelling && w.spelling.length) {
         add('spelling', t('dpd.spelling', { word: shown }), `<p>${w.spelling.map(s => searchLink(s, inScript(s))).join(', ')}</p>`);
     }
@@ -241,7 +245,9 @@ function wordBlocks(w) {
 // the HTML of an answer of GET /dpd/entry: the entries, the roots and the blocks of the word itself;
 // empty if nothing was found
 export function renderAnswer(answer) {
-    return (answer.entries || []).map(entryHtml).concat((answer.roots || []).map(rootHtml), (answer.words || []).map(wordBlocks)).join('');
+    const words = answer.words || [];
+    return words.map(w => wordBlocks(w, true)).concat((answer.entries || []).map(entryHtml), (answer.roots || []).map(rootHtml),
+        words.map(w => wordBlocks(w))).join('');
 }
 
 // the words DPD knows that begin like the word looked up, when it does not know the word

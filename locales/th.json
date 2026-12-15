@@ -257,6 +257,8 @@
     "scan.query-failed": "ไม่สามารถโหลดภาพสแกนได้ ({reason})",
     "scan.page-missing": "ไม่มีหน้า {page} ในภาพสแกน",
     "dpd.open-site": "เปิด {site}",
+    "dpd.back": "ย้อนกลับ",
+    "dpd.forward": "ไปข้างหน้า",
     "dpd.how-to-use": "วิธีใช้งาน",
     "dpd.change-theme": "เปลี่ยนธีม",
     "dpd.settings": "การตั้งค่า",

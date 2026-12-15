@@ -264,6 +264,8 @@
     "scan.page-missing": "Page {page} is not in the scan.",
 
     "dpd.open-site": "Open {site}",
+    "dpd.back": "Back",
+    "dpd.forward": "Forward",
     "dpd.how-to-use": "How to use",
     "dpd.change-theme": "Change theme",
     "dpd.settings": "Settings",

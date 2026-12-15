@@ -261,6 +261,8 @@
     "scan.query-failed": "ස්කෑන් පිටපත පූරණය කළ නොහැකි විය ({reason}).",
     "scan.page-missing": "{page} පිටුව ස්කෑන් පිටපතේ නැත.",
     "dpd.open-site": "{site} විවෘත කරන්න",
+    "dpd.back": "ආපසු",
+    "dpd.forward": "ඉදිරියට",
     "dpd.how-to-use": "භාවිත කරන ආකාරය",
     "dpd.change-theme": "තේමාව වෙනස් කරන්න",
     "dpd.settings": "සැකසුම්",

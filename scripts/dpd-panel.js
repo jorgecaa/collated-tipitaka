@@ -47,6 +47,7 @@ import { inflectionPattern, localizeDpdTables } from './dpd-tables.js';
 import { paliInflections, paliText } from './pali-fields.js';
 import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle, position } from './dom.js';
 import { setDictionaryHtml } from './dictionary-html.js';
+import { escapeLayer, LAYER } from './layers.js';
 
 const HISTORY_SIZE = 50;
 const MIN_WIDTH = 360;          // px, on windows at least MIN_WIDTH_FROM wide: room for MAX_TABS tabs
@@ -151,7 +152,93 @@ const THEME_KEYS = [['auto', 'dpd.theme-auto'], ['light', 'dpd.theme-light'], ['
 
 // not Pāḷi, so a double click on them looks nothing up: the meaning of a DPD entry, in bold (in the entries
 // laid out here and in DPD's own pages), the panel's start screen (How to use) and the hint under its search box
-const DPD_MEANING = '.dpd.summary b, .dpd-info, .dpd-hint, .dpd-es-acknowledgement';
+const DPD_MEANING = '.dpd.summary b, .dpd-info, .dpd-hint, .dpd-es-acknowledgement, .dpd table.grammar th, .dpd table.grammar_dict th, .dpd-footer, .dpd-no-lookup';
+// The Grammar section of a DPD entry: which words of each row a double click looks up (Jorge, 2026-12-14).
+// pali: all but what is in round brackets (compound: those too); root: the word after √; base: that and the
+// words after >; construction: all but [ ] and the prefixes; sanskrit: all but round brackets; any other row
+// (meaning, source, IPA, grammar, phonetic change, derivative, stem, notes…): none. The rows of the reader's
+// own layout carry their key (data-field, dpd-entry.js); those of DPD's Spanish pages are known by their label.
+const GRAMMAR_FIELDS = {
+    'dpd.field-lemma': 'pali', 'card.derived-from': 'pali', 'card.compound': 'compound', 'card.antonym': 'pali',
+    'card.synonym': 'pali', 'card.variant': 'pali', 'dpd.field-variant-phonetic': 'pali', 'dpd.field-variant-text': 'pali',
+    'card.commentary': 'pali', 'dpd.field-root-family': 'root', 'card.root': 'root', 'dpd.field-base': 'base',
+    'card.construction': 'construction', 'card.sanskrit': 'sanskrit',
+};
+const GRAMMAR_LABELS = {
+    'Lema': 'pali', 'Derivado de': 'pali', 'Compuesto': 'compound', 'Antónimo': 'pali', 'Sinónimo': 'pali',
+    'Variante': 'pali', 'Variante fonética': 'pali', 'Variante textual': 'pali', 'Comentario': 'pali', '√ In Sandhi': 'pali',
+    'Familia de raíz': 'root', 'Raíz': 'root', 'Raíz sánscrita': 'root', 'Base': 'base', 'Construcción': 'construction',
+    'Sánscrito': 'sanskrit',
+};
+const PREFIXES = new Set(['ati', 'adhi', 'anu', 'apa', 'api', 'abhi', 'ava', 'ā', 'u', 'ud', 'upa', 'du', 'dur', 'ni', 'nī',
+    'nir', 'pa', 'pati', 'paṭi', 'parā', 'pari', 'vi', 'saṃ', 'sam', 'su', 'o']);
+const GRAMMAR_WORD = /[^\s\d+\-–—>.,;:!?'’‘“”"()[\]√<>/=･·*…]+/g;
+// The grammar of the form (DPD's grammar dictionary): only the word in its heading and the lemmas of its table
+// are looked up, not the rest of the heading nor the part of speech and parsing (Jorge, 2026-12-14)
+function markGrammarDict(container) {
+    const noLookup = text => create('span', { class: 'dpd-no-lookup' }, text);
+    qsa('h3[id^="grammar: "]', container).forEach(head => {   // DPD's pages: "gramática: mano"
+        const word = head.id.slice('grammar: '.length), text = head.textContent, at = text.lastIndexOf(word);
+        if (at < 0) return head.classList.add('dpd-no-lookup');
+        append(empty(head), noLookup(text.slice(0, at)), word, noLookup(text.slice(at + word.length)));
+    });
+    qsa('h3[id^="dpd-grammar-"]', container).forEach(head => Array.prototype.filter.call(head.childNodes, node => node.nodeType == 3)
+        .forEach(node => head.replaceChild(noLookup(node.nodeValue), node)));
+    qsa('table.grammar_dict tbody tr', container).forEach(row => {
+        const cells = qsa('td', row), link = cells.filter(cell => qs('.dpd-search-word', cell));
+        const word = link.length ? link[0] : cells[cells.length - 1];
+        cells.forEach(cell => { if (cell !== word) cell.classList.add('dpd-no-lookup'); });
+    });
+}
+
+function markGrammarLookups(container) {
+    qsa('[id^="grammar_"] table.grammar tr, [id^="dpd-entry-"][id$="-grammar"] table.grammar tr', container).forEach(row => {
+        const head = qs('th', row), cell = qs('td', row);
+        if (!head || !cell) return;
+        const kind = GRAMMAR_FIELDS[row.getAttribute('data-field')] || GRAMMAR_LABELS[head.textContent.trim()];
+        if (!kind) return cell.classList.add('dpd-no-lookup');
+        // the ranges of the words looked up in the cell's text
+        const text = cell.textContent, open = [];
+        let m, paren = 0, square = 0, at = 0;
+        const depth = upTo => { for (; at < upTo; at++) { const c = text[at];
+            paren += c == '(' ? 1 : c == ')' ? -1 : 0; square += c == '[' ? 1 : c == ']' ? -1 : 0; } };
+        GRAMMAR_WORD.lastIndex = 0;
+        while ((m = GRAMMAR_WORD.exec(text))) {
+            depth(m.index);
+            const before = text.slice(0, m.index).replace(/\s+$/, ''), last = before.slice(-1);
+            const ok = kind == 'root' ? text[m.index - 1] == '√' && paren <= 0
+                : kind == 'base' ? (text[m.index - 1] == '√' || last == '>') && paren <= 0
+                : kind == 'construction' ? paren <= 0 && square <= 0 && !PREFIXES.has(m[0])
+                : kind == 'compound' ? true : paren <= 0;
+            if (ok) open.push([m.index, m.index + m[0].length]);
+        }
+        // the rest of the text wrapped in span.dpd-no-lookup (DPD_MEANING)
+        let offset = 0;
+        const nodes = [];
+        (function walk(node) { node.nodeType == 3 ? nodes.push(node) : Array.prototype.forEach.call(node.childNodes, walk); })(cell);
+        nodes.forEach(node => {
+            const start = offset, value = node.nodeValue, parts = [];
+            offset += value.length;
+            let pos = 0;
+            open.forEach(([a, b]) => {
+                const from = Math.max(a - start, 0), to = Math.min(b - start, value.length);
+                if (to <= from) return;
+                if (from > pos) parts.push([value.slice(pos, from), false]);
+                parts.push([value.slice(from, to), true]);
+                pos = to;
+            });
+            if (pos < value.length) parts.push([value.slice(pos), false]);
+            if (parts.length == 1 && parts[0][1]) return;
+            const pieces = parts.filter(([piece]) => piece).map(([piece, looked]) =>
+                looked || !piece.trim() ? document.createTextNode(piece) : create('span', { class: 'dpd-no-lookup' }, piece));
+            pieces.forEach(piece => node.parentNode.insertBefore(piece, node));
+            remove(node);
+        });
+    });
+}
+
+// the declension or conjugation of an entry: in DPD's pages and in the reader's own layout (dpd-entry.js)
+const INFLECTIONS = '[id^="declension_"], [id^="conjugation_"], [id^="dpd-entry-"][id$="-inflections"]';
 // the cells of the Sanskrit fields, in the grammar card and in a DPD entry
 const SANSKRIT_FIELD = '.gc-sanskrit > td:last-child, .gc-sanskrit-root > td:last-child, .dpd-sanskrit';
 
@@ -376,6 +463,8 @@ class DpdPanel {
                         <span class="dpd-tip-text"></span>
                     </a>
                     <span class="dpd-actions">
+                        <button type="button" class="dpd-back-button dpd-tip" disabled><i class="icon icon-arrow-left"></i><span class="dpd-tip-text"></span></button>
+                        <button type="button" class="dpd-forward-button dpd-tip" disabled><i class="icon icon-arrow-right"></i><span class="dpd-tip-text"></span></button>
                         <button type="button" class="dpd-info-button dpd-tip"><i class="icon icon-info"></i><span class="dpd-tip-text"></span></button>
                         <button type="button" class="dpd-theme-button dpd-tip"><i class="icon icon-palette"></i><span class="dpd-tip-text"></span></button>
                         <button type="button" class="dpd-settings-button dpd-tip"><i class="icon icon-settings"></i><span class="dpd-tip-text"></span></button>
@@ -433,6 +522,9 @@ class DpdPanel {
 
         // header
         qs('.dpd-info-button', this.root).addEventListener('click', () => this.showInfo());
+        // back and forward through the words looked up, shown again from what was kept of them (Jorge, 2026-12-14)
+        qs('.dpd-back-button', this.root).addEventListener('click', () => this.goHistory(-1));
+        qs('.dpd-forward-button', this.root).addEventListener('click', () => this.goHistory(1));
         qs('.dpd-theme-button', this.root).addEventListener('click', e => this.toggleMenu(e, 'theme'));
         qs('.dpd-settings-button', this.root).addEventListener('click', e => this.toggleMenu(e, 'settings'));
         qs('.dpd-hide-button', this.root).addEventListener('click', () => this.setVisible(false));
@@ -452,6 +544,7 @@ class DpdPanel {
         this.input.addEventListener('keyup', e => e.stopPropagation());
         this.input.addEventListener('keypress', e => e.stopPropagation());
         this.content.addEventListener('click', e => this.onContentClick(e));
+        this.setupPopup();
         this.setupResize();
         window.addEventListener('resize', () => { this.applyOptions(); this.applyWidth(); });
         // in the window's own orientation change too (some phones send no resize for it at once)
@@ -464,6 +557,8 @@ class DpdPanel {
             if (!this.enabled || !this.canShow()) return;
             // the meaning of a DPD entry, the start screen and the hint are not Pāḷi (DPD_MEANING)
             if (target && target.closest(DPD_MEANING) && this.root.contains(target)) return;
+            // in a declension or conjugation only the forms of its table (Jorge, 2026-12-14)
+            if (target && target.closest(INFLECTIONS) && !target.closest('table.inflection td') && this.root.contains(target)) return;
             if (!target || !target.closest(SANSKRIT_FIELD)) return this.search(text);
             // shown in the reader's script, a word keeps its Roman form, the MW's, in data-roman
             const word = target.closest('.sanskrit-word');
@@ -484,6 +579,10 @@ class DpdPanel {
         this.rail.setAttribute('title', t('dpd.show'));
         this.rail.setAttribute('aria-label', t('dpd.show'));
         qs('.dpd-info-button .dpd-tip-text', this.root).textContent = t('dpd.how-to-use');
+        qs('.dpd-back-button .dpd-tip-text', this.root).textContent = t('dpd.back');
+        qs('.dpd-forward-button .dpd-tip-text', this.root).textContent = t('dpd.forward');
+        qs('.dpd-back-button', this.root).setAttribute('aria-label', t('dpd.back'));
+        qs('.dpd-forward-button', this.root).setAttribute('aria-label', t('dpd.forward'));
         qs('.dpd-theme-button .dpd-tip-text', this.root).textContent = t('dpd.change-theme');
         qs('.dpd-settings-button .dpd-tip-text', this.root).textContent = t('dpd.settings');
         qs('.dpd-hide-button .dpd-tip-text', this.root).textContent = t('dpd.hide');
@@ -880,7 +979,23 @@ class DpdPanel {
         this.history.push({ query: word, sanskrit });   // its DPD answer, PED and MW entries and DoP page are kept there once they come
         if (this.history.length > HISTORY_SIZE) this.history.shift();
         this.historyIndex = this.history.length - 1;
+        this.updateHistoryButtons();
         this.showEntries();
+    }
+
+    // the word before or after the one shown in the history (step -1 or 1), in the tab open
+    goHistory(step) {
+        const index = this.historyIndex + step;
+        if (index < 0 || index >= this.history.length) return;
+        this.historyIndex = index;
+        this.input.value = this.history[index].query;
+        this.updateHistoryButtons();
+        this.showEntries();
+    }
+
+    updateHistoryButtons() {
+        qs('.dpd-back-button', this.root).disabled = this.historyIndex <= 0;
+        qs('.dpd-forward-button', this.root).disabled = this.historyIndex >= this.history.length - 1;
     }
 
     // the entries of the word of the history shown, in the dictionary shown
@@ -942,6 +1057,7 @@ class DpdPanel {
         if (item[relayResult]) { this.setStatus(''); this.render(item[relayResult]); return; }
         if (!spanish && item.local) { this.renderLocal(item.local); return; }
         this.setStatus(t('dpd.loading'), true);
+        this.closePopup();
         empty(this.content);
         hide(empty(this.license));
         let answer, resp;
@@ -1070,6 +1186,7 @@ class DpdPanel {
     // the MW tab without entries: why, in place of them
     showMwMissing(word, found) {
         this.showDictionary('mw');
+        this.closePopup();
         empty(this.content);
         hide(empty(this.license));
         this.setStatus(found.failed ? serverMessage(found.failed, 0) : t('dpd.mw-missing', { word }));
@@ -1102,6 +1219,7 @@ class DpdPanel {
 
     // the content of the panel replaced by nodes, scrolled to the top
     setContent(...nodes) {
+        this.closePopup();
         append(empty(this.content), ...nodes);
         this.content.scrollTop = 0;
     }
@@ -1121,6 +1239,7 @@ class DpdPanel {
             create('a', { href: DPD_LICENSE, target: '_blank', rel: 'license noopener' }, DPD_LICENSE));
         if (!found) {
             this.setStatus(t('dpd.no-results', { word: answer.query }));
+            this.closePopup();
             append(empty(this.content), setDictionaryHtml(create('div', { class: 'dpd-results' }), suggestionsHtml(answer.query, answer.suggestions)));
             hide(empty(this.license));
             return;
@@ -1129,6 +1248,8 @@ class DpdPanel {
         const results = setDictionaryHtml(create('div', { class: 'dpd-results' }), found);
         externalLinks(results, 'noopener');
         markApostrophes(results);
+        markGrammarLookups(results);
+        markGrammarDict(results);
         this.setLicense(credit);
         this.setContent(results);
         this.applyNiggahita();
@@ -1180,6 +1301,18 @@ class DpdPanel {
         const results = box;
         results.className = 'dpd-results';
         qsa('a.dpd-button.play', results).forEach(remove);
+        markGrammarLookups(results);
+        markGrammarDict(results);
+        // the grammar of the form (its heading and its table), DPD's last block, first (Jorge, 2026-12-14)
+        qsa('h3[id^="grammar: "]', results).reverse().forEach(head => {
+            const table = head.nextElementSibling;
+            if (head.parentNode !== results) return;
+            if (table && table.querySelector('table.grammar_dict')) results.insertBefore(table, results.firstChild);
+            results.insertBefore(head, results.firstChild);
+        });
+        // DPD's declension, conjugation and frequency open in a popup, as in the entries of dpd-entry.js
+        qsa('[id^="declension_"], [id^="conjugation_"], [id^="frequency_"]', results)
+            .forEach(box => box.classList.add('dpd-popup-section'));
         externalLinks(results, 'noopener');
         // DPD's licence line stays at the foot of the panel, outside the scrolling entries
         const license = qsa('.license-line', results);
@@ -1220,6 +1353,7 @@ class DpdPanel {
     toggleSection(button) {
         const section = dictionaryTarget(this.content, button.getAttribute('data-target'));
         if (!section) return;
+        if (section.classList.contains('dpd-popup-section')) return this.openPopup(section, button.textContent.trim());
         if (this.options.oneButton) {
             qsa('.dpd-button[data-target]', this.content).filter(b => b !== button).forEach(b => b.classList.remove('active'));
             qsa('.content', this.content).filter(c => c !== section && !c.matches('.summary')).forEach(c => c.classList.add('hidden'));
@@ -1227,6 +1361,51 @@ class DpdPanel {
         section.classList.toggle('hidden');
         button.classList.toggle('active');
         if (!section.classList.contains('hidden')) this.loadPart(section);
+    }
+
+    // The declension (conjugation) and frequency of an entry open in a popup over the page, not unfolded in
+    // the entry (Jorge, 2026-12-14): its section is moved into the popup and put back in its place when it
+    // closes (its button ×, Escape, a click outside it, or a new answer in the panel). Inside the panel's
+    // root, so its words are looked up and its links followed as in the entries.
+    setupPopup() {
+        this.popup = fromHtml(`<div class="dpd-popup" role="dialog" hidden><div class="dpd-popup-head"><span class="dpd-popup-title"></span>`
+            + `<button type="button" class="dpd-popup-close"><i class="icon icon-x" aria-hidden="true"></i></button></div>`
+            + `<div class="dpd-popup-body"></div></div>`);
+        const close = qs('.dpd-popup-close', this.popup);
+        close.title = t('tab.close');
+        close.setAttribute('aria-label', t('tab.close'));
+        close.addEventListener('click', () => this.closePopup());
+        this.popupBody = qs('.dpd-popup-body', this.popup);
+        this.popupBody.addEventListener('click', e => this.onContentClick(e));
+        this.root.appendChild(this.popup);
+        escapeLayer(LAYER.POPUP, () => !this.popup.hidden, () => this.closePopup());
+        document.addEventListener('mousedown', e => {
+            if (!this.popup.hidden && !this.popup.contains(e.target)) this.closePopup();
+        }, true);
+    }
+
+    openPopup(section, title) {
+        this.closePopup();
+        this.popupPlace = document.createComment('popup');
+        section.parentNode.insertBefore(this.popupPlace, section);
+        qs('.dpd-popup-title', this.popup).textContent = title;
+        this.popupBody.appendChild(section);
+        section.classList.remove('hidden');
+        this.popup.hidden = false;
+        this.popupBody.scrollTop = 0;
+        this.loadPart(section);
+    }
+
+    closePopup() {
+        if (!this.popup || this.popup.hidden) return;
+        this.popup.hidden = true;
+        const section = this.popupBody.firstChild;
+        if (section) {
+            section.classList.add('hidden');
+            if (this.popupPlace && this.popupPlace.parentNode) this.popupPlace.parentNode.replaceChild(section, this.popupPlace);
+            else remove(section);
+        }
+        this.popupPlace = null;
     }
 
     // grammar and example sections start open or closed as set; the buttons still toggle them
