@@ -28,8 +28,9 @@
 //        the same way and opened at the same lemma.
 // At most MAX_TABS of them are tabs, chosen in the settings (DPD always); until the reader
 // chooses, those of the interface language (DEFAULT_TABS). A word chosen in the reader's text
-// outside the panel opens in DPD, whatever tab is open, the only lookup that changes the active
-// tab without pressing a tab. A word double-clicked in the entry shown in the panel is looked up
+// outside the panel opens in DPD, whatever tab is open; this and the back and forward arrows,
+// which restore the tab of each history lookup, are the only events other than pressing a tab
+// that change the active tab. A word double-clicked in the entry shown in the panel is looked up
 // in the active dictionary tab, and a word of a DoP or CPD frame in that same frame's tab; the
 // lemma comes from DPD. A word typed in the search box is looked up in the tab open
 // (Jorge, 2026-12-14). A dictionary without the word stays active and says the word does not
@@ -352,7 +353,8 @@ function readerColors() {
 class DpdPanel {
     constructor() {
         this.options = Object.assign({}, defaultOptions, appSettings.get('dpd') || {});
-        this.histories = {};    // per dictionary tab: {items, index} of the words looked up in it
+        this.history = [];      // lookups in order: {query, sanskrit, dict, id, …}; each keeps its tab
+        this.historyIndex = -1;
         this.current = null;    // the word item shown, the same in every tab
         this.searchSeq = 0;
         this.localDpd = null;   // false once the server says it has no extraction of DPD: dpdict.net then
@@ -1061,44 +1063,42 @@ class DpdPanel {
         }
         if (!this.visible && this.canShow()) this.setVisible(true); // a lookup opens it again
         this.input.value = word;
-        const history = this.historyOf(dict);
-        history.items = history.items.slice(0, history.index + 1);
-        const last = history.items[history.index];
-        if (last && last.query == word && last.sanskrit == sanskrit) {
-            this.current = last;   // the same word looked up again: no duplicate entry
+        const history = this.history.slice(0, this.historyIndex + 1);
+        const last = history[history.length - 1];
+        let item;
+        if (last && last.query == word && last.sanskrit == sanskrit && last.dict == dict) {
+            item = last;   // the same word looked up again in the same tab: no duplicate entry
         } else {
-            const item = { query: word, sanskrit, id: ++this.nextItemId };   // its DPD answer, PED and MW entries and DoP page are kept here once they come
-            history.items.push(item);
-            if (history.items.length > HISTORY_SIZE) history.items.shift();
-            history.index = history.items.length - 1;
-            this.current = item;
+            item = { query: word, sanskrit, dict, id: ++this.nextItemId };   // its DPD answer, PED and MW entries and DoP page are kept here once they come
+            history.push(item);
+            if (history.length > HISTORY_SIZE) history.shift();
         }
+        this.history = history;
+        this.historyIndex = history.length - 1;
+        this.current = item;
         this.updateHistoryButtons();
         this.showEntries();
     }
 
-    // the history of a dictionary tab: its items and the index of the word looked up there
-    historyOf(key = this.dict) {
-        if (!this.histories[key]) this.histories[key] = { items: [], index: -1 };
-        return this.histories[key];
-    }
-
-    // the word before or after the one shown in the history of the active tab (step -1 or 1)
+    // the lookup before or after the one shown (step -1 or 1); it restores the tab it was made in
     goHistory(step) {
-        const history = this.historyOf();
-        const index = history.index + step;
-        if (index < 0 || index >= history.items.length) return;
-        history.index = index;
-        this.current = history.items[index];
-        this.input.value = this.current.query;
+        const index = this.historyIndex + step;
+        if (index < 0 || index >= this.history.length) return;
+        this.historyIndex = index;
+        const item = this.history[index];
+        this.current = item;
+        if (item.dict != this.dict) {
+            this.closeMenus();
+            this.setActiveDictionary(item.dict);
+        }
+        this.input.value = item.query;
         this.updateHistoryButtons();
         this.showEntries();
     }
 
     updateHistoryButtons() {
-        const history = this.historyOf();
-        qs('.dpd-back-button', this.root).disabled = history.index <= 0;
-        qs('.dpd-forward-button', this.root).disabled = history.index >= history.items.length - 1;
+        qs('.dpd-back-button', this.root).disabled = this.historyIndex <= 0;
+        qs('.dpd-forward-button', this.root).disabled = this.historyIndex >= this.history.length - 1;
     }
 
     // the controller of one view: it aborts the view's requests when the view changes or is hidden
