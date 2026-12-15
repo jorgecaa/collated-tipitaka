@@ -101,7 +101,7 @@ function witnessLabel(wit) {
 }
 
 function frequencyLabel(count) {
-    if (count == null) return [];
+    if (count == null) return create('span', { class: 'ap-frequency' }, '()');
     const description = t('apparatus.frequency', { count });
     return create('span', { class: 'ap-frequency', title: description, 'aria-label': description },
         t('apparatus.frequency-count', { count }));
@@ -598,8 +598,8 @@ class ApparatusPopup {
                         // the whole reading, which a double click looks up (dpd-word.js), not its short form
                         'data-full': short ? paliIn(plainApostrophes(reading), script) : null },
                         paliIn(plainApostrophes(short || reading), script)),
-                    // the national editions have a magnifier beside the reading
-                    national ? wordZoomButton() : [],
+                    // every reading has its magnifier beside it
+                    wordZoomButton(),
                 ) : create('td', { class: 'ap-silence' }, silence === 'omits' ? t('apparatus.omits')
                     : silence === 'abbreviates' ? t('apparatus.abbreviates')
                     : silence === 'absent' ? t('apparatus.absent-reading') : silence);
@@ -615,11 +615,12 @@ class ApparatusPopup {
                 table.appendChild(create('tr', { class: national ? 'ap-edition' : null }, cell, readingCell, countCell));
             }
             const stated = new Set([...asBase, ...[...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0]))]);
-            // the sigla of the rows that give no reading of their own: each opens its page at the lemma
-            const siglaCell = wits => create('td', { class: 'ap-sigla' }, wits.map((wit, i) => {
+            // the sigla of the rows that give no reading of their own: each opens its page at the lemma;
+            // with withFreq, the frequency of a row that gives a reading without one is shown empty
+            const siglaCell = (wits, withFreq = false) => create('td', { class: 'ap-sigla' }, wits.map((wit, i) => {
                 const [siglum, title] = witnessLabel(wit);
                 const sig = opensPage(create('span', { class: 'ap-wit', title }, siglum), wit, 'read', plainApostrophes(lemma || ''));
-                return [i ? ' ' : '', create('span', { class: 'ap-witness' }, sig)];
+                return [i ? ' ' : '', create('span', { class: 'ap-witness' }, sig, withFreq ? frequencyLabel() : [])];
             }));
             const passage = [...new Set(referred)].filter(wit => !stated.has(wit));
             if (passage.length) {
@@ -654,13 +655,14 @@ class ApparatusPopup {
                 if (reading && FORM_CAUSES.includes(cause)) {
                     // in the blue of the rows above, when it is a national edition's, and counted as they are
                     // (Jorge, 2026-12-14)
-                    const sigla = siglaCell(wits);
+                    const sigla = siglaCell(wits, true);
                     qsa('.ap-wit', sigla).forEach((sig, i) => sig.classList.toggle('ap-national', NATIONAL.includes(wits[i])));
                     const national = !!qs('.ap-national', sigla);
                     const description = t('apparatus.attestation', { count: wits.length });
                     table.appendChild(create('tr', { class: national ? 'ap-form ap-edition' : 'ap-form' }, sigla,
                         create('td', { class: 'ap-reading' },
-                            create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script))),
+                            create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)),
+                            wordZoomButton()),
                         create('td', { class: 'ap-attestation', title: description, 'aria-label': description }, `+${wits.length}`)));
                     continue;
                 }
@@ -669,9 +671,9 @@ class ApparatusPopup {
                 const label = t(cause === 'unavailable' ? 'apparatus.unavailable' : `apparatus.unknown.${cause}`);
                 const said = create('em', {},
                     like ? `${label} ${t('apparatus.unknown.like', { witness: witnessLabel(like)[0] })}` : label);
-                table.appendChild(create('tr', { class: 'ap-unavailable' }, siglaCell(wits),
+                table.appendChild(create('tr', { class: 'ap-unavailable' }, siglaCell(wits, !!reading),
                     create('td', { colspan: '2' }, reading
-                        ? [create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)), ' ', said]
+                        ? [create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)), wordZoomButton(), ' ', said]
                         : said)));
             }
             if (table.children.length) {
