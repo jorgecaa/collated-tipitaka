@@ -28,9 +28,9 @@
 //        the same way and opened at the same lemma.
 // At most MAX_TABS of them are tabs, chosen in the settings (DPD always); until the reader
 // chooses, those of the interface language (DEFAULT_TABS). A word chosen in the reader's text
-// outside the panel opens in DPD, whatever tab is open; this and the back and forward arrows,
-// which restore the tab each lookup was last shown in, are the only events other than pressing a
-// tab that change the active tab. A word double-clicked in the entry shown in the panel is looked up
+// outside the panel opens in DPD, whatever tab is open; this and pressing a tab are the only
+// events that change the active tab: the back and forward arrows walk the words shown in the
+// tab open and never change it. A word double-clicked in the entry shown in the panel is looked up
 // in the active dictionary tab, and a word of a DoP or CPD frame in that same frame's tab; the
 // lemma comes from DPD. A word typed in the search box is looked up in the tab open
 // (Jorge, 2026-12-14). A dictionary without the word stays active and says the word does not
@@ -98,7 +98,7 @@ const DICTIONARIES = {
     pth: { get tab() { return t('dpd.name-pth'); }, get title() { return t('dpd.title-pth'); }, get short() { return this.tab; },
         site: PALI_THAI_SITE, thai: true },
     ped: { tab: 'PED', title: 'PTS Pāli-English Dictionary', short: 'PTS PED', site: 'https://bhaddacak.github.io/ptsped' },
-    mw: { tab: 'MW', title: 'Monier-Williams Sanskrit-English Dictionary', short: 'Monier-Williams',
+    mw: { tab: 'MW', title: 'MW Sanskrit-English Dictionary', short: 'Monier-Williams',
         site: 'https://www.sanskrit-lexicon.uni-koeln.de' },
     dop: { tab: 'DoP', title: 'A Dictionary of Pāli', short: 'DoP', site: 'https://gandhari.org/dictionary?section=dop' },
     cpd: { tab: 'CPD', title: 'A Critical Pāli Dictionary', short: 'CPD', site: 'https://cpd.uni-koeln.de' },
@@ -128,9 +128,8 @@ const MW_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/3.0/';
 // the dictionary's name and author and its licence, as DPD gives them, in the line dpd.credit
 // the foot of the tab cites DPD as its author asks (dpdict.net, How to Cite): author, title, version, address
 const DPD_CITATION = { author: 'Bodhirasa Bhikkhu', dictionary: 'Digital Pāḷi Dictionary', url: 'https://www.dpdict.net/' };
-// DPD's citation guide: the version used is always cited, with the DOI of the dictionary (Jorge, 2026-12-14)
+// the version used is always cited, with the DOI of the dictionary (Jorge, 2026-12-14)
 const DPD_DOI = 'https://doi.org/10.5281/zenodo.22979413';
-const DPD_CITE_GUIDE = 'https://digitalpalidictionary.github.io/how_to_cite/';
 const DPD_LICENSE_NAME = 'CC BY-NC-SA 4.0';
 const DPD_LICENSE = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
 const DPD_SPANISH = { title: 'Diccionario Digital Pāḷi', short: 'DPD en español',
@@ -353,8 +352,7 @@ function readerColors() {
 class DpdPanel {
     constructor() {
         this.options = Object.assign({}, defaultOptions, appSettings.get('dpd') || {});
-        this.history = [];      // lookups in order: {query, sanskrit, dict, id, …}; each keeps its tab
-        this.historyIndex = -1;
+        this.histories = {};    // per dictionary tab: {items, index} of the words shown in it
         this.current = null;    // the word item shown, the same in every tab
         this.searchSeq = 0;
         this.localDpd = null;   // false once the server says it has no extraction of DPD: dpdict.net then
@@ -519,10 +517,7 @@ class DpdPanel {
                         <button type="button" class="dpd-settings-button dpd-tip"><i class="icon icon-settings"></i><span class="dpd-tip-text"></span></button>
                     </span>
                 </div>
-                <div class="dpd-tab-row">
-                    <div class="dpd-tabs" role="tablist"></div>
-                    <button type="button" class="dpd-power-button dpd-tip"><span class="dpd-power-label"></span><span class="dpd-tip-text"></span></button>
-                </div>
+                <div class="dpd-tabs" role="tablist"></div>
                 <div class="dpd-search">
                     <input type="text" autocomplete="off" spellcheck="false">
                     <button type="button" class="dpd-search-go dpd-tip"><i class="icon icon-search"></i><span class="dpd-tip-text"></span></button>
@@ -575,7 +570,6 @@ class DpdPanel {
         qs('.dpd-theme-button', this.root).addEventListener('click', e => this.toggleMenu(e, 'theme'));
         qs('.dpd-settings-button', this.root).addEventListener('click', e => this.toggleMenu(e, 'settings'));
         qs('.dpd-hide-button', this.root).addEventListener('click', () => this.setVisible(false));
-        qs('.dpd-power-button', this.root).addEventListener('click', () => this.enabled ? this.confirmDisable() : this.setEnabled(true));
         this.rail.addEventListener('click', () => this.setVisible(true));
         // Ctrl+Shift+P (P or p) brings the dictionary up even when it was hidden: the panel beside
         // the text, or its screen where the panel cannot be docked (the mobile reader listens for it)
@@ -625,7 +619,7 @@ class DpdPanel {
     applyTexts() {
         this.rail.setAttribute('title', t('dpd.show'));
         this.rail.setAttribute('aria-label', t('dpd.show'));
-        qs('.dpd-info-button .dpd-tip-text', this.root).textContent = t('dpd.cite-title');
+        qs('.dpd-info-button .dpd-tip-text', this.root).textContent = DPD_CITATION.dictionary;
         qs('.dpd-back-button .dpd-tip-text', this.root).textContent = t('dpd.back');
         qs('.dpd-forward-button .dpd-tip-text', this.root).textContent = t('dpd.forward');
         qs('.dpd-back-button', this.root).setAttribute('aria-label', t('dpd.back'));
@@ -641,14 +635,7 @@ class DpdPanel {
         empty(hint);
         append(hint, this.hintLine('dpd.hint-double-click', 'dpd.double-click'), create('br'),
             this.hintLine('dpd.hint-drag', 'dpd.drag'));
-        this.setPowerTexts(this.enabled);
         if (qs(':scope > .dpd-info', this.content)) this.showInfo();
-    }
-
-    setPowerTexts(on) {
-        const button = qs('.dpd-power-button', this.root);
-        qs('.dpd-power-label', button).textContent = t(on ? 'dpd.disable' : 'dpd.enable');
-        qs('.dpd-tip-text', button).textContent = t(on ? 'dpd.disable-tip' : 'dpd.enable-tip');
     }
 
     setVisible(v, remember = true) {        this.visible = v;
@@ -684,15 +671,13 @@ class DpdPanel {
         document.dispatchEvent(new CustomEvent('dpd-show'));
     }
 
-    // the red button at the top of the panel disables it: words double-clicked or selected on the
-    // page, or a click on a grammar card, no longer look anything up, and its search box and tabs
-    // are off; the same button, then green, enables it again. The choice is kept.
+    // the red item at the foot of the settings menu disables the panel: words double-clicked or
+    // selected on the page, or a click on a grammar card, no longer look anything up, and its
+    // search box and tabs are off; the same item, then green, enables it again. The choice is kept.
     setEnabled(on, starting = false) {
         this.enabled = on;
         appSettings.set('dpdEnabled', on);
         this.root.classList.toggle('dpd-disabled', !on);
-        this.setPowerTexts(on);
-        qs('.dpd-power-button', this.root).setAttribute('aria-pressed', String(!on));
         this.input.disabled = !on;
         qs('.dpd-search-go', this.root).disabled = !on;
         qsa('.dpd-tab', this.root).forEach(tab => { tab.disabled = !on; });
@@ -1063,18 +1048,19 @@ class DpdPanel {
         }
         if (!this.visible && this.canShow()) this.setVisible(true); // a lookup opens it again
         this.input.value = word;
-        const history = this.history.slice(0, this.historyIndex + 1);
-        const last = history[history.length - 1];
+        const history = this.historyOf(dict);
+        const items = history.items.slice(0, history.index + 1);   // a lookup drops the entries after the one shown
+        const last = items[items.length - 1];
         let item;
-        if (last && last.query == word && last.sanskrit == sanskrit && last.dict == dict) {
-            item = last;   // the same word looked up again in the same tab: no duplicate entry
+        if (last && last.query == word && last.sanskrit == sanskrit) {
+            item = last;   // the same word looked up again in the tab: no duplicate entry
         } else {
-            item = { query: word, sanskrit, dict, id: ++this.nextItemId };   // its DPD answer, PED and MW entries and DoP page are kept here once they come
-            history.push(item);
-            if (history.length > HISTORY_SIZE) history.shift();
+            item = { query: word, sanskrit, id: ++this.nextItemId };   // its DPD answer, PED and MW entries and DoP page are kept here once they come
+            items.push(item);
+            if (items.length > HISTORY_SIZE) items.shift();
         }
-        this.history = history;
-        this.historyIndex = history.length - 1;
+        history.items = items;
+        history.index = items.length - 1;
         const shown = item === this.current && dict == this.dict;
         this.current = item;
         this.updateHistoryButtons();
@@ -1083,27 +1069,49 @@ class DpdPanel {
         this.showEntries();
     }
 
-    // the lookup before or after the one shown (step -1 or 1); it restores the tab it is shown in
-    goHistory(step) {
-        const index = this.historyIndex + step;
-        if (index < 0 || index >= this.history.length) return;
-        this.historyIndex = index;
-        const item = this.history[index];
-        this.current = item;
-        // a tab removed since the lookup (settings, language): DPD, always a tab, shows it
-        const dict = this.hasTab(item.dict) ? item.dict : 'dpd';
-        if (dict != this.dict) {
-            this.closeMenus();
-            this.setActiveDictionary(dict);
+    // the history of a dictionary tab: the words shown in it, in order, and the one shown
+    historyOf(key = this.dict) {
+        if (!this.histories[key]) this.histories[key] = { items: [], index: -1 };
+        return this.histories[key];
+    }
+
+    // the word shown is the current lookup of the tab open: the one already there when it is the
+    // same word and Sanskrit (as when switching tab), else a new entry, and the entries after it drop
+    rememberShown(item) {
+        const history = this.historyOf();
+        const current = history.items[history.index];
+        if (current && current.query == item.query && current.sanskrit == item.sanskrit) {
+            this.current = current;
+            return current;
         }
+        const items = history.items.slice(0, history.index + 1);
+        items.push(item);
+        if (items.length > HISTORY_SIZE) items.shift();
+        history.items = items;
+        history.index = items.length - 1;
+        this.current = item;
+        this.updateHistoryButtons();
+        return item;
+    }
+
+    // the word before or after the one shown (step -1 or 1) in the history of the tab open; the
+    // tab never changes
+    goHistory(step) {
+        const history = this.historyOf();
+        const index = history.index + step;
+        if (index < 0 || index >= history.items.length) return;
+        history.index = index;
+        const item = history.items[index];
+        this.current = item;
         this.input.value = item.query;
         this.updateHistoryButtons();
         this.showEntries();
     }
 
     updateHistoryButtons() {
-        qs('.dpd-back-button', this.root).disabled = this.historyIndex <= 0;
-        qs('.dpd-forward-button', this.root).disabled = this.historyIndex >= this.history.length - 1;
+        const history = this.historyOf();
+        qs('.dpd-back-button', this.root).disabled = history.index <= 0;
+        qs('.dpd-forward-button', this.root).disabled = history.index >= history.items.length - 1;
     }
 
     // the controller of one view: it aborts the view's requests when the view changes or is hidden
@@ -1129,10 +1137,9 @@ class DpdPanel {
     // the entries of the word shown, in the active dictionary; a dictionary without
     // the word stays active and shows its empty state (Jorge, 2026-12-15)
     async showEntries() {
-        const item = this.current;
-        if (!item) return;
+        if (!this.current) return;
+        const item = this.rememberShown(this.current);
         const word = item.query, dict = this.dict;
-        item.dict = dict;   // the tab it is shown in is the one back and forward restore, also after switching tab
         const signal = this.beginView();
         this.viewDict = dict;
         const seq = ++this.searchSeq; // a slower earlier answer must not replace a newer one
@@ -1631,16 +1638,15 @@ class DpdPanel {
         if (section.getAttribute('data-part')) this.loadPart(section);
     }
 
-    // The credits of DPD in the popup, as its citation guide asks (DPD_CITE_GUIDE): the version is the
-    // release of the server's extraction (GET /dpd/version), so an update needs no change here
+    // The citation of DPD itself in the popup (author, title, version, DOI and licence); the version
+    // is the release of the server's extraction (GET /dpd/version), so an update needs no change here
     showCredits() {
         const version = create('span', {}, t('dpd.loading'));
         const citation = create('p', { class: 'dpd-citation' }, `${DPD_CITATION.author}. `, create('i', {}, DPD_CITATION.dictionary),
             '. ', version, ' ', create('a', { href: DPD_DOI, target: '_blank', rel: 'noopener' }, DPD_DOI));
         const box = create('div', { class: 'dpd-credits' }, citation,
-            create('p', {}, `${t('dpd.cite-license')}: `, create('a', { href: DPD_LICENSE, target: '_blank', rel: 'license noopener' }, DPD_LICENSE_NAME)),
-            create('p', {}, create('a', { href: DPD_CITE_GUIDE, target: '_blank', rel: 'noopener' }, t('dpd.cite-guide'))));
-        this.openPopup(box, t('dpd.cite-title'));
+            create('p', {}, `${t('dpd.cite-license')}: `, create('a', { href: DPD_LICENSE, target: '_blank', rel: 'license noopener' }, DPD_LICENSE_NAME)));
+        this.openPopup(box, DPD_CITATION.dictionary);
         if (!this.dpdVersion) {
             this.dpdVersion = fetch('/dpd/version').then(resp => resp.ok ? resp.json() : null)
                 .then(answer => answer && answer.version || null, () => null);
@@ -1874,6 +1880,14 @@ class DpdPanel {
             this.setTabs(boxes.filter(b => b.checked).map(b => b.value));
         }));
         limit();
+        // at the foot of the menu: disable the dictionary (red) or enable it again (green)
+        const power = create('button', { type: 'button', class: 'dpd-power-item',
+            title: t(this.enabled ? 'dpd.disable-tip' : 'dpd.enable-tip') }, t(this.enabled ? 'dpd.disable' : 'dpd.enable'));
+        power.addEventListener('click', () => {
+            this.closeMenus();
+            if (this.enabled) this.confirmDisable(); else this.setEnabled(true);
+        });
+        menu.appendChild(power);
         return menu;
     }
 }

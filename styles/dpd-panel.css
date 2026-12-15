@@ -172,23 +172,7 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
     cursor: pointer;
 }
 #dpd-panel .dpd-actions button + button { margin-left: 2px; }
-/* the button that disables the panel (red) and enables it again (green), in every theme: at the
-   right end of the row of tabs, shaped like the hide button, so that it takes no row of its own */
-/* where the button does not fit beside the tabs, it goes on a line above them */
-#dpd-panel .dpd-tab-row { display: flex; -webkit-flex-wrap: wrap-reverse; flex-wrap: wrap-reverse; align-items: flex-start; margin-top: 6px; border-bottom: 2px solid var(--dpd-primary); }
-#dpd-panel .dpd-tab-row > .dpd-tabs { flex: 1 1 auto; margin-top: 0; border-bottom: none; }
-#dpd-panel .dpd-head .dpd-power-button {
-    flex: 0 0 auto; box-sizing: border-box; height: 20px; margin: 0 0 2px auto; padding: 0 6px; line-height: 1;
-    border: 1px solid #c62828; border-radius: 4px; background: #c62828;
-    color: #ffffff; font-size: 0.7em; font-weight: bold; white-space: nowrap;
-}
-#dpd-panel .dpd-head .dpd-power-button:hover { background: #a31f1f; border-color: #a31f1f; }
-#dpd-panel .dpd-power-button > .dpd-tip-text { left: auto; right: 0; -webkit-transform: none; transform: none;
-    width: 200px; font-size: 12px; white-space: normal; text-align: left; }
-#dpd-panel.dpd-disabled .dpd-head .dpd-power-button { background: #2e7d32; border-color: #2e7d32; }
-#dpd-panel.dpd-disabled .dpd-head .dpd-power-button:hover { background: #1f5f23; border-color: #1f5f23; }
-/* a narrow panel: tabs with less side room, so that the button keeps its place in their row */
-#dpd-panel.dpd-narrow .dpd-head .dpd-tab,
+/* six tabs: less side room for each, so that they fit in one row where they can */
 #dpd-panel.dpd-many-tabs .dpd-head .dpd-tab { padding-left: 6px; padding-right: 6px; }
 /* disabled: the search box and the tabs are off */
 #dpd-panel.dpd-disabled .dpd-tabs,
@@ -342,6 +326,24 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 #dpd-panel .dpd-settings-menu h3 ~ h3 { margin-top: 8px; border-top: 1px solid var(--dpd-border); }
 #dpd-panel .dpd-settings-menu .dpd-setting-note { padding: 0 8px 4px; color: var(--dpd-gray); }
 #dpd-panel .dpd-settings-menu input:disabled + span { opacity: 0.45; }
+/* the item at the foot of the settings menu: disables the dictionary (red), enables it again (green) */
+#dpd-panel .dpd-settings-menu .dpd-power-item {
+    display: block;
+    width: calc(100% - 16px);
+    margin: 10px 8px 0;
+    padding: 5px 8px;
+    border: 1px solid #c62828;
+    border-radius: 4px;
+    background: #c62828;
+    color: #ffffff;
+    font: inherit;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+}
+#dpd-panel .dpd-settings-menu .dpd-power-item:hover { background: #a31f1f; border-color: #a31f1f; }
+#dpd-panel.dpd-disabled .dpd-settings-menu .dpd-power-item { background: #2e7d32; border-color: #2e7d32; }
+#dpd-panel.dpd-disabled .dpd-settings-menu .dpd-power-item:hover { background: #1f5f23; border-color: #1f5f23; }
 #dpd-panel .dpd-font-size { display: flex; align-items: center; }
 #dpd-panel .dpd-font-size button {
     padding: 2px 6px;
