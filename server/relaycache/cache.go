@@ -8,6 +8,7 @@ package relaycache
 
 import (
 	"container/list"
+	"context"
 	"crypto/sha256"
 	"encoding/gob"
 	"encoding/hex"
@@ -48,12 +49,19 @@ type cacheEntry struct {
 	at  time.Time
 }
 
-// pendingFetch: a fetch under way, which those asking for the same address wait for
+// pendingFetch: a fetch under way, which those asking for the same address wait for. waiters
+// counts the contexts still waiting for it; when the last leaves, the upstream fetch is cancelled
+// after grace (or at once when grace is zero), unless a new waiter arrives before.
 type pendingFetch struct {
-	done    chan struct{}
-	a       *Answer
-	cookies []string
-	err     error
+	done     chan struct{}
+	a        *Answer
+	cookies  []string
+	err      error
+	waiters  int
+	cancel   context.CancelFunc
+	timer    *time.Timer
+	finished bool
+	canceled bool
 }
 
 // New: a cache of at most max bytes in memory, keeping answers for ttl, only in memory until
@@ -129,32 +137,136 @@ func (c *Cache) Get(key string) *Answer {
 // Fetch runs get once for every key asked for at the same time and keeps its answer when it is
 // a 200; the values get returns besides it (the cookies of the DoP) go only to the first who asked
 func (c *Cache) Fetch(key string, get func() (*Answer, []string, error)) (*Answer, []string, error) {
-	c.mu.Lock()
-	if p, ok := c.pending[key]; ok {
-		c.mu.Unlock()
-		<-p.done
-		return p.a, nil, p.err
-	}
-	p := &pendingFetch{done: make(chan struct{})}
-	c.pending[key] = p
-	c.mu.Unlock()
+	return c.FetchContext(context.Background(), key, 0, func(context.Context) (*Answer, []string, error) {
+		return get()
+	})
+}
 
-	p.a, p.cookies, p.err = get()
+// FetchContext is Fetch with a context per caller and cancellation of the upstream fetch:
+//   - every caller waiting for the same key shares one get, run in its own goroutine;
+//   - when a caller's ctx ends, only that caller returns ctx.Err();
+//   - when the last waiter leaves, the upstream context is cancelled at once if grace is zero,
+//     or after grace if nobody comes back to the same request in the meantime;
+//   - an answer that completes before cancellation is kept when it is a 200; an upstream error
+//     or a cancellation is never kept.
+//
+// get receives the context that is cancelled when the last waiter leaves.
+func (c *Cache) FetchContext(ctx context.Context, key string, grace time.Duration, get func(context.Context) (*Answer, []string, error)) (*Answer, []string, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
 	c.mu.Lock()
-	delete(c.pending, key)
-	if p.err == nil && p.a.Status == 200 {
-		c.keep(key, p.a, time.Now())
+	p, ok := c.pending[key]
+	creator := !ok
+	if !ok {
+		upstreamCtx, cancel := context.WithCancel(context.Background())
+		p = &pendingFetch{done: make(chan struct{}), cancel: cancel, waiters: 1}
+		c.pending[key] = p
+		c.mu.Unlock()
+		go c.runFetch(key, p, upstreamCtx, get)
+	} else {
+		p.waiters++
+		if p.timer != nil {
+			p.timer.Stop()
+			p.timer = nil
+		}
+		c.mu.Unlock()
+	}
+	select {
+	case <-p.done:
+		var cookies []string
+		if creator {
+			cookies = p.cookies
+		}
+		return p.a, cookies, p.err
+	case <-ctx.Done():
+		c.leaveFetch(key, p, grace)
+		return nil, nil, ctx.Err()
+	}
+}
+
+// runFetch performs get outside the lock, keeps a 200 answer, and closes done for every waiter
+func (c *Cache) runFetch(key string, p *pendingFetch, upstreamCtx context.Context, get func(context.Context) (*Answer, []string, error)) {
+	a, cookies, err := get(upstreamCtx)
+	c.mu.Lock()
+	if p.canceled {
+		p.finished = true
+		c.mu.Unlock()
+		p.cancel()
+		close(p.done)
+		return
+	}
+	p.finished = true
+	if p.timer != nil {
+		p.timer.Stop()
+		p.timer = nil
+	}
+	p.cancel()
+	if c.pending[key] == p {
+		delete(c.pending, key)
+	}
+	if err == nil && a != nil && a.Status == 200 {
+		c.keep(key, a, time.Now())
 	}
 	dir := c.dir
 	c.mu.Unlock()
-	if p.err == nil && p.a.Status == 200 {
-		if file, size := writeFile(dir, key, p.a); file != "" {
+	if err == nil && a != nil && a.Status == 200 {
+		if file, size := writeFile(dir, key, a); file != "" {
 			c.disk.add(file, size, time.Now())
 			c.disk.trim()
 		}
 	}
+	p.a, p.cookies, p.err = a, cookies, err
 	close(p.done)
-	return p.a, p.cookies, p.err
+}
+
+// leaveFetch removes one waiter; when it was the last, schedules the cancellation of the
+// upstream fetch after grace or cancels it now
+func (c *Cache) leaveFetch(key string, p *pendingFetch, grace time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if p.finished || p.canceled {
+		return
+	}
+	if p.waiters > 0 {
+		p.waiters--
+	}
+	if p.waiters > 0 || p.timer != nil {
+		return
+	}
+	if grace <= 0 {
+		c.cancelFetchLocked(key, p)
+		return
+	}
+	p.timer = time.AfterFunc(grace, func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if p.finished || p.canceled || p.waiters > 0 {
+			return
+		}
+		p.timer = nil
+		c.cancelFetchLocked(key, p)
+	})
+}
+
+// cancelFetchLocked cancels the upstream context and removes the pending fetch so the next
+// caller starts a new one; the caller holds mu
+func (c *Cache) cancelFetchLocked(key string, p *pendingFetch) {
+	if p.finished || p.canceled {
+		return
+	}
+	p.canceled = true
+	if p.timer != nil {
+		p.timer.Stop()
+		p.timer = nil
+	}
+	if c.pending[key] == p {
+		delete(c.pending, key)
+	}
+	p.cancel()
 }
 
 // keep holds a in memory, fetched at at; the caller holds mu

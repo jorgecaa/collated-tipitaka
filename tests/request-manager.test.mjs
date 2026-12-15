@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RequestManager, abortError, isAbortError, makeAbortController, canAbortFetch, fetchOptions } from '../scripts/request-manager.js';
+import { RequestManager, abortError, isAbortError, makeAbortController, canAbortFetch, fetchOptions, newRequestToken, cancellableFetch } from '../scripts/request-manager.js';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const aborted = err => isAbortError(err);
@@ -220,6 +220,57 @@ test('fetchOptions adds the signal only where fetch can abort', () => {
         assert.deepEqual(fetchOptions(controller.signal, init), init);
     } finally {
         globalThis.AbortController = saved;
+    }
+});
+
+test('a request token is random hex and cancellableFetch sends and cancels it', async () => {
+    const token = newRequestToken();
+    assert.match(token, /^[0-9a-f]{32}$/);
+    assert.notEqual(newRequestToken(), token);
+
+    const originalFetch = globalThis.fetch;
+    let sentToken = null, cancelBody = null;
+    globalThis.fetch = (url, init) => {
+        if (url === '/cancel-request') {
+            cancelBody = init.body;
+            return Promise.resolve({ ok: true });
+        }
+        sentToken = init.headers.get('X-Request-Token');
+        return new Promise((resolve, reject) => {
+            init.signal.addEventListener('abort', () => reject(abortError()));
+        });
+    };
+    try {
+        const controller = new AbortController();
+        const pending = cancellableFetch('/dpd/search_json?q=x', null, controller.signal);
+        controller.abort();
+        await assert.rejects(pending, aborted);
+        await sleep(0);
+        assert.match(sentToken, /^[0-9a-f]{32}$/);
+        assert.equal(cancelBody, sentToken);
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
+});
+
+test('a completed cancellableFetch does not send a cancellation when the view later aborts', async () => {
+    const originalFetch = globalThis.fetch;
+    let cancelCalls = 0, sentToken = null;
+    globalThis.fetch = (url, init) => {
+        if (url === '/cancel-request') { cancelCalls++; return Promise.resolve({ ok: true }); }
+        sentToken = init.headers.get('X-Request-Token');
+        return Promise.resolve({ ok: true });
+    };
+    try {
+        const controller = new AbortController();
+        const resp = await cancellableFetch('/dpd/search_json?q=x', null, controller.signal);
+        assert.equal(resp.ok, true);
+        controller.abort();
+        await sleep(5);
+        assert.ok(sentToken);
+        assert.equal(cancelCalls, 0);
+    } finally {
+        globalThis.fetch = originalFetch;
     }
 });
 

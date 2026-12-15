@@ -31,11 +31,15 @@ type answer = relaycache.Answer
 // cacheKey: the address asked for, except the page of the dictionary, which gandhari.org sends
 // the same whatever the word (embed.js reads ?q= and ?t= in the browser)
 func cacheKey(c *fiber.Ctx) string {
-	if c.Path() == "/dictionary" {
-		q, _ := url.ParseQuery(string(c.Request().URI().QueryString()))
+	p := c.Path()
+	q, _ := url.ParseQuery(string(c.Request().URI().QueryString()))
+	q.Del("_rt") // the request token does not change the answer
+	if p == "/dictionary" {
 		q.Del("q")
 		q.Del("t")
-		return "/dictionary?" + q.Encode()
 	}
-	return string(c.Request().RequestURI())
+	if enc := q.Encode(); enc != "" {
+		return p + "?" + enc
+	}
+	return p
 }

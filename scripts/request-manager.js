@@ -76,6 +76,62 @@ export function fetchOptions(signal, init) {
     return init || {};
 }
 
+// a random token for the explicit cancellation of one request on the server (128 bits, hex)
+export function newRequestToken() {
+    const bytes = new Uint8Array(16);
+    if (typeof crypto != 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    let token = '';
+    for (let i = 0; i < bytes.length; i++) token += ('0' + bytes[i].toString(16)).slice(-2);
+    return token;
+}
+
+// tell the server that the requests bearing token are abandoned (the endpoint cancels them)
+export function sendCancel(token) {
+    if (!token || typeof window == 'undefined' && typeof navigator == 'undefined') return;
+    const url = '/cancel-request';
+    try {
+        if (typeof navigator != 'undefined' && typeof navigator.sendBeacon == 'function') {
+            if (navigator.sendBeacon(url, token)) return;
+        }
+    } catch (e) {}
+    if (typeof fetch == 'function') {
+        const init = { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: token };
+        try { fetch(url, init).catch(() => {}); } catch (e) {}
+    }
+}
+
+// fetch with signal and an explicit server cancellation token: when the signal aborts, the server
+// is told to cancel the request even though Fiber does not see the browser's closed connection.
+// Used for the relay endpoints whose handler binds the token; local requests use fetchOptions.
+export function cancellableFetch(url, init, signal) {
+    if (!signal || !canAbortFetch()) return fetch(url, fetchOptions(signal, init));
+    if (signal.aborted) return Promise.reject(abortError());
+    const token = newRequestToken();
+    const options = Object.assign({}, init || {}, { signal });
+    if (typeof Headers == 'function') {
+        const headers = new Headers(options.headers || {});
+        headers.set('X-Request-Token', token);
+        options.headers = headers;
+    } else {
+        options.headers = Object.assign({}, options.headers || {}, { 'X-Request-Token': token });
+    }
+    let settled = false;
+    const cancel = () => { if (!settled) sendCancel(token); };
+    signal.addEventListener('abort', cancel);
+    const finish = () => {
+        settled = true;
+        signal.removeEventListener('abort', cancel);
+    };
+    return fetch(url, options).then(resp => {
+        finish();
+        return resp;
+    }, err => {
+        finish();
+        throw err;
+    });
+}
+
 function listenAbort(signal, fn) {
     if (!signal) return;
     if (typeof signal.addEventListener == 'function') signal.addEventListener('abort', fn);

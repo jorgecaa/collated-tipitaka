@@ -19,6 +19,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/pnfo/tipitaka-go/server/relaycache"
+	"github.com/pnfo/tipitaka-go/server/relaycancel"
 )
 
 // the largest answer relayed; the longest entries (dhamma) are about 2.3 MB
@@ -47,6 +48,9 @@ const DefaultDiskBytes = 1 << 30
 
 // DPD's answers by address, in memory and, once UseCacheDir is called, one file each on disk
 var answers = relaycache.New(cacheBytes, cacheTTL)
+
+// cancelGrace: time an upstream fetch may still finish into the cache after its last waiter left
+var cancelGrace = 1500 * time.Millisecond
 
 // UseCacheDir keeps DPD's answers in dir, in at most maxBytes; without it (an error) they are
 // kept only in memory.
@@ -97,9 +101,11 @@ func relay(c *fiber.Ctx, upstream, path string) error {
 		return sendAnswer(c, a, true)
 	}
 	// fetched once for all who ask for the word at the same time, whatever happens to the first
-	// request
-	a, _, err := answers.Fetch(key, func() (*relaycache.Answer, []string, error) {
-		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, key, nil)
+	// request; the upstream fetch is cancelled when its last waiter leaves, after the grace delay
+	ctx, release := relaycancel.Bind(c.Context(), relaycancel.Token(c))
+	defer release()
+	a, _, err := answers.FetchContext(ctx, key, cancelGrace, func(fetchCtx context.Context) (*relaycache.Answer, []string, error) {
+		req, err := http.NewRequestWithContext(fetchCtx, http.MethodGet, key, nil)
 		if err != nil {
 			return nil, nil, &failure{err.Error(), "dpd-unreachable", nil}
 		}
@@ -120,6 +126,9 @@ func relay(c *fiber.Ctx, upstream, path string) error {
 		return &relaycache.Answer{Status: http.StatusOK, Body: body}, nil, nil
 	})
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return nil
+		}
 		var f *failure
 		if errors.As(err, &f) {
 			return errorAnswer(c, fiber.StatusBadGateway, f.text, f.code, f.params)

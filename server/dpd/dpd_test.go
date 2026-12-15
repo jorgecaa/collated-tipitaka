@@ -1,14 +1,17 @@
 package dpd
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/pnfo/tipitaka-go/server/relaycache"
+	"github.com/pnfo/tipitaka-go/server/relaycancel"
 )
 
 type dpdTransport func(*http.Request) (*http.Response, error)
@@ -74,5 +77,77 @@ func TestSearchSelectsSpanishUpstreamOnlyForSpanish(t *testing.T) {
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("unconfigured Spanish DPD returned %d, want 503", res.StatusCode)
+	}
+}
+
+func TestCancelRequestCancelsSlowSearch(t *testing.T) {
+	previousClient, previousAnswers := client, answers
+	previousBase, previousSpanish := baseURL, spanishURL
+	previousGrace := cancelGrace
+	t.Cleanup(func() {
+		client, answers = previousClient, previousAnswers
+		Init(previousBase, previousSpanish)
+		cancelGrace = previousGrace
+	})
+	Init("https://standard.test", "")
+	answers = relaycache.New(cacheBytes, cacheTTL)
+	cancelGrace = 15 * time.Millisecond
+
+	started := make(chan struct{})
+	upstreamCtx := make(chan context.Context, 1)
+	client = &http.Client{Transport: dpdTransport(func(req *http.Request) (*http.Response, error) {
+		upstreamCtx <- req.Context()
+		close(started)
+		<-req.Context().Done()
+		return nil, req.Context().Err()
+	})}
+
+	app := fiber.New()
+	app.Get("/dpd/search_json", HandleSearch)
+	app.Post(relaycancel.Path, relaycancel.HandleCancel)
+
+	token := "token-cancel-test"
+	req := httptest.NewRequest(http.MethodGet, "/dpd/search_json?q=slowword", nil)
+	req.Header.Set(relaycancel.Header, token)
+	done := make(chan *http.Response, 1)
+	errCh := make(chan error, 1)
+	go func() {
+		res, err := app.Test(req, 5000)
+		if err != nil {
+			errCh <- err
+			return
+		}
+		done <- res
+	}()
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		t.Fatal("upstream request did not start")
+	}
+	upCtx := <-upstreamCtx
+	cancelRes, err := app.Test(httptest.NewRequest(http.MethodPost, relaycancel.Path, strings.NewReader(token)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cancelRes.Body.Close()
+	if cancelRes.StatusCode != http.StatusNoContent {
+		t.Fatalf("cancel endpoint returned %d, want 204", cancelRes.StatusCode)
+	}
+	select {
+	case err := <-errCh:
+		t.Fatalf("search request failed: %v", err)
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("search handler did not return after its token was cancelled")
+	}
+	deadline := time.Now().Add(time.Second)
+	for upCtx.Err() == nil && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if upCtx.Err() != context.Canceled {
+		t.Fatalf("upstream context after cancellation: %v, want context.Canceled", upCtx.Err())
+	}
+	if got := answers.Get("https://standard.test/search_json?q=slowword"); got != nil {
+		t.Fatalf("cancelled search was cached: %+v", got)
 	}
 }

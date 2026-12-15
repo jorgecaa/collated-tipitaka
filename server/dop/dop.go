@@ -21,6 +21,7 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -32,6 +33,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/pnfo/tipitaka-go/server/relaycancel"
 )
 
 const upstream = "https://gandhari.org"
@@ -87,6 +89,43 @@ func Allowed(p string) bool {
 
 // errBusy: no turn came in time
 var errBusy = fmt.Errorf("gandhari.org is busy")
+
+// cancelGrace: time an upstream fetch may still finish into the cache after its last waiter left
+var cancelGrace = 1500 * time.Millisecond
+
+// relayRequest: what fetch needs from a Fiber request, copied before the fetch can outlive the
+// handler that started it
+type relayRequest struct {
+	method, uri                                                string
+	accept, acceptLanguage, contentType, requestedWith, cookie string
+	body                                                       []byte
+}
+
+func snapshot(c *fiber.Ctx) relayRequest {
+	return relayRequest{
+		method: c.Method(), uri: withoutTokenQuery(string(c.Request().RequestURI())),
+		accept: c.Get("Accept"), acceptLanguage: c.Get("Accept-Language"),
+		contentType: c.Get("Content-Type"), requestedWith: c.Get("X-Requested-With"),
+		cookie: cookieHeader(c.Get("Cookie")), body: append([]byte(nil), c.Body()...),
+	}
+}
+
+// withoutTokenQuery removes the panel's cancellation token from the path sent to the upstream
+func withoutTokenQuery(uri string) string {
+	at := strings.IndexByte(uri, '?')
+	if at < 0 {
+		return uri
+	}
+	q, err := url.ParseQuery(uri[at+1:])
+	if err != nil {
+		return uri
+	}
+	q.Del(relaycancel.Query)
+	if enc := q.Encode(); enc != "" {
+		return uri[:at+1] + enc
+	}
+	return uri[:at]
+}
 
 //go:embed embed/embed.css
 var embedCSS []byte
@@ -161,11 +200,13 @@ func Relay(c *fiber.Ctx) error {
 	if !Allowed(c.Path()) {
 		return c.SendStatus(fiber.StatusNotFound)
 	}
+	ctx, release := relaycancel.Bind(c.Context(), relaycancel.Token(c))
+	defer release()
 
 	switch c.Method() {
 	case fiber.MethodGet:
 	case fiber.MethodHead, fiber.MethodPost: // gandhari.org's own scripts post to it
-		a, cookies, err := fetch(c.Context(), c, string(c.Request().RequestURI()))
+		a, cookies, err := fetch(ctx, snapshot(c))
 		if err != nil {
 			return failed(c, err)
 		}
@@ -178,10 +219,14 @@ func Relay(c *fiber.Ctx) error {
 	if a := pages.Get(key); a != nil {
 		return send(c, a, nil, true)
 	}
-	a, cookies, err := pages.Fetch(key, func() (*answer, []string, error) {
-		return fetch(context.Background(), c, string(c.Request().RequestURI()))
+	req := snapshot(c)
+	a, cookies, err := pages.FetchContext(ctx, key, cancelGrace, func(fetchCtx context.Context) (*answer, []string, error) {
+		return fetch(fetchCtx, req)
 	})
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return nil
+		}
 		return failed(c, err)
 	}
 	return send(c, a, cookies, false)
@@ -212,31 +257,37 @@ func cookieHeader(v string) string {
 }
 
 // fetch asks gandhari.org for uri with the request's headers: its answer and the cookies it sets
-func fetch(ctx context.Context, c *fiber.Ctx, uri string) (*answer, []string, error) {
-	if !strings.HasPrefix(uri, "/") {
+func fetch(ctx context.Context, r relayRequest) (*answer, []string, error) {
+	if !strings.HasPrefix(r.uri, "/") {
 		return nil, nil, fmt.Errorf("expected a path on the dictionary origin")
 	}
 	var body io.Reader
-	if len(c.Body()) > 0 {
-		body = bytes.NewReader(append([]byte(nil), c.Body()...))
+	if len(r.body) > 0 {
+		body = bytes.NewReader(r.body)
 	}
-	req, err := http.NewRequestWithContext(ctx, c.Method(), upstream+uri, body)
+	req, err := http.NewRequestWithContext(ctx, r.method, upstream+r.uri, body)
 	if err != nil {
 		return nil, nil, err
 	}
 	for _, h := range []string{"Accept", "Accept-Language", "Content-Type", "X-Requested-With"} {
-		if v := c.Get(h); v != "" {
+		v := map[string]string{"Accept": r.accept, "Accept-Language": r.acceptLanguage, "Content-Type": r.contentType,
+			"X-Requested-With": r.requestedWith}[h]
+		if v != "" {
 			req.Header.Set(h, v)
 		}
 	}
-	if v := cookieHeader(c.Get("Cookie")); v != "" {
-		req.Header.Set("Cookie", v)
+	if r.cookie != "" {
+		req.Header.Set("Cookie", r.cookie)
 	}
+	timer := time.NewTimer(slotWait)
+	defer timer.Stop()
 	select {
 	case slots <- struct{}{}:
 		defer func() { <-slots }()
-	case <-time.After(slotWait):
+	case <-timer.C:
 		return nil, nil, errBusy
+	case <-ctx.Done():
+		return nil, nil, ctx.Err()
 	}
 	// uncompressed, so that the page can take the injected files
 	req.Header.Set("Accept-Encoding", "identity")
@@ -250,7 +301,7 @@ func fetch(ctx context.Context, c *fiber.Ctx, uri string) (*answer, []string, er
 		return nil, nil, err
 	}
 	if len(data) > maxBody {
-		return nil, nil, fmt.Errorf("%s answered more than %d bytes", uri, maxBody)
+		return nil, nil, fmt.Errorf("%s answered more than %d bytes", r.uri, maxBody)
 	}
 	a := &answer{Status: resp.StatusCode, Header: map[string]string{}, Body: data}
 	for _, h := range []string{"Content-Type", "Last-Modified", "ETag"} {

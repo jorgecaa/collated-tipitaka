@@ -25,6 +25,7 @@ import (
 	"github.com/pnfo/tipitaka-go/server/mw"
 	"github.com/pnfo/tipitaka-go/server/palimyanmar"
 	"github.com/pnfo/tipitaka-go/server/precompressed"
+	"github.com/pnfo/tipitaka-go/server/relaycancel"
 	"github.com/pnfo/tipitaka-go/server/report"
 	"github.com/pnfo/tipitaka-go/server/scans"
 	"github.com/pnfo/tipitaka-go/server/search"
@@ -117,6 +118,10 @@ func main() {
 	app.Use(compress.New(compress.Config{
 		Level: compress.LevelDefault,
 	}))
+
+	// An explicit cancellation token from the dictionary panel cancels the wait on a relay request
+	// (Fiber's request context is not cancelled when the browser disconnects)
+	app.Post(relaycancel.Path, relaycancel.HandleCancel)
 
 	// API Endpoints
 	// full-text search: words, wildcards and regular expressions over the search index

@@ -49,7 +49,7 @@ import { paliInflections, paliText } from './pali-fields.js';
 import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle } from './dom.js';
 import { setDictionaryHtml } from './dictionary-html.js';
 import { escapeLayer, LAYER } from './layers.js';
-import { RequestManager, makeAbortController, isAbortError, abortError, fetchOptions } from './request-manager.js';
+import { RequestManager, makeAbortController, isAbortError, abortError, fetchOptions, cancellableFetch, newRequestToken, sendCancel } from './request-manager.js';
 
 const HISTORY_SIZE = 50;        // per dictionary tab
 const MIN_WIDTH = 360;          // px, on windows at least MIN_WIDTH_FROM wide: room for MAX_TABS tabs
@@ -1230,7 +1230,7 @@ class DpdPanel {
                 this.localDpd = false;   // dpdict.net, from now on
             }
             try {
-                resp = await fetch(`/dpd/search_json?q=${encodeURIComponent(word)}${spanish ? '&lang=es' : ''}`, fetchOptions(signal));
+                resp = await cancellableFetch(`/dpd/search_json?q=${encodeURIComponent(word)}${spanish ? '&lang=es' : ''}`, null, signal);
                 answer = await resp.json().catch(() => null);
             } catch (e) {
                 if (isAbortError(e)) return;
@@ -1355,12 +1355,24 @@ class DpdPanel {
         hide(empty(this.license));
     }
 
+    // a frame request bears a cancellation token: when this view is abandoned, the server cancels
+    // the frame's requests too (the token goes in the URL and embed.js sends it with its scripts' requests)
+    frameUrl(url, signal) {
+        const token = newRequestToken();
+        const cancel = () => sendCancel(token);
+        if (signal) {
+            if (signal.aborted) cancel();
+            else signal.addEventListener('abort', cancel);
+        }
+        return `${url}${url.includes('?') ? '&' : '?'}_rt=${encodeURIComponent(token)}`;
+    }
+
     // the DoP in a frame, at the lemma of the word
     showDop({ url, site }) {
         this.showDictionary();
         this.setStatus('');
         this.setContent(this.visitNote('A Dictionary of Pāli', site, 'gandhari.org'),
-            create('iframe', { class: 'dop-frame', src: url, title: DICTIONARIES.dop.title }));
+            create('iframe', { class: 'dop-frame', src: this.frameUrl(url, this.viewSignal), title: DICTIONARIES.dop.title }));
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.dop-credit')));
     }
 
@@ -1369,7 +1381,7 @@ class DpdPanel {
         this.showDictionary();
         this.setStatus('');
         this.setContent(this.visitNote('A Critical Pāli Dictionary', site, 'cpd.uni-koeln.de'),
-            create('iframe', { class: 'dop-frame', src: url, title: DICTIONARIES.cpd.title }));
+            create('iframe', { class: 'dop-frame', src: this.frameUrl(url, this.viewSignal), title: DICTIONARIES.cpd.title }));
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.cpd-credit')));
     }
 

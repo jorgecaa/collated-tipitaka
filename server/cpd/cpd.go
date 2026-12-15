@@ -29,10 +29,10 @@ import (
 	"net/url"
 	"path"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/pnfo/tipitaka-go/server/relaycancel"
 )
 
 const upstream = "https://cpd.uni-koeln.de"
@@ -62,11 +62,15 @@ var (
 	}
 
 	slots    = make(chan struct{}, maxConcurrent) // requests to the CPD under way
-	paceLock sync.Mutex
-	nextAt   time.Time // when the next request to the CPD may start
+	paceGate = make(chan struct{}, 1)             // held while a request waits its turn in the pace
+	nextAt   time.Time                            // when the next request to the CPD may start
 
 	errBusy = errors.New("too many requests waiting for cpd.uni-koeln.de")
 )
+
+// cancelGrace: CPD is paced and limited, so the upstream fetch is cancelled as soon as its last
+// waiter leaves
+var cancelGrace time.Duration
 
 // Init sets the address of the relay (empty turns the CPD tab off), the directory where its cache
 // is kept and how many bytes its files may take.
@@ -144,16 +148,19 @@ func Relay(c *fiber.Ctx) error {
 	if c.Method() != fiber.MethodGet && c.Method() != fiber.MethodHead {
 		return c.SendStatus(fiber.StatusMethodNotAllowed)
 	}
+	ctx, release := relaycancel.Bind(c.Context(), relaycancel.Token(c))
+	defer release()
 	key := cacheKey(c)
 	if a := pages.Get(key); a != nil {
 		return send(c, a, true)
 	}
-	uri := string(c.Request().RequestURI())
+	uri := withoutTokenQuery(string(c.Request().RequestURI()))
 	if c.Path() == "/search" {
 		uri = key // the page of the search without the word, which embed.js reads in the browser
 	}
-	a, _, err := pages.Fetch(key, func() (*answer, []string, error) {
-		a, err := fetch(uri, c.Get("Accept"))
+	accept := c.Get("Accept")
+	a, _, err := pages.FetchContext(ctx, key, cancelGrace, func(fetchCtx context.Context) (*answer, []string, error) {
+		a, err := fetch(fetchCtx, uri, accept)
 		return a, nil, err
 	})
 	if err == errBusy {
@@ -161,46 +168,70 @@ func Relay(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusServiceUnavailable).SendString("cpd.uni-koeln.de is busy; try again shortly")
 	}
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return nil
+		}
 		log.Printf("cpd: %v", err)
 		return c.Status(fiber.StatusBadGateway).SendString("cpd.uni-koeln.de could not be reached")
 	}
 	return send(c, a, false)
 }
 
-// wait for a slot and for the pace; release must be called when the request is done
-func acquire() (release func(), err error) {
+// wait for a slot and for the pace, both cancellable by ctx; a request cancelled before it
+// reaches the site releases its slot and does not consume its turn in the pace
+func acquire(ctx context.Context) (release func(), err error) {
 	timer := time.NewTimer(maxWait)
 	defer timer.Stop()
 	select {
 	case slots <- struct{}{}:
 	case <-timer.C:
 		return nil, errBusy
+	case <-ctx.Done():
+		return nil, ctx.Err()
 	}
-	paceLock.Lock()
-	now := time.Now()
+	releaseSlot := func() { <-slots }
+	select {
+	case paceGate <- struct{}{}:
+	case <-ctx.Done():
+		releaseSlot()
+		return nil, ctx.Err()
+	}
 	start := nextAt
-	if start.Before(now) {
-		start = now
+	if start.Before(time.Now()) {
+		start = time.Now()
 	}
-	nextAt = start.Add(minInterval)
-	paceLock.Unlock()
 	if d := time.Until(start); d > 0 {
-		time.Sleep(d)
+		timer := time.NewTimer(d)
+		select {
+		case <-timer.C:
+		case <-ctx.Done():
+			timer.Stop()
+			<-paceGate
+			releaseSlot()
+			return nil, ctx.Err()
+		}
 	}
-	return func() { <-slots }, nil
+	if err := ctx.Err(); err != nil {
+		<-paceGate
+		releaseSlot()
+		return nil, err
+	}
+	nextAt = time.Now().Add(minInterval)
+	<-paceGate
+	return releaseSlot, nil
 }
 
 // fetch asks the CPD for uri, at the pace above
-func fetch(uri, accept string) (*answer, error) {
+func fetch(ctx context.Context, uri, accept string) (*answer, error) {
 	if !strings.HasPrefix(uri, "/") {
 		return nil, fmt.Errorf("expected a path on the dictionary origin")
 	}
-	release, err := acquire()
+	release, err := acquire(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer release()
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, upstream+uri, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, upstream+uri, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -253,6 +284,23 @@ func send(c *fiber.Ctx, a *answer, hit bool) error {
 		c.Set("X-Relay-Cache", "miss")
 	}
 	return c.Status(a.Status).Send(a.Body)
+}
+
+// withoutTokenQuery removes the panel's cancellation token from the path sent to the upstream
+func withoutTokenQuery(uri string) string {
+	at := strings.IndexByte(uri, '?')
+	if at < 0 {
+		return uri
+	}
+	q, err := url.ParseQuery(uri[at+1:])
+	if err != nil {
+		return uri
+	}
+	q.Del(relaycancel.Query)
+	if enc := q.Encode(); enc != "" {
+		return uri[:at+1] + enc
+	}
+	return uri[:at]
 }
 
 // the host of a request as relayHost is written: with its port when relayHost has one

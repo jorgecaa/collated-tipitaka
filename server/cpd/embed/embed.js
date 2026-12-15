@@ -2,6 +2,42 @@
 // reader's dictionary panel. On the page of the search it looks up the word given in the URL
 // (?q=word), written as the CPD asks, without dots and accents, and opens the first entry that is
 // the word itself, or else the first entry found.
+
+// Sends the view's cancellation token with the page's XMLHttpRequests and fetches, so that the
+// relay can cancel them when the tab of the dictionary panel is left (_rt in the page URL).
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var token = params.get('_rt');
+  if (!token) { return; }
+  window.__tipitakaRequestToken = token;
+  try {
+    var open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function () {
+      this.__tipitakaToken = token;
+      return open.apply(this, arguments);
+    };
+    var send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function () {
+      if (this.__tipitakaToken) {
+        try { this.setRequestHeader('X-Request-Token', this.__tipitakaToken); } catch (e) {}
+      }
+      return send.apply(this, arguments);
+    };
+  } catch (e) {}
+  if (window.fetch && window.Headers) {
+    var originalFetch = window.fetch;
+    window.fetch = function (input, init) {
+      init = init || {};
+      try {
+        var headers = new Headers(init.headers || (input && input.headers) || {});
+        headers.set('X-Request-Token', token);
+        init.headers = headers;
+      } catch (e) {}
+      return originalFetch.call(this, input, init);
+    };
+  }
+})();
+
 (function () {
   var params = new URLSearchParams(window.location.search);
   var q = params.get('q');

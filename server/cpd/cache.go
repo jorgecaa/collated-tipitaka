@@ -28,13 +28,14 @@ type answer = relaycache.Answer
 // cacheKey: the address asked for, except the page of the search, which the CPD sends the same
 // whatever the word (embed.js reads ?q= in the browser)
 func cacheKey(c *fiber.Ctx) string {
-	if c.Path() == "/search" {
-		q, _ := url.ParseQuery(string(c.Request().URI().QueryString()))
+	p := c.Path()
+	q, _ := url.ParseQuery(string(c.Request().URI().QueryString()))
+	q.Del("_rt") // the request token does not change the answer
+	if p == "/search" {
 		q.Del("q")
-		if len(q) == 0 {
-			return "/search"
-		}
-		return "/search?" + q.Encode()
 	}
-	return string(c.Request().RequestURI())
+	if enc := q.Encode(); enc != "" {
+		return p + "?" + enc
+	}
+	return p
 }
