@@ -472,20 +472,29 @@ class ApparatusPopup {
             // Every siglum opens its edition's page on hover (Jorge, 2026-12-11): the scan of Bᵉ
             // (the Sixth Council's, at the note's VRI page), Cᵉ, Eᵉ, Kᵉ and Sᵉ, and the text of Mᵉ
             const pageKey = wit => wit === 'Be' ? vriPageKey(fileId, pages?.[0]) : facs?.[wit] || '';
+            // whether the edition has a page with its text or its scan to show
+            const hasPage = wit => {
+                const facsimile = pageKey(wit);
+                if (!facsimile) return false;
+                const media = pageMedia(facsimile);
+                return media.scan || media.text;
+            };
+            // every siglum raises the preview popup on hover, also when its edition has no page
+            // there (the popup says so); the eye or book is shown only where there is a page
             const opensPage = (sig, wit, action, reading) => {
                 const facsimile = pageKey(wit), media = pageMedia(facsimile);
-                if (!facsimile || !(media.scan || media.text)) return sig;
                 sig.classList.add('ap-scan');
                 sig.setAttribute('edition', wit);
                 sig.setAttribute('facs', facsimile);
                 sig.setAttribute('scan-action', action);
                 sig.setAttribute('scan-reading', reading);
                 sig.setAttribute('script', script);
-                if (wit !== 'Ms') sig.appendChild(create('i', { class: media.scan ? 'icon icon-eye ap-eye' : 'icon icon-book-open ap-eye' }));
+                if (facsimile && (media.scan || media.text) && wit !== 'Ms') {
+                    sig.appendChild(create('i', { class: media.scan ? 'icon icon-eye ap-eye' : 'icon icon-book-open ap-eye' }));
+                }
                 return sig;
             };
             const entry = create('div', { class: 'ap-entry' });
-            variants.appendChild(entry);
             if (entries.length > 1 && n !== null) entry.appendChild(create('div', { class: 'ap-num' }, `#${n}`));
             heads.appendChild(create('div', { class: 'ap-head' },
                 // the letters where the lemma differs from a reading of the same word are underlined
@@ -561,6 +570,8 @@ class ApparatusPopup {
                 if (short) shortOf.set(key, short);
             }
             for (const [key, { reading, silence, wits, full: isFull }] of rows) {
+                // a variant with neither a reading to show nor a page to open is not shown
+                if (!reading && !wits.some(([wit]) => hasPage(wit.split('-')[0]))) continue;
                 const cell = create('td', { class: 'ap-sigla' });
                 wits.forEach(([wit, freq], i) => {
                     const [sigla, edition] = witnessLabel(wit);   // the edition's name on hover
@@ -653,6 +664,8 @@ class ApparatusPopup {
                         create('td', { class: 'ap-attestation', title: description, 'aria-label': description }, `+${wits.length}`)));
                     continue;
                 }
+                // a difference with neither a reading nor a page to open is not shown
+                if (!reading && !wits.some(wit => hasPage(wit.split('-')[0]))) continue;
                 const label = t(cause === 'unavailable' ? 'apparatus.unavailable' : `apparatus.unknown.${cause}`);
                 const said = create('em', {},
                     like ? `${label} ${t('apparatus.unknown.like', { witness: witnessLabel(like)[0] })}` : label);
@@ -674,6 +687,7 @@ class ApparatusPopup {
                         ' ', create('span', { class: 'ap-dop-error' }, note)))),
                 ));
             }
+            if (table.children.length || notes.length) variants.appendChild(entry);
         }
         return { heads, variants };
     }
