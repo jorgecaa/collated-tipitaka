@@ -743,15 +743,25 @@ export class MobileReader {
     openDictionary() {
         const s = this.screen('dictionary', '', 'dpd.dictionaries');
         const select = create('select', { 'aria-label': t('dpd.dictionaries'), class: 'mobile-dictionary-select' });
-        // the tabs of the panel, by the names of its tabs
+        // the tabs of the panel, by the names of its tabs; the active dictionary is always an option,
+        // also when it is not one of the tabs (a Sanskrit word in the MW)
         const fill = () => {
             empty(select);
-            dpdPanel.tabKeys().forEach(key => select.appendChild(create('option', { value: key }, qs(`.dpd-tab[dict=${key}]`, dpdPanel.root).textContent)));
+            const keys = dpdPanel.tabKeys();
+            if (!keys.includes(dpdPanel.dict)) keys.push(dpdPanel.dict);
+            keys.forEach(key => {
+                const tab = qs(`.dpd-tab[dict=${key}]`, dpdPanel.root);
+                const label = tab ? tab.textContent : qs('.dpd-title-short', dpdPanel.root).textContent;
+                select.appendChild(create('option', { value: key }, label));
+            });
             select.value = dpdPanel.dict;
         };
         fill();
         document.addEventListener('dpd-tabs-change', fill);
-        select.addEventListener('change', () => dpdPanel.setDictionary(select.value));
+        select.addEventListener('change', () => {
+            dpdPanel.setDictionary(select.value);
+            select.value = dpdPanel.dict;   // shows the tab that really stayed active
+        });
         s.el.appendChild(select);
         const restore = borrow(dpdPanel.root, s.el);
         s.cleanup = () => { document.removeEventListener('dpd-tabs-change', fill); restore(); };

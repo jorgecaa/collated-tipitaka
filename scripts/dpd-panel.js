@@ -483,7 +483,9 @@ class DpdPanel {
     saveTabs(keys) {
         this.saveTabChoice(keys);
         this.buildTabs();
-        if (this.current && !qs(':scope > .dpd-info', this.content)) this.showEntries();
+        if (this.current) {
+            if (!qs(':scope > .dpd-info', this.content)) this.showEntries();
+        } else if (qs(':scope > .dpd-info', this.content)) this.showInfo();
     }
 
     init() {
@@ -546,7 +548,9 @@ class DpdPanel {
             else {
                 tabs.forEach(tab => { tab.textContent = DICTIONARIES[tab.getAttribute('dict')].tab; });
                 this.showDictionary();
+                document.dispatchEvent(new CustomEvent('dpd-tabs-change'));
             }
+            if (!this.current && qs(':scope > .dpd-info', this.content)) this.showInfo();
             if (changedEdition && this.dict == 'dpd' && this.current
                 && !qs(':scope > .dpd-info', this.content)) this.showEntries();
         });
@@ -890,6 +894,7 @@ class DpdPanel {
         this.closeMenus();
         this.setActiveDictionary(key);
         if (this.current) this.showEntries();   // the same word, in the other dictionary
+        else if (qs(':scope > .dpd-info', this.content)) this.showInfo();   // start screen of the tab
     }
 
     // the tab and the name of the active dictionary, painted from this.dict, the only state of the tab
@@ -1567,14 +1572,18 @@ class DpdPanel {
     }
 
     showInfo() {
-        const info = create('div', { class: 'dpd-info' },
-            create('h3', {}, t('dpd.how-to-use')),
-            create('p', {}, create('b', {}, t('dpd.info-internet-title')), create('br'),
-                t(uiLanguage != 'es' && this.localDpd === false ? 'dpd.info-internet' : 'dpd.info-local')),
-            create('p', {}, create('b', {}, t('dpd.info-search-title')), create('br'),
-                '• ', this.hintLine('dpd.hint-double-click', 'dpd.double-click'), create('br'),
-                '• ', this.hintLine('dpd.hint-drag', 'dpd.drag')),
-            create('p', {}, create('b', {}, t('dpd.info-hide-title')), create('br'), t(this.atBottom() ? 'dpd.info-hide-bottom' : 'dpd.info-hide')));
+        const info = this.dict == 'dpd'
+            ? create('div', { class: 'dpd-info' },
+                create('h3', {}, t('dpd.how-to-use')),
+                create('p', {}, create('b', {}, t('dpd.info-internet-title')), create('br'),
+                    t(uiLanguage != 'es' && this.localDpd === false ? 'dpd.info-internet' : 'dpd.info-local')),
+                create('p', {}, create('b', {}, t('dpd.info-search-title')), create('br'),
+                    '• ', this.hintLine('dpd.hint-double-click', 'dpd.double-click'), create('br'),
+                    '• ', this.hintLine('dpd.hint-drag', 'dpd.drag')),
+                create('p', {}, create('b', {}, t('dpd.info-hide-title')), create('br'), t(this.atBottom() ? 'dpd.info-hide-bottom' : 'dpd.info-hide')))
+            : create('div', { class: 'dpd-info' },
+                create('h3', {}, t('dpd.how-to-use')),
+                create('p', {}, t('dpd.start-dictionary', { dictionary: DICTIONARIES[this.dict].title })));
         this.setContent(info);
         hide(empty(this.license));
         this.setStatus('');

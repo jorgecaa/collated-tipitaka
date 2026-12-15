@@ -294,6 +294,7 @@
     "dpd.failed": "শব্দটি খোঁজা যায়নি ({reason})।",
     "dpd.no-results": "{word}-এর কোনো ফলাফল নেই",
     "dpd.view-in-dpd": "DPD-তে দেখুন",
+    "dpd.start-dictionary": "সার্চ বাক্সে একটি শব্দ টাইপ করে {dictionary}-এ খুঁজুন। পৃষ্ঠার একটি শব্দে ডাবল ক্লিক করুন বা নির্বাচন করুন যাতে তা DPD-তে খোলে।",
     "dpd.ped-missing": "{word} PED-তে নেই",
     "dpd.ped-alike": "{word} PED-তে নেই: এগুলো একই বানানের শীর্ষশব্দ, যা অন্য শব্দ হতে পারে।",
     "dpd.ped-verify-mw": "প্রয়োজনে Monier-Williams (MW)-এর সংস্কৃত সমগোত্রীয় শব্দের সাথে PTS পাঠ যাচাই করা যেতে পারে।",
