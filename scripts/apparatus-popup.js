@@ -101,7 +101,7 @@ function witnessLabel(wit) {
 }
 
 function frequencyLabel(count) {
-    if (count == null) return create('span', { class: 'ap-frequency' }, '()');
+    if (count == null) return create('span', { class: 'ap-frequency' }, '(?)');
     const description = t('apparatus.frequency', { count });
     return create('span', { class: 'ap-frequency', title: description, 'aria-label': description },
         t('apparatus.frequency-count', { count }));
