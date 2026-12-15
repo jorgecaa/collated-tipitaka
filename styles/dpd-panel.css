@@ -261,9 +261,7 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
    the line where it will go */
 #dpd-panel .dpd-head .dpd-tab.dragging { position: relative; z-index: 2; cursor: grabbing; opacity: 0.85; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
 #dpd-panel .dpd-tab-drop { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--dpd-primary); pointer-events: none; }
-#dpd-panel .dpd-head .dpd-tab.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-/* in the dark theme the tab shown is blue, white on it 6.6:1 */
-:root[data-theme="dark"] #dpd-panel .dpd-head .dpd-tab.active { background: #0b57d0; border-color: #0b57d0; color: #ffffff; }
+#dpd-panel .dpd-head .dpd-tab.active { background-color: var(--accent-bg); border-color: var(--accent-bg); color: var(--accent-text); }
 #dpd-panel .dpd-status { display: none; margin-top: 2px; font-size: 0.85em; text-align: center; color: var(--dpd-ink, var(--dpd-primary)); }
 
 @-webkit-keyframes dpd-pulse { 0%, 100% { opacity: 0.4; -webkit-transform: scale(0.98); } 50% { opacity: 1; -webkit-transform: scale(1); } }
