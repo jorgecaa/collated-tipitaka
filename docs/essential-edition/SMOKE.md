@@ -16,6 +16,7 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] `GET /dpd/search_json?q=dhamma` returns JSON with `summary_html` and `dpd_html`.
 - [ ] `GET /dpd/entry?q=dhammo` returns JSON with its `version`, `words` and `entries`; with `server-data/db/dpd-panel.db` missing, 503 `dpd-panel-missing`.
 - [ ] `GET /dpd/part?kind=inflections&id=<an entry id>` returns an HTML table; a second request with its ETag in `If-None-Match` returns 304.
+- [ ] `POST /cancel-request` with a token returns 204; cancelling the token of a relay request carrying `X-Request-Token` or `_rt` ends its wait and the cancelled answer is not cached.
 - [ ] `tools/dpd/update.sh --check` says the release installed and the one published.
 
 ## Navigation and reader
@@ -74,6 +75,9 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] Typing Velthuis in the search box gives Pāḷi letters; Enter and the search button look the word up.
 - [ ] Back and forward walk the history of the active tab only and never change the tab; each tab keeps its own history, switching tab shows the same word without adding it to the other tab, and looking up the same word twice in a row adds no duplicate entry.
 - [ ] On the start screen, changing tab changes the title and the start text of that tab.
+- [ ] While a lookup waits, only the active tab shows loading (status and `aria-busy`); switching tab abandons it without an error or stale content, and returning starts it again if nothing was cached.
+- [ ] Changing word, tab, language, hiding or disabling the panel cancels a pending lookup; a completed answer stays cached and an aborted lookup shows no error nor empty state.
+- [ ] DoP and CPD frames carry `_rt` in their URL and `X-Request-Token` on their XHR and fetch requests; leaving the tab sends `/cancel-request` and cancels the relay wait.
 - [ ] Section buttons open and close; with one section at a time, opening one closes the others.
 - [ ] Entries show no play buttons; the IPA line stays.
 - [ ] The grammar dictionary columns sort on click.
@@ -150,7 +154,7 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] The reading arrows move through the text, the two size buttons are square, and scrolling continues into the next file. After passing several files, scrolling back restores an earlier one.
 - [ ] A tap on a variant opens its compact card; holding an ordinary word opens a card when a dictionary entry exists. Starting a scroll cancels the hold, and closing the card preserves the reading position.
 - [ ] The card contains the relevant meaning, construction, grammar and variants. Opening a scanned edition shows the image or text, their two tabs and the instruction for finding the reading; Back returns to the card.
-- [ ] Search, the related commentary, the reading scan, and the dictionary open and return to their previous window. The dictionary screen's selector shows the active dictionary and follows tab changes, including View in DPD. Language can be selected in Settings or returned to automatic detection.
+- [ ] Search, the related commentary, the reading scan, and the dictionary open and return to their previous window. The dictionary screen's selector shows the active dictionary and follows tab changes, including View in DPD; switching dictionary while one loads cancels the previous wait. Language can be selected in Settings or returned to automatic detection.
 - [ ] Menu › Go to a reference: `SN 22.59` opens the text at the title of the sutta, above the box; Back returns to the box with the text typed.
 - [ ] After resizing to desktop, the desktop tabs, dictionary and settings still work and keep their desktop preferences.
 
