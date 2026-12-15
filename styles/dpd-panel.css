@@ -612,8 +612,8 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 #dpd-panel .dpd-license a { color: inherit; text-decoration: none; }
 #dpd-panel .dpd-license a:hover { text-decoration: underline; }
 #dpd-panel .dpd-license svg { margin-right: 2px; vertical-align: -0.1em; }
-#dpd-panel .dpd-es-acknowledgement { color: #a5430b; }
-#dpd-panel.dpd-dark .dpd-es-acknowledgement { color: #ffb469; }
+#dpd-panel .dpd-es-acknowledgement { color: #000; }
+#dpd-panel.dpd-dark .dpd-es-acknowledgement { color: var(--dpd-text); }
 #dpd-panel .dpd-es-acknowledgement a { text-decoration: underline; }
 
 /* small explanations shown on hover (data-title), above the word */

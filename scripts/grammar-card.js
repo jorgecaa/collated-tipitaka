@@ -120,6 +120,14 @@ function definitionHtml(html) {
         + `<a class="gc-definition-toggle" href="#" aria-expanded="false" hidden>${escapeHtml(t('ui.see-more'))}</a>`;
 }
 
+// the Root row: its name, sign and meaning (√mud･1 *a (be soft)) in gc-root-head, which looks nothing up
+// (NOT_PALI in dpd-word.js); the base after "·" (√mud + *a > moda) is Pāḷi
+function rootFieldHtml(text, script) {
+    const at = text.indexOf(' · ');
+    if (at < 0) return `<span class="gc-root-head">${paliFieldHtml(text, script)}</span>`;
+    return `<span class="gc-root-head">${paliFieldHtml(text.slice(0, at), script)}</span> · ${paliFieldHtml(text.slice(at + 3), script)}`;
+}
+
 // the rows whose words are Pāḷi, written in the reader's script
 const PALI_ROWS = ['card.derived-from', 'card.construction', 'card.synonym', 'card.antonym', 'card.root',
     'card.commentary', 'card.compound', 'card.variant'];
@@ -470,6 +478,7 @@ class GrammarCard {
                     // the words of the Sanskrit fields marked: a double click looks them up in the MW
                     const field = key == 'card.sanskrit' ? sanskritFieldHtml(text, script)
                         : key == 'card.sanskrit-root' ? sanskritRootHtml(text, script)
+                        : key == 'card.root' ? rootFieldHtml(text, script)
                         : PALI_ROWS.includes(key) ? paliFieldHtml(text, script, PALI_BRACKETS.includes(key)) : dpdHtml(text);
                     const html = ROOT_ROWS.includes(key) ? scriptDigits(field, script).split(AI_MARK).join(aiMarkHtml()) : field;
                     const value = key == 'card.meaning' ? definitionHtml(html)

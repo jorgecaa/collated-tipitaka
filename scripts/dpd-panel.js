@@ -151,7 +151,7 @@ const THEME_KEYS = [['auto', 'dpd.theme-auto'], ['light', 'dpd.theme-light'], ['
 
 // not Pāḷi, so a double click on them looks nothing up: the meaning of a DPD entry, in bold (in the entries
 // laid out here and in DPD's own pages), the panel's start screen (How to use) and the hint under its search box
-const DPD_MEANING = '.dpd.summary b, .dpd-info, .dpd-hint';
+const DPD_MEANING = '.dpd.summary b, .dpd-info, .dpd-hint, .dpd-es-acknowledgement';
 // the cells of the Sanskrit fields, in the grammar card and in a DPD entry
 const SANSKRIT_FIELD = '.gc-sanskrit > td:last-child, .gc-sanskrit-root > td:last-child, .dpd-sanskrit';
 

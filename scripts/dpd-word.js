@@ -101,10 +101,18 @@ function expandToWord(selection) {
 // the paragraphs (E-Piṭaka) and their notices: no dictionary here has words in those languages;
 // nor the sub-paragraph numbers in the margin, text that is selected to be copied, not a word, nor
 // the paragraph numbers (a double click on one aligns the text and its commentary: pitaka-tabs.js)
+// the parts of the grammar card and the apparatus popup that are not Pāḷi, so a double click on them
+// looks nothing up: the labels of the card's rows, the meanings (DPD's, its English, the NCPED's or the
+// Pāli–Spanish), the literal meaning, the root's name and meaning, the notes, the Grammar row and its
+// table; the sigla, counts and notes of the apparatus, and the foot of both (Jorge, 2026-12-14)
+const NOT_PALI = '.gc-rows td:first-child, .gc-meaning, .gc-meaning-en, .gc-literal, .gc-ncped, .gc-pali-spanish, '
+    + '.gc-root-head, .gc-notes, .gc-grammar, .gc-foot, '
+    + '.ap-sigla, .ap-attestation, .ap-silence, .ap-in-full, .ap-num, .ap-title, .ap-strip, .ap-notes';
 function isControl(target) {
     return /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName) ||
         !!target.closest('button, a.button, .dpd-search, .dpd-menu') ||
         !!target.closest('.line-translation, .translation-ai-note, .translation-credit, .sub-num, .hangnum') ||
+        !!target.closest(NOT_PALI) ||
         isParallelNotIndic(target);
 }
 
