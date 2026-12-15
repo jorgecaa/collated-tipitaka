@@ -27,10 +27,13 @@
 //   CPD  A Critical Pāli Dictionary, cpd.uni-koeln.de in a frame, relayed by the server (cpd.js) in
 //        the same way and opened at the same lemma.
 // At most MAX_TABS of them are tabs, chosen in the settings (DPD always); until the reader
-// chooses, those of the interface language (DEFAULT_TABS). A word chosen on the page
-// always opens in DPD, whatever tab is open; another tab then shows that same word. A word typed in
-// the search box is looked up in the tab open (Jorge, 2026-12-14). The one exception is a Sanskrit word (of a Sanskrit field), which opens in the MW.
-// A dictionary without the word stays active and shows its empty state, with a way to DPD (Jorge, 2026-12-15).
+// chooses, those of the interface language (DEFAULT_TABS). A word chosen in the reader's text
+// outside the panel opens in DPD, whatever tab is open, the only lookup that changes the active
+// tab without pressing a tab. A word double-clicked in the entry shown in the panel is looked up
+// in the active dictionary tab, and a word of a DoP or CPD frame in that same frame's tab; the
+// lemma comes from DPD. A word typed in the search box is looked up in the tab open
+// (Jorge, 2026-12-14). A dictionary without the word stays active and says the word does not
+// appear in the dictionary (Jorge, 2026-12-15).
 // The DPD tab asks the local Spanish edition through the relay when the interface is in Spanish.
 
 import { appSettings, PT } from './settings.js';
@@ -157,7 +160,7 @@ const THEME_KEYS = [['auto', 'dpd.theme-auto'], ['light', 'dpd.theme-light'], ['
 
 // not Pāḷi, so a double click on them looks nothing up: the meaning of a DPD entry, in bold (in the entries
 // laid out here and in DPD's own pages), the panel's start screen (How to use) and the hint under its search box
-const DPD_MEANING = '.dpd.summary b, .dpd-info, .dpd-hint, .dpd-es-acknowledgement, .dpd table.grammar th, .dpd table.grammar_dict th, .dpd-footer, [id^="feedback_"], .dpd-no-lookup';
+const DPD_MEANING = '.dpd.summary b, .dpd-info, .dpd-hint, .dpd-es-acknowledgement, .dpd table.grammar th, .dpd table.grammar_dict th, .dpd-footer, .dpd-visit, [id^="feedback_"], .dpd-no-lookup';
 // The Grammar section of a DPD entry: which words of each row a double click looks up (Jorge, 2026-12-14).
 // pali: all but what is in round brackets (compound: those too); root: the word after √; base: that and the
 // words after >; construction: all but [ ] and the prefixes; sanskrit: all but round brackets; any other row
@@ -274,8 +277,6 @@ function markFamilyHeading(head, table) {
 
 // the declension or conjugation of an entry: in DPD's pages and in the reader's own layout (dpd-entry.js)
 const INFLECTIONS = '[id^="declension_"], [id^="conjugation_"], [id^="dpd-entry-"][id$="-inflections"]';
-// the cells of the Sanskrit fields, in the grammar card and in a DPD entry
-const SANSKRIT_FIELD = '.gc-sanskrit > td:last-child, .gc-sanskrit-root > td:last-child, .dpd-sanskrit';
 
 // Pāḷi alphabetical order, for sorting the columns of the grammar dictionary
 const PALI_ORDER = ['√', 'a', 'ā', 'i', 'ī', 'u', 'ū', 'e', 'o', 'k', 'kh', 'g', 'gh', 'ṅ', 'c', 'ch', 'j', 'jh', 'ñ',
@@ -594,21 +595,21 @@ class DpdPanel {
         // in the window's own orientation change too (some phones send no resize for it at once)
         window.addEventListener('orientationchange', () => setTimeout(() => this.applyWidth(), 300));
 
-        // a word chosen on the page opens in DPD; one of the words of a Sanskrit field (of the grammar
-        // card or of a DPD entry) in the MW, and the rest of that field (+, brackets, notes)
-        // looks nothing up
+        // a word of the entry shown in the panel is looked up in the active dictionary tab (its
+        // lemma comes from DPD); a word chosen in the text outside the panel opens in DPD, the only
+        // lookup that changes the active tab without pressing the tabs
         watchSelections(this.root, (text, target) => {
             if (!this.enabled || !this.canShow()) return;
             // the meaning of a DPD entry, the start screen and the hint are not Pāḷi (DPD_MEANING)
             if (target && target.closest(DPD_MEANING) && this.root.contains(target)) return;
             // in a declension or conjugation only the forms of its table (Jorge, 2026-12-14)
             if (target && target.closest(INFLECTIONS) && !target.closest('table.inflection td') && this.root.contains(target)) return;
-            if (!target || !target.closest(SANSKRIT_FIELD)) return this.search(text);
-            // shown in the reader's script, a word keeps its Roman form, the MW's, in data-roman
-            const word = target.closest('.sanskrit-word');
-            if (word) this.search(word.getAttribute('data-roman') || text, 'mw');
+            const inContent = target && this.content.contains(target) && this.dict != 'dop' && this.dict != 'cpd';
+            return inContent ? this.search(text, this.dict, false) : this.search(text, 'dpd', false);
         });
 
+        // a word double-clicked inside the DoP or CPD frame is looked up in that same tab
+        window.addEventListener('message', event => this.onFrameWord(event));
         this.applyTheme();
         // 'auto' takes the reader's colours, which change with its theme (scripts/theme.js)
         document.addEventListener('themechange', () => this.applyTheme());
@@ -956,11 +957,13 @@ class DpdPanel {
     }
 
     // the one headword a site in a frame (DoP, CPD) is opened at: the word itself when it is a lemma of
-    // DPD (dhamma, not its other lemma dhammā), else the first lemma DPD gives for it, else the word
+    // DPD (dhamma, not its other lemma dhammā), else the first lemma DPD gives for it; null when
+    // DPD does not know the word
     lemmaOf(item, signal) {
         return grammarCard.lookUp(item.query, null, { signal }).then(card => {
             const lemmas = card ? card.entries.map(e => bareLemma(e.lemma)) : [];
-            return !lemmas.length || lemmas.includes(item.query) ? item.query : lemmas[0];
+            if (!lemmas.length) return null;
+            return lemmas.includes(item.query) ? item.query : lemmas[0];
         });
     }
 
@@ -1002,7 +1005,7 @@ class DpdPanel {
         if (item.dop !== undefined) return this.completed(item.dop, signal);
         return this.requests.subscribe(`item:${item.id}:dop`, async innerSignal => {
             const lemma = await this.lemmaOf(item, innerSignal);
-            const result = await dopPage(lemma, { signal: innerSignal });
+            const result = lemma ? await dopPage(lemma, { signal: innerSignal }) : { missing: true };
             this.checkAbort(innerSignal);
             item.dop = result;
             return result;
@@ -1013,7 +1016,7 @@ class DpdPanel {
         if (item.cpd !== undefined) return this.completed(item.cpd, signal);
         return this.requests.subscribe(`item:${item.id}:cpd`, async innerSignal => {
             const lemma = await this.lemmaOf(item, innerSignal);
-            const result = await cpdPage(lemma, { signal: innerSignal });
+            const result = lemma ? await cpdPage(lemma, { signal: innerSignal }) : { missing: true };
             this.checkAbort(innerSignal);
             item.cpd = result;
             return result;
@@ -1341,16 +1344,12 @@ class DpdPanel {
     showEmpty(key, word, found = {}) {
         this.showDictionary();
         this.setTabState(key, found.failed ? 'error' : 'empty');
-        const message = found.failed ? serverMessage(found.failed, 0)
+        const message = found.missing ? t('dpd.not-in-dictionary', { word })
+            : found.failed ? serverMessage(found.failed, 0)
             : key == 'mw' ? t('dpd.mw-missing', { word })
             : key == 'dop' || key == 'cpd' ? t('dpd.no-results', { word })
             : this.missingText(key, word);
         const results = create('div', { class: 'dpd-empty' }, create('p', { class: 'dpd-empty-message' }, message));
-        if (key != 'dpd') {
-            const action = create('button', { type: 'button', class: 'dpd-empty-action' }, t('dpd.view-in-dpd'));
-            action.addEventListener('click', () => this.setDictionary('dpd'));
-            results.appendChild(action);
-        }
         this.setContent(results);
         hide(empty(this.license));
     }
@@ -1367,12 +1366,26 @@ class DpdPanel {
         return `${url}${url.includes('?') ? '&' : '?'}_rt=${encodeURIComponent(token)}`;
     }
 
+    // a word double-clicked in the DoP or CPD frame: look it up in the same active dictionary,
+    // adding it to that tab's history so back and forward follow the frame's lookups
+    onFrameWord(event) {
+        const data = event.data;
+        if (!data || typeof data != 'object' || data.type != 'tipitaka-frame-word' || Object.keys(data).length > 2) return;
+        const frame = qs('iframe.dop-frame', this.root);
+        if (!frame || event.source !== frame.contentWindow || frame.getAttribute('data-dict') != this.dict) return;
+        if (this.dict != 'dop' && this.dict != 'cpd') return;
+        if (!this.enabled) return;
+        const word = typeof data.word == 'string' ? data.word.trim() : '';
+        if (!word || /\s/.test(word)) return;
+        this.search(word, this.dict, false);
+    }
+
     // the DoP in a frame, at the lemma of the word
     showDop({ url, site }) {
         this.showDictionary();
         this.setStatus('');
         this.setContent(this.visitNote('A Dictionary of Pāli', site, 'gandhari.org'),
-            create('iframe', { class: 'dop-frame', src: this.frameUrl(url, this.viewSignal), title: DICTIONARIES.dop.title }));
+            create('iframe', { class: 'dop-frame', src: this.frameUrl(url, this.viewSignal), title: DICTIONARIES.dop.title, 'data-dict': 'dop' }));
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.dop-credit')));
     }
 
@@ -1381,7 +1394,7 @@ class DpdPanel {
         this.showDictionary();
         this.setStatus('');
         this.setContent(this.visitNote('A Critical Pāli Dictionary', site, 'cpd.uni-koeln.de'),
-            create('iframe', { class: 'dop-frame', src: this.frameUrl(url, this.viewSignal), title: DICTIONARIES.cpd.title }));
+            create('iframe', { class: 'dop-frame', src: this.frameUrl(url, this.viewSignal), title: DICTIONARIES.cpd.title, 'data-dict': 'cpd' }));
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.cpd-credit')));
     }
 
@@ -1541,9 +1554,9 @@ class DpdPanel {
     onContentClick(e) {
         const link = e.target.closest('a');
         if (!link) return;
-        if (link.matches('.dpd-search-word')) {   // a word in the entries: looked up in the panel
+        if (link.matches('.dpd-search-word')) {   // a word in the entries: looked up in the active tab
             e.preventDefault();
-            this.search(link.getAttribute('data-word'));
+            this.search(link.getAttribute('data-word'), this.dict, false);
             return;
         }
         if (link.matches('.dpd-button[data-target]')) {

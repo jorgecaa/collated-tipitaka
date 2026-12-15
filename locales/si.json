@@ -293,7 +293,7 @@
     "dpd.loading": "පූරණය වෙමින්…",
     "dpd.failed": "වචනය සෙවීමට නොහැකි විය ({reason}).",
     "dpd.no-results": "{word} සඳහා ප්‍රතිඵල නැත",
-    "dpd.view-in-dpd": "DPD හි බලන්න",
+    "dpd.not-in-dictionary": "{word} යනු ශබ්දකෝෂයේ නොපෙනේ.",
     "dpd.start-dictionary": "සෙවුම් කොටුවේ වචනයක් ටයිප් කර {dictionary} හි සොයන්න. පිටුවේ වචනයක් මත දෙවරක් ක්ලික් කිරීමෙන් හෝ තේරීමෙන් එය DPD හි විවෘත කරන්න.",
     "dpd.ped-missing": "{word} යන්න PED හි නැත",
     "dpd.ped-alike": "{word} යන්න PED හි නැත: මේවා සමාන අක්ෂර ඇති මූල පද වන අතර වෙනත් වචන විය හැක.",

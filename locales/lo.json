@@ -289,7 +289,7 @@
     "dpd.loading": "ກຳລັງໂຫຼດ…",
     "dpd.failed": "ບໍ່ສາມາດຄົ້ນຫາຄຳໄດ້ ({reason}).",
     "dpd.no-results": "ບໍ່ພົບຜົນລັບສຳລັບ {word}",
-    "dpd.view-in-dpd": "ເບິ່ງໃນ DPD",
+    "dpd.not-in-dictionary": "ຄຳ {word} ບໍ່ປາກົດໃນວັດຈະນານຸກົມ.",
     "dpd.start-dictionary": "ພິມຄຳໃນຊ່ອງຄົ້ນຫາເພື່ອຄົ້ນຫາໃນ {dictionary}. ເລືອກຄຳສອງເທື່ອ ຫຼືເລືອກຄຳໃນໜ້າເພື່ອເປີດໃນ DPD.",
     "dpd.ped-missing": "{word} ບໍ່ມີໃນ PED",
     "dpd.ped-alike": "{word} ບໍ່ມີໃນ PED: ນີ້ແມ່ນຄຳຫຼັກທີ່ສະກົດຄືກັນ ເຊິ່ງອາດເປັນຄຳອື່ນ.",

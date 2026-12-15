@@ -293,7 +293,7 @@
     "dpd.loading": "Cargando…",
     "dpd.failed": "No se pudo buscar la palabra ({reason}).",
     "dpd.no-results": "No hay resultados para {word}",
-    "dpd.view-in-dpd": "Ver en DPD",
+    "dpd.not-in-dictionary": "La palabra {word} no aparece en el diccionario.",
     "dpd.start-dictionary": "Escribe una palabra en el buscador para buscarla en {dictionary}. Haz doble clic o selecciona una palabra de la página para abrirla en DPD.",
     "dpd.ped-missing": "{word} no está en el PED",
     "dpd.ped-alike": "{word} no está en el PED: estas son las entradas de grafía parecida, que pueden ser otras palabras.",

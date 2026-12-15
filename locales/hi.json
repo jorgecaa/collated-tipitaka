@@ -293,7 +293,7 @@
     "dpd.loading": "लोड हो रहा है…",
     "dpd.failed": "शब्द की खोज नहीं हो सकी ({reason})।",
     "dpd.no-results": "{word} के लिए कोई परिणाम नहीं",
-    "dpd.view-in-dpd": "DPD में देखें",
+    "dpd.not-in-dictionary": "{word} शब्दकोश में नहीं है।",
     "dpd.start-dictionary": "खोज बॉक्स में एक शब्द टाइप करके {dictionary} में खोजें। पृष्ठ पर किसी शब्द पर डबल क्लिक करें या उसे चुनें, तो वह DPD में खुलता है।",
     "dpd.ped-missing": "{word} PED में नहीं है",
     "dpd.ped-alike": "{word} PED में नहीं है: ये समान वर्तनी वाले मुख्य शब्द हैं, जो अन्य शब्द हो सकते हैं।",

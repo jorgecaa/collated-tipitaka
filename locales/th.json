@@ -289,7 +289,7 @@
     "dpd.loading": "กำลังโหลด…",
     "dpd.failed": "ไม่สามารถค้นหาคำนี้ได้ ({reason})",
     "dpd.no-results": "ไม่พบผลลัพธ์สำหรับ {word}",
-    "dpd.view-in-dpd": "ดูใน DPD",
+    "dpd.not-in-dictionary": "{word} ไม่ปรากฏในพจนานุกรม",
     "dpd.start-dictionary": "พิมพ์คำในช่องค้นหาเพื่อค้นหาใน {dictionary} ดับเบิลคลิกหรือเลือกคำบนหน้าเพื่อเปิดใน DPD",
     "dpd.ped-missing": "ไม่มี {word} ใน PED",
     "dpd.ped-alike": "ไม่มี {word} ใน PED: ต่อไปนี้เป็นคำตั้งต้นที่สะกดคล้ายกัน ซึ่งอาจเป็นคำอื่น",

@@ -70,3 +70,20 @@
   window.addEventListener('resize', place);
   place();
 })();
+
+
+// A word double-clicked inside the DoP or CPD page asks the reader to look it up in this same
+// dictionary tab (the parent panel listens for this message and adds it to the tab's history).
+(function () {
+  document.addEventListener('dblclick', function (event) {
+    var target = event.target;
+    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) {
+      return;
+    }
+    var selection = window.getSelection ? window.getSelection().toString().trim() : '';
+    if (!selection || /\s/.test(selection)) { return; }
+    try {
+      window.parent.postMessage({ type: 'tipitaka-frame-word', word: selection }, '*');
+    } catch (e) {}
+  });
+})();
