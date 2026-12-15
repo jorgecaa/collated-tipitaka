@@ -358,9 +358,11 @@ class DpdPanel {
         this.requests = new RequestManager();   // shared lookups and sections, cancelled with the view
         this.viewController = null;
         this.viewSignal = null;
+        this.viewDict = null;         // the tab of the active view
         this.viewPending = false;     // the active view still awaits its answer
         this.pendingParts = 0;        // large sections of the active view still loading
         this.viewInterrupted = false; // hidden while waiting: when shown again, ask again
+        this.tabStates = {};          // dictionary key → {state, text, word} of its last lookup
         this.nextItemId = 0;
         this.dict = 'dpd';      // the tab chosen for the word shown: a word of the page starts in DPD, a typed one in this tab (search)
     }
@@ -924,6 +926,7 @@ class DpdPanel {
         qs('.dpd-brand .dpd-tip-text', this.root).textContent = t('dpd.open-site', { site: d.site.replace(/^https:\/\//, '') });
         qs('.dpd-es-acknowledgement', this.root).hidden = !spanish;
         this.root.setAttribute('dictionary', shown);
+        this.paintStatus();
     }
 
     // marks a tab as lacking an entry for the word shown, a visual cue only: the tab stays selectable
@@ -1107,6 +1110,12 @@ class DpdPanel {
         this.viewController.abort();
         this.viewController = null;
         this.viewSignal = null;
+        const key = this.viewDict;
+        if (key && this.tabStates[key] && this.tabStates[key].state == 'loading') {
+            this.tabStates[key] = Object.assign({}, this.tabStates[key], { state: 'idle', text: '' });
+            if (key == this.dict) this.paintStatus();
+        }
+        this.viewDict = null;
     }
 
     // the entries of the word shown, in the active dictionary; a dictionary without
@@ -1116,6 +1125,7 @@ class DpdPanel {
         if (!item) return;
         const word = item.query, dict = this.dict;
         const signal = this.beginView();
+        this.viewDict = dict;
         const seq = ++this.searchSeq; // a slower earlier answer must not replace a newer one
         this.viewPending = true;
         try {
@@ -1232,14 +1242,15 @@ class DpdPanel {
                 return;
             }
             if (!answer.summary_html && !answer.dpd_html) {
-                this.setStatus(t('dpd.no-results', { word }));
+                this.setStatus(t('dpd.no-results', { word }), false, 'empty');
                 return;
             }
             this.setStatus('');
             item[relayResult] = answer.dpd_html || answer.summary_html;   // DPD's summary repeats the entries: only without them
             this.render(item[relayResult]);
         } catch (err) {
-            if (!isAbortError(err)) throw err;
+            if (isAbortError(err)) return;
+            if (seq == this.searchSeq) this.showLookupError(err);
         } finally {
             if (seq == this.searchSeq) this.viewPending = false;
         }
@@ -1329,7 +1340,7 @@ class DpdPanel {
     // to open the word in DPD; a lookup failure is said in the tab too, not in another one
     showEmpty(key, word, found = {}) {
         this.showDictionary();
-        this.setStatus('');
+        this.setTabState(key, found.failed ? 'error' : 'empty');
         const message = found.failed ? serverMessage(found.failed, 0)
             : key == 'mw' ? t('dpd.mw-missing', { word })
             : key == 'dop' || key == 'cpd' ? t('dpd.no-results', { word })
@@ -1362,11 +1373,38 @@ class DpdPanel {
         this.setLicense(create('div', { class: 'license-line' }, t('dpd.cpd-credit')));
     }
 
-    setStatus(text, loading = false) {
-        this.status.textContent = text;
-        toggle(this.status, !!text);
+    // the status of the active dictionary tab: loading only while its own query waits, error only
+    // when its query fails; switching tab paints the state of that tab (Jorge, 2026-12-15)
+    setStatus(text, loading = false, state = '') {
+        this.setTabState(this.dict, state || (loading ? 'loading' : text ? 'error' : 'ready'), text || '');
+    }
+
+    setTabState(key, state, text = '') {
+        this.tabStates[key] = { state, text, word: this.current ? this.current.query : '' };
+        if (key == this.dict) this.paintStatus();
+    }
+
+    paintStatus() {
+        if (!this.status || !this.root) return;
+        const state = this.tabStates[this.dict] || { state: 'idle', text: '' };
+        const loading = state.state == 'loading';
+        this.status.textContent = state.text;
+        toggle(this.status, !!state.text);
         this.status.classList.toggle('dpd-loading', loading);
         qs('.dpd-search-go', this.root).classList.toggle('dpd-loading', loading);
+        const active = qs('.dpd-tab.active', this.root);
+        qsa('.dpd-tab', this.root).forEach(tab => tab.setAttribute('aria-busy', String(tab === active && loading)));
+        this.root.setAttribute('aria-busy', String(loading));
+    }
+
+    // an unexpected failure of the active lookup: it stays in its tab, never as another tab's state
+    showLookupError(err) {
+        const reason = err && err.message ? err.message : serverMessage(err && err.answer, err && err.status || 0);
+        this.showDictionary();
+        this.closePopup();
+        empty(this.content);
+        hide(empty(this.license));
+        this.setStatus(t('dpd.failed', { reason }), false, 'error');
     }
 
     // the content of the panel replaced by nodes, scrolled to the top
@@ -1390,7 +1428,7 @@ class DpdPanel {
             t('dpd.credit', { ...DPD_CITATION, version: answer.version || '', license: DPD_LICENSE_NAME }) + ' ',
             create('a', { href: DPD_LICENSE, target: '_blank', rel: 'license noopener' }, DPD_LICENSE));
         if (!found) {
-            this.setStatus(t('dpd.no-results', { word: answer.query }));
+            this.setStatus(t('dpd.no-results', { word: answer.query }), false, 'empty');
             this.closePopup();
             append(empty(this.content), setDictionaryHtml(create('div', { class: 'dpd-results' }), suggestionsHtml(answer.query, answer.suggestions)));
             hide(empty(this.license));
@@ -1679,10 +1717,11 @@ class DpdPanel {
         this.viewPending = false;
         this.setContent(info);
         hide(empty(this.license));
-        this.setStatus('');
+        this.tabStates = {};
         this.searchSeq++;   // no word: an answer still coming is not shown, and all tabs are open
         Object.keys(DICTIONARIES).forEach(key => this.setTab(key, null));
         this.showDictionary();
+        this.paintStatus();
     }
 
     // ---------- options ----------
