@@ -383,8 +383,9 @@ class DpdPanel {
     }
     hasTab(key) { return this.tabKeys().includes(key); }
 
-    // the tabs, built again when they change; the dictionary shown, DPD when it is no longer one
+    // the tabs, built again when they change; the active dictionary is DPD when it is no longer a tab
     buildTabs() {
+        if (!this.hasTab(this.dict)) this.dict = 'dpd';
         const tabs = empty(qs('.dpd-tabs', this.root));
         // six tabs: with less side room each, so that they fit in a row
         this.root.classList.toggle('dpd-many-tabs', this.tabKeys().length > 5);
@@ -398,7 +399,7 @@ class DpdPanel {
             tab.disabled = this.enabled === false;
             tabs.appendChild(tab);
         });
-        if (!this.hasTab(this.dict)) this.dict = 'dpd';
+        this.showDictionary();
         document.dispatchEvent(new CustomEvent('dpd-tabs-change'));
     }
     // the tabs are ordered by dragging them: pressed and moved sideways (mouse or touch), a tab follows
@@ -475,12 +476,11 @@ class DpdPanel {
         const kept = this.tabKeys().filter(key => key == 'dpd' || keys.includes(key));
         this.saveTabs(kept.concat(keys.filter(key => !kept.includes(key))));
     }
-    // the tabs in this order, kept as the reader's choice; the dictionary shown stays shown
+    // the tabs in this order, kept as the reader's choice; the active dictionary stays active when
+    // it is still a tab (the build makes it DPD otherwise) and the word shown is rendered in it
     saveTabs(keys) {
         this.saveTabChoice(keys);
-        const shown = this.root.getAttribute('dictionary') || this.dict;
         this.buildTabs();
-        this.showDictionary(this.hasTab(shown) ? shown : this.dict);
         if (this.historyIndex >= 0 && !qs(':scope > .dpd-info', this.content)) this.showEntries();
     }
 
@@ -541,16 +541,16 @@ class DpdPanel {
             // the same, only their names change to the new language, and each keeps its state
             const tabs = qsa('.dpd-tab', this.root);
             if (this.tabKeys().join() != tabs.map(tab => tab.getAttribute('dict')).join()) this.buildTabs();
-            else tabs.forEach(tab => { tab.textContent = DICTIONARIES[tab.getAttribute('dict')].tab; });
-            const shown = this.hasTab(this.root.getAttribute('dictionary')) ? this.root.getAttribute('dictionary') : this.dict;
-            this.showDictionary(shown);
-            if (changedEdition && shown == 'dpd' && this.historyIndex >= 0
+            else {
+                tabs.forEach(tab => { tab.textContent = DICTIONARIES[tab.getAttribute('dict')].tab; });
+                this.showDictionary();
+            }
+            if (changedEdition && this.dict == 'dpd' && this.historyIndex >= 0
                 && !qs(':scope > .dpd-info', this.content)) this.showEntries();
         });
 
         // the tabs of the dictionaries
         this.buildTabs();
-        this.showDictionary();
         this.enableTabDrag();
 
         // header
@@ -871,20 +871,29 @@ class DpdPanel {
 
     // ---------- dictionaries ----------
 
+    // the one way the active dictionary changes: this.dict is the single state, showDictionary paints it
+    // and dpd-tabs-change keeps the mobile reader's list of tabs in step (Jorge, 2026-12-15)
+    setActiveDictionary(key) {
+        if (!DICTIONARIES[key]) return;
+        const changed = key != this.dict;
+        this.dict = key;
+        this.showDictionary();
+        if (changed) document.dispatchEvent(new CustomEvent('dpd-tabs-change'));
+    }
+
     setDictionary(key) {
         const tab = qs(`.dpd-tab[dict=${key}]`, this.root);
         if (!tab) return;
         if (tab.classList.contains('unavailable')) return this.showTabNote(tab); // a click says what the mouse over it says
         if (key == this.dict) return;
-        this.dict = key;
         this.closeMenus();
-        this.showDictionary();
+        this.setActiveDictionary(key);
         if (this.historyIndex >= 0) this.showEntries();   // the same word, in the other dictionary
     }
 
-    // the tab and the name of the dictionary shown: the one chosen, or DPD while the word is not
-    // in the PED or the MW, or the DoP is not available (the choice stays while that word is shown)
-    showDictionary(shown = this.dict) {
+    // the tab and the name of the active dictionary, painted from this.dict, the only state of the tab
+    showDictionary() {
+        const shown = this.dict;
         const spanish = shown == 'dpd' && uiLanguage == 'es';
         const d = spanish ? DPD_SPANISH : DICTIONARIES[shown];
         qsa('.dpd-tab', this.root).forEach(tab => {
@@ -1002,9 +1011,8 @@ class DpdPanel {
         const word = sanskrit ? cleanWord(text.replace(/√/g, '')) : cleanWord(toRoman(cleanWord(text)));
         if (!word) return;
         if (dict != this.dict) {
-            this.dict = dict;
             this.closeMenus();
-            document.dispatchEvent(new CustomEvent('dpd-tabs-change'));   // the mobile reader's list of tabs shows it
+            this.setActiveDictionary(dict);
         }
         if (!this.visible && this.canShow()) this.setVisible(true); // a lookup opens it again
         this.input.value = word;
@@ -1084,7 +1092,9 @@ class DpdPanel {
             // entry for it (a Sanskrit word written as the Pāḷi one is not sent to DPD)
             if (this.dict == 'mw' && item.sanskrit) return this.showMwMissing(word, found);
         }
-        this.showDictionary('dpd');
+        // until phase 2 of the tab plan: a word missing in the active dictionary falls back to DPD,
+        // and the fallback changes the active tab as any tab change does
+        this.setActiveDictionary('dpd');
         const spanish = uiLanguage == 'es';
         const relayResult = spanish ? 'dpdEs' : 'dpd';
         if (item[relayResult]) { this.setStatus(''); this.render(item[relayResult]); return; }
@@ -1138,7 +1148,7 @@ class DpdPanel {
 
     // the PED entries of the word and of its lemmas in DPD
     showPed(word, { entries, alike }) {
-        this.showDictionary('ped');
+        this.showDictionary();
         this.setStatus('');
         const results = create('div', { class: 'ped-results' }, create('div', { class: 'dpd-crosscheck' }, t('dpd.ped-verify-mw')));
         // not the word nor its lemmas: headwords spelt alike, which may be other words
@@ -1163,7 +1173,7 @@ class DpdPanel {
     showPaliSinhala(key, word, { entries, alike }) {
         if (DICTIONARIES[key].myanmar) return this.showPaliMyanmar(key, word, { entries, alike });
         if (DICTIONARIES[key].thai) return this.showPaliThai(key, word, { entries, alike });
-        this.showDictionary(key);
+        this.showDictionary();
         this.setStatus('');
         const results = create('div', { class: 'ps-results' });
         if (alike) results.appendChild(create('div', { class: 'ped-alike' }, t('dpd.ps-alike', { word, dictionary: DICTIONARIES[key].short })));
@@ -1180,7 +1190,7 @@ class DpdPanel {
     // the entries of a Pāḷi–Myanmar dictionary for the word and its lemmas in DPD, as the
     // dictionary prints them: the headword and its gender in bold, the text in Myanmar
     showPaliMyanmar(key, word, { entries, alike }) {
-        this.showDictionary(key);
+        this.showDictionary();
         this.setStatus('');
         const results = create('div', { class: 'ps-results' });
         if (alike) results.appendChild(create('div', { class: 'ped-alike' }, t('dpd.ps-alike', { word, dictionary: DICTIONARIES[key].short })));
@@ -1193,7 +1203,7 @@ class DpdPanel {
     // the entries of the Pāḷi–Thai dictionary for the word and its lemmas in DPD, as the dictionary
     // gives them: the Thai term in bold, its Thai definitions and their English
     showPaliThai(key, word, { entries, alike }) {
-        this.showDictionary(key);
+        this.showDictionary();
         this.setStatus('');
         const results = create('div', { class: 'ps-results' });
         if (alike) results.appendChild(create('div', { class: 'ped-alike' }, t('dpd.ps-alike', { word, dictionary: DICTIONARIES[key].short })));
@@ -1205,7 +1215,7 @@ class DpdPanel {
 
     // the MW entries of the Sanskrit DPD gives for the word, under that Sanskrit
     showMw({ entries, sanskrit }) {
-        this.showDictionary('mw');
+        this.showDictionary();
         this.setStatus('');
         const results = create('div', { class: 'mw-results' }, create('div', { class: 'dpd-crosscheck' }, t('dpd.mw-verify-ped')));
         if (sanskrit) results.appendChild(create('div', { class: 'mw-sanskrit' }, t('dpd.mw-sanskrit', { sanskrit })));
@@ -1218,7 +1228,7 @@ class DpdPanel {
 
     // the MW tab without entries: why, in place of them
     showMwMissing(word, found) {
-        this.showDictionary('mw');
+        this.showDictionary();
         this.closePopup();
         empty(this.content);
         hide(empty(this.license));
@@ -1227,7 +1237,7 @@ class DpdPanel {
 
     // the DoP in a frame, at the lemma of the word
     showDop({ url, site }) {
-        this.showDictionary('dop');
+        this.showDictionary();
         this.setStatus('');
         this.setContent(this.visitNote('A Dictionary of Pāli', site, 'gandhari.org'),
             create('iframe', { class: 'dop-frame', src: url, title: DICTIONARIES.dop.title }));
@@ -1236,7 +1246,7 @@ class DpdPanel {
 
     // the CPD in a frame, at the lemma of the word (the same frame as the DoP's)
     showCpd({ url, site }) {
-        this.showDictionary('cpd');
+        this.showDictionary();
         this.setStatus('');
         this.setContent(this.visitNote('A Critical Pāli Dictionary', site, 'cpd.uni-koeln.de'),
             create('iframe', { class: 'dop-frame', src: url, title: DICTIONARIES.cpd.title }));
