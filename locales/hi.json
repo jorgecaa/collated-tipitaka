@@ -293,6 +293,7 @@
     "dpd.loading": "लोड हो रहा है…",
     "dpd.failed": "शब्द की खोज नहीं हो सकी ({reason})।",
     "dpd.no-results": "{word} के लिए कोई परिणाम नहीं",
+    "dpd.view-in-dpd": "DPD में देखें",
     "dpd.ped-missing": "{word} PED में नहीं है",
     "dpd.ped-alike": "{word} PED में नहीं है: ये समान वर्तनी वाले मुख्य शब्द हैं, जो अन्य शब्द हो सकते हैं।",
     "dpd.ped-verify-mw": "आवश्यक होने पर, Monier-Williams (MW) में संस्कृत सजातीय शब्द से PTS पाठ की पुष्टि की जा सकती है।",

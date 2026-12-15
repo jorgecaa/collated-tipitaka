@@ -293,6 +293,7 @@
     "dpd.loading": "පූරණය වෙමින්…",
     "dpd.failed": "වචනය සෙවීමට නොහැකි විය ({reason}).",
     "dpd.no-results": "{word} සඳහා ප්‍රතිඵල නැත",
+    "dpd.view-in-dpd": "DPD හි බලන්න",
     "dpd.ped-missing": "{word} යන්න PED හි නැත",
     "dpd.ped-alike": "{word} යන්න PED හි නැත: මේවා සමාන අක්ෂර ඇති මූල පද වන අතර වෙනත් වචන විය හැක.",
     "dpd.ped-verify-mw": "අවශ්‍ය විටෙක, Monier-Williams (MW) හි සංස්කෘත සමාන පදයට එරෙහිව PTS පාඨය සත්‍යාපනය කළ හැක.",

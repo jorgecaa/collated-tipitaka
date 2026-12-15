@@ -293,6 +293,7 @@
     "dpd.loading": "লোড হচ্ছে…",
     "dpd.failed": "শব্দটি খোঁজা যায়নি ({reason})।",
     "dpd.no-results": "{word}-এর কোনো ফলাফল নেই",
+    "dpd.view-in-dpd": "DPD-তে দেখুন",
     "dpd.ped-missing": "{word} PED-তে নেই",
     "dpd.ped-alike": "{word} PED-তে নেই: এগুলো একই বানানের শীর্ষশব্দ, যা অন্য শব্দ হতে পারে।",
     "dpd.ped-verify-mw": "প্রয়োজনে Monier-Williams (MW)-এর সংস্কৃত সমগোত্রীয় শব্দের সাথে PTS পাঠ যাচাই করা যেতে পারে।",

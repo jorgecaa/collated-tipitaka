@@ -296,6 +296,7 @@
     "dpd.loading": "Loading…",
     "dpd.failed": "Could not look up the word ({reason}).",
     "dpd.no-results": "No results for {word}",
+    "dpd.view-in-dpd": "View in DPD",
     "dpd.ped-missing": "{word} is not in the PED",
     "dpd.ped-alike": "{word} is not in the PED: these are the headwords spelt alike, which may be other words.",
     "dpd.ped-verify-mw": "Where necessary, the PTS reading may be verified against the Sanskrit cognate in Monier-Williams (MW).",

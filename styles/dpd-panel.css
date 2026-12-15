@@ -255,27 +255,12 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 }
 #dpd-panel .dpd-head .dpd-tab + .dpd-tab { margin-left: 2px; }
 #dpd-panel .dpd-head .dpd-tab:hover { border-color: var(--dpd-primary); }
-#dpd-panel .dpd-head .dpd-tab.unavailable { opacity: 0.35; cursor: default; border-color: var(--dpd-border); }
+#dpd-panel .dpd-head .dpd-tab.unavailable { opacity: 0.55; border-color: var(--dpd-border); }
+#dpd-panel .dpd-head .dpd-tab.unavailable.active { opacity: 1; }
 /* a tab being dragged to another place (enableTabDrag): above the others, following the pointer;
    the line where it will go */
 #dpd-panel .dpd-head .dpd-tab.dragging { position: relative; z-index: 2; cursor: grabbing; opacity: 0.85; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
 #dpd-panel .dpd-tab-drop { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--dpd-primary); pointer-events: none; }
-/* a click on an unavailable tab: why, under it, in the colours of the tooltips */
-#dpd-panel .dpd-tab-note {
-    position: absolute;
-    top: 100%;
-    margin-top: 6px;
-    z-index: 3;
-    padding: 4px 8px;
-    border-radius: 4px;
-    background: var(--dpd-primary);
-    color: var(--dpd-tip-text);
-    box-shadow: 0 2px 4px hsla(0, 0%, 0%, 0.2);
-    font-size: 0.7em;
-    line-height: 1.2;
-    white-space: nowrap;
-    pointer-events: none;
-}
 #dpd-panel .dpd-head .dpd-tab.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 /* in the dark theme the tab shown is blue, white on it 6.6:1 */
 :root[data-theme="dark"] #dpd-panel .dpd-head .dpd-tab.active { background: #0b57d0; border-color: #0b57d0; color: #ffffff; }
@@ -642,6 +627,22 @@ body.dpd-open #dpd-panel { display: -webkit-box; display: -webkit-flex; display:
 
 /* "How to use" */
 #dpd-panel .dpd-info { padding: 10px; line-height: 1.5; }
+
+/* a dictionary without an entry for the word, staying in its tab */
+#dpd-panel .dpd-empty { padding: 12px 10px; line-height: 1.5; }
+#dpd-panel .dpd-empty-message { margin: 0 0 10px; }
+#dpd-panel .dpd-empty-action {
+    padding: 3px 8px;
+    border: 1px solid var(--dpd-primary);
+    border-radius: 7px;
+    background: var(--dpd-primary);
+    color: var(--dpd-button-text);
+    box-shadow: var(--dpd-shadow);
+    font: inherit;
+    font-size: 85%;
+    cursor: pointer;
+}
+#dpd-panel .dpd-empty-action:hover { border-color: var(--dpd-primary-alt); background: var(--dpd-primary-alt); box-shadow: var(--dpd-shadow-hover); }
 
 /* ---------- PED entries (ped.js; the HTML of tools/ped/fetch.py) ---------- */
 #dpd-panel .ped-results { padding: 8px 10px; line-height: 1.5; }

@@ -30,6 +30,7 @@
 // chooses, those of the interface language (DEFAULT_TABS). A word chosen on the page
 // always opens in DPD, whatever tab is open; another tab then shows that same word. A word typed in
 // the search box is looked up in the tab open (Jorge, 2026-12-14). The one exception is a Sanskrit word (of a Sanskrit field), which opens in the MW.
+// A dictionary without the word stays active and shows its empty state, with a way to DPD (Jorge, 2026-12-15).
 // The DPD tab asks the local Spanish edition through the relay when the interface is in Spanish.
 
 import { appSettings, PT } from './settings.js';
@@ -45,7 +46,7 @@ import { cpdPage } from './cpd.js';
 import { renderAnswer, suggestionsHtml } from './dpd-entry.js';
 import { inflectionPattern, localizeDpdTables } from './dpd-tables.js';
 import { paliInflections, paliText } from './pali-fields.js';
-import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle, position } from './dom.js';
+import { qs, qsa, create, append, fromHtml, empty, remove, show, hide, toggle } from './dom.js';
 import { setDictionaryHtml } from './dictionary-html.js';
 import { escapeLayer, LAYER } from './layers.js';
 
@@ -883,9 +884,7 @@ class DpdPanel {
 
     setDictionary(key) {
         const tab = qs(`.dpd-tab[dict=${key}]`, this.root);
-        if (!tab) return;
-        if (tab.classList.contains('unavailable')) return this.showTabNote(tab); // a click says what the mouse over it says
-        if (key == this.dict) return;
+        if (!tab || key == this.dict) return;
         this.closeMenus();
         this.setActiveDictionary(key);
         if (this.historyIndex >= 0) this.showEntries();   // the same word, in the other dictionary
@@ -909,24 +908,13 @@ class DpdPanel {
         this.root.setAttribute('dictionary', shown);
     }
 
-    // the PED, MW or DoP tab unavailable when the word is not in that dictionary, saying why (null:
-    // available; no word, or the word is there)
+    // marks a tab as lacking an entry for the word shown, a visual cue only: the tab stays selectable
+    // and its content says why (null: available, or the word is there)
     setTab(key, why) {
         const tab = qs(`.dpd-tab[dict=${key}]`, this.root), missing = !!why;
         if (!tab) return;
         tab.classList.toggle('unavailable', missing);
-        tab.setAttribute('aria-disabled', String(missing));
         if (why) tab.setAttribute('title', why); else tab.removeAttribute('title');
-        if (!qs('.dpd-tab.unavailable', this.root)) qsa('.dpd-tab-note', this.root).forEach(remove);
-    }
-    // the reason a tab is unavailable, under it for a moment
-    showTabNote(tab) {
-        qsa('.dpd-tab-note', this.root).forEach(remove);
-        const note = create('span', { class: 'dpd-tab-note' }, tab.getAttribute('title'));
-        qs('.dpd-tabs', this.root).appendChild(note);
-        note.style.left = `${Math.max(0, position(tab).left)}px`;
-        clearTimeout(this.tabNoteTimer);
-        this.tabNoteTimer = setTimeout(() => remove(note), 2500);
     }
 
     // the word of a history item and the lemmas DPD gives for it, each once
@@ -1039,11 +1027,12 @@ class DpdPanel {
         qs('.dpd-forward-button', this.root).disabled = this.historyIndex >= this.history.length - 1;
     }
 
-    // the entries of the word of the history shown, in the dictionary shown
+    // the entries of the word of the history shown, in the active dictionary; a dictionary without
+    // the word stays active and shows its empty state (Jorge, 2026-12-15)
     async showEntries() {
-        const item = this.history[this.historyIndex], word = item.query;
+        const item = this.history[this.historyIndex], word = item.query, dict = this.dict;
         const seq = ++this.searchSeq; // a slower earlier answer must not replace a newer one
-        // the tabs of the local dictionaries and the MW, disabled while it is not known whether
+        // the tabs of the local dictionaries and the MW are marked while it is not known whether
         // they have the word; a dictionary that is not a tab is not looked up
         const local = {};
         Object.keys(LOCAL).filter(key => this.hasTab(key)).forEach(key => {
@@ -1069,32 +1058,31 @@ class DpdPanel {
             if (seq == this.searchSeq) this.setTab('cpd', found.failed ? serverMessage(found.failed, 0) : null);
             return found;
         });
-        if (this.dict == 'dop' || this.dict == 'cpd') {
+        if (dict == 'dop' || dict == 'cpd') {
             this.setStatus(t('dpd.loading'), true);
-            const found = await (this.dict == 'dop' ? dop : cpd);
+            const found = await (dict == 'dop' ? dop : cpd);
             if (seq != this.searchSeq) return;
-            if (found.url) return this.dict == 'dop' ? this.showDop(found) : this.showCpd(found);
+            if (found.url) return dict == 'dop' ? this.showDop(found) : this.showCpd(found);
+            return this.showEmpty(dict, word, found);
         }
         // the entries of a local dictionary only for its tab: the other lookups need just its index
-        const entriesOf = LOCAL[this.dict] && local[this.dict]
-            ? () => local[this.dict].then(found => found.headwords.length ? this.localEntriesOf(item, this.dict) : { entries: [] })
-            : this.dict == 'mw' ? () => mw : null;
+        const entriesOf = LOCAL[dict] && local[dict]
+            ? () => local[dict].then(found => found.headwords.length ? this.localEntriesOf(item, dict) : found)
+            : dict == 'mw' ? () => mw : null;
         if (entriesOf) {
             this.setStatus(t('dpd.loading'), true);
             const found = await entriesOf();
             if (seq != this.searchSeq) return;
-            if (found.entries.length) {
-                if (this.dict == 'ped') return this.showPed(word, found);
-                if (LOCAL[this.dict]) return this.showPaliSinhala(this.dict, word, found);
+            if (found.entries && found.entries.length) {
+                if (dict == 'ped') return this.showPed(word, found);
+                if (LOCAL[dict]) return this.showPaliSinhala(dict, word, found);
                 return this.showMw(found);
             }
-            // a word chosen in a Sanskrit field is looked up in the MW only, also when it has no
-            // entry for it (a Sanskrit word written as the Pāḷi one is not sent to DPD)
-            if (this.dict == 'mw' && item.sanskrit) return this.showMwMissing(word, found);
+            return this.showEmpty(dict, word, found);
         }
-        // until phase 2 of the tab plan: a word missing in the active dictionary falls back to DPD,
-        // and the fallback changes the active tab as any tab change does
-        this.setActiveDictionary('dpd');
+        if (dict != 'dpd') return this.showEmpty(dict, word, {});
+        // the Digital Pāḷi Dictionary
+        this.showDictionary();
         const spanish = uiLanguage == 'es';
         const relayResult = spanish ? 'dpdEs' : 'dpd';
         if (item[relayResult]) { this.setStatus(''); this.render(item[relayResult]); return; }
@@ -1226,13 +1214,23 @@ class DpdPanel {
             create('a', { href: MW_LICENSE, target: '_blank', rel: 'license noopener' }, MW_LICENSE)));
     }
 
-    // the MW tab without entries: why, in place of them
-    showMwMissing(word, found) {
+    // the active dictionary has no entry for the word: the tab stays active, says why and offers
+    // to open the word in DPD; a lookup failure is said in the tab too, not in another one
+    showEmpty(key, word, found = {}) {
         this.showDictionary();
-        this.closePopup();
-        empty(this.content);
+        this.setStatus('');
+        const message = found.failed ? serverMessage(found.failed, 0)
+            : key == 'mw' ? t('dpd.mw-missing', { word })
+            : key == 'dop' || key == 'cpd' ? t('dpd.no-results', { word })
+            : this.missingText(key, word);
+        const results = create('div', { class: 'dpd-empty' }, create('p', { class: 'dpd-empty-message' }, message));
+        if (key != 'dpd') {
+            const action = create('button', { type: 'button', class: 'dpd-empty-action' }, t('dpd.view-in-dpd'));
+            action.addEventListener('click', () => this.setDictionary('dpd'));
+            results.appendChild(action);
+        }
+        this.setContent(results);
         hide(empty(this.license));
-        this.setStatus(found.failed ? serverMessage(found.failed, 0) : t('dpd.mw-missing', { word }));
     }
 
     // the DoP in a frame, at the lemma of the word
