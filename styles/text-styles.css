@@ -35,9 +35,10 @@
 .tab-head .close-icon { flex: 0 0 auto; padding-left: 0.5rem; }
 .tab-head .close-icon:hover { font-weight: 900;}
 .tab-head:only-child .close-icon { visibility: visible; } /* the last tab can close the reader back to the start page */
-/* the list of the open and the recently closed tabs: a button next to the tree toggle, with the count */
+/* the list of the recently closed tabs: a button next to the tree toggle, with the count */
 .tab-list-wrap { flex: 0 0 auto; display: flex; align-items: center; position: relative; }
 .tab-list-button { cursor: pointer; }
+.tab-list-button .bar-label { margin-left: 0.35rem; }
 /* the trash button at the right of the tab row: square, icon only */
 .tab-heads button.tab-close-all-button {
     flex: 0 0 auto; align-self: center; box-sizing: border-box;

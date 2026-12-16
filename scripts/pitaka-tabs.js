@@ -456,7 +456,7 @@ export class PitakaTabs {
         // the last text can be closed too: the text area goes back to the start page
         const special = this.special.has(tabId);
         if (!this.tabs.has(tabId)) return false;
-        if (!special) this.rememberClosed(tabId);
+        if (!special && tabId != this.previewTabId) this.rememberClosed(tabId);
         if (this.related && this.related.owner == tabId) this.closeRelated();
         // closing the active tab activates its right neighbour, or the left one when it was the last
         const ids = [...this.tabs.keys()], i = ids.indexOf(tabId);
@@ -521,6 +521,7 @@ export class PitakaTabs {
     // empties the list of recently closed tabs
     cleanHistory() {
         this.closed = [];
+        this.updateTabCount();
         this.save();
     }
     // asks before closing every open tab
@@ -667,13 +668,13 @@ export class PitakaTabs {
             strip.scrollLeft = head.offsetLeft + head.offsetWidth - strip.clientWidth;
         }
     }
-    // every open tab with its whole title, the active one marked; then the closed ones, the latest first
+    // the closed tabs, the latest first
     toggleTabList() {
         if (isVisible(this.tabList)) return this.hideTabList();
         hide(this.tabMenu);
         empty(this.tabList);
-        // with many tabs, a box to find one by its title
-        const filter = this.tabs.size > filterFrom ?
+        // with many closed tabs, a box to find one by its title
+        const filter = this.closed.length > filterFrom ?
             create('input', { class: 'tab-list-filter', type: 'text', placeholder: t('tab.filter') }) : null;
         if (filter) append(this.tabList, filter);
         const heading = key => {
@@ -681,13 +682,6 @@ export class PitakaTabs {
             el.classList.add('tab-list-heading');
             return el;
         };
-        append(this.tabList, heading('tab.list-open'));
-        this.tabs.forEach(([head], tabId) => {
-            append(this.tabList, create('div', { class: tabId == this.activeTabId ? 'tab-list-item active' : 'tab-list-item', 'tab-id': tabId,
-                role: 'menuitem', tabindex: '-1' },
-                childrenOf(head, '.coll-icon, .tab-icon').map(icon => icon.cloneNode(true)),
-                qsa('.head-label > .PT, .head-label > .tab-label', head).map(label => label.cloneNode(true))));
-        });
         if (this.closed.length) append(this.tabList, heading('tab.list-closed'));
         for (let i = this.closed.length - 1; i >= 0; i--) {
             const view = this.closed[i];
@@ -717,6 +711,7 @@ export class PitakaTabs {
     }
     reopenTab(ind) {
         const view = this.closed.splice(ind, 1)[0];
+        this.updateTabCount();
         if (view) this.openView(view);
     }
     // opens a kept view in a tab of its own: a closed tab, or a tab of the last visit;
@@ -916,14 +911,15 @@ export class PitakaTabs {
     navigateTab(tabId, view) {
         const coll = this.appTree.getCollection(view.fileId);
         if (!coll || !this.tabs.has(tabId)) return false;
-        this.rememberClosed(tabId);
+        if (tabId != this.previewTabId) this.rememberClosed(tabId);
         this.createTab(view.fileId, view.title, coll, view.highlight, view.line, tabId);
         this.discardTab(tabId);
+        this.updateTabCount();
         this.save();
         return true;
     }
     updateTabCount() {
-        qs('.tab-count', this.listButton).textContent = this.tabs.size > 1 ? String(this.tabs.size) : '';
+        qs('.tab-count', this.listButton).textContent = this.closed.length ? String(this.closed.length) : '';
         if (this.closeAllButton) this.closeAllButton.disabled = this.tabs.size === 0;
         // with no tab open the area shows the start page, the logo (.home-view); not before restore(),
         // so that the logo does not flash before the kept tabs
@@ -959,7 +955,7 @@ export class PitakaTabs {
         // Until desktop restoration, saving an empty hidden tab set would overwrite its last visit.
         if (!this.restored) return;
         this.keepRelatedPosition();
-        const ids = [...this.tabs.keys()].filter(id => this.files.has(id)); // the texts: the search keeps its own in the address
+        const ids = [...this.tabs.keys()].filter(id => this.files.has(id) && id != this.previewTabId); // the texts: the search keeps its own in the address
         const state = {
             open: ids.map(id => this.viewToKeep(id)), active: ids.indexOf(this.activeTabId), closed: this.closed,
             related: [...this.relatedPositions]
