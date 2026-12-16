@@ -14,7 +14,7 @@ import { ScanViewer, scanButton } from './scan-viewer.js';
 import { pageFraction } from './scan-anchor.js';
 import { qs, fromHtml, create, insertBefore, slide, toggle } from './dom.js';
 import { pageDividers, dividerMarks } from './note-tag.js';
-import { keepReadingThrough } from './reading-anchor.js';
+import { keepReadingThrough, jumpReading } from './reading-anchor.js';
 import { fitPanels } from './reading-width.js';
 import { bookOf } from './tree-book.js';
 import { TextProcessor } from './pali-script.js';
@@ -188,7 +188,7 @@ class ScanPanel {
     // done at most every FOLLOW_INTERVAL ms, the last time after the scroll ends (a throttle with
     // a trailing call), in an animation frame.
     onTextScroll(fd) {
-        if (!document.documentElement.contains(fd.root)) return;
+        if (!document.documentElement.contains(fd.root) || !fd.root.getClientRects().length) return;
         this.lastText = fd;
         if (!this.visible) return;
         if (!this.anchorRaf && !this.pinned && !this.heldMark && this.range && this.range.fd === fd) {
@@ -359,6 +359,7 @@ class ScanPanel {
         fd.userScrolled = true; // stop any pending initial placement (scrollToDiv) from overriding the jump
         const scrollRoot = fd.scrollRoot;
         scrollRoot.scrollTop += divider.getBoundingClientRect().top - scrollRoot.getBoundingClientRect().top;
+        jumpReading(scrollRoot); // the jump wins over the reading anchor kept when the panel opened
         const aligned = divider.getBoundingClientRect().top <= scrollRoot.getBoundingClientRect().top + READING_MARGIN;
         if (aligned) {
             this.heldMark = null;

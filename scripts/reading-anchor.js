@@ -73,6 +73,18 @@ export function keepReadingThrough(change) {
     change();
     settle(held);
 }
+// A deliberate jump to a place (a page divider): stops a pending keepReadingThrough and takes the
+// place at the top of the pane as the one kept, so that neither the settling nor a width change
+// puts back the line that was being read before the jump.
+export function jumpReading(pane) {
+    if (settling) settling.stop();
+    const place = places.get(pane);
+    if (!place) return;
+    const anchor = partAnchor(pane);
+    if (!anchor) return;
+    Object.assign(place, { width: pane.clientWidth, ind: anchor.line.getAttribute('line-ind'),
+        offset: anchor.offset, part: anchor.part, scrolled: pane.scrollTop });
+}
 // The same for what is added under the text of each line or taken from there (the translations): the line
 // keeps its distance from the top, since the part of it read is no longer the same; one read in what is
 // taken away ends with the last rows of its text in view.

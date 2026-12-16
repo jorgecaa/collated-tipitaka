@@ -197,8 +197,7 @@ export class ScanViewer {
             const fit = this.fit === 'page' ? Math.min(availableWidth / width, view.offsetHeight / height) : availableWidth / width;
             const scale = fit * this.zoom / 100;
             Object.assign(this.stage.style, {
-                width: `${Math.floor(width * scale)}px`, height: `${Math.floor(height * scale)}px`,
-                marginTop: `${Math.max(0, Math.floor((view.offsetHeight - height * scale) / 2))}px`
+                width: `${Math.floor(width * scale)}px`, height: `${Math.floor(height * scale)}px`
             });
             Object.assign(this.image.style, {
                 width: `${naturalWidth * scale}px`, height: `${naturalHeight * scale}px`,
