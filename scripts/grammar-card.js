@@ -14,7 +14,7 @@ import { t, uiLanguage } from './i18n.js';
 import { create, empty, append, fromHtml, hide, insertAfter, isVisible, on, prepend, qs, qsa } from './dom.js';
 import { cleanWord, toRoman } from './dpd-word.js';
 import { grammarCase, grammarNotation } from './dpd-tables.js';
-import { apparatusPopup, bindWordZoom, byTouch, dismissOn, placePopup, selecting, visibleRight, wordZoomButton } from './apparatus-popup.js';
+import { apparatusPopup, bindWordZoom, byTouch, dismissOn, placePopup, selecting, wordZoomButton } from './apparatus-popup.js';
 import { dpdPanel } from './dpd-panel.js';
 import { popupFoot, reportDialog } from './report-dialog.js';
 import { ncpedSenses, preloadNcped } from './ncped.js';
@@ -159,7 +159,7 @@ class GrammarCard {
         on(this.root, 'click', '.rp-open', () => { this.hideNow(); reportDialog.open(this.word); });
         // dragged by its bar, resized from its corner, with the red pin and the close button
         makePopupFrame(this.root, {
-            handle: '.pf-bar', right: visibleRight,
+            handle: '.pf-bar', right: () => window.innerWidth,
             onPin: pinned => { this.pinned = pinned; },
             onClose: () => this.close(),
             onEnd: () => { if (!this.root.matches(':hover')) this.scheduleHide(); },

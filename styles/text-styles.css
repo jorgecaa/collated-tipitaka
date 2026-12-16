@@ -107,7 +107,7 @@ w.collated, .collated-gap { cursor: help; }
 body.apparatus-hidden w.collated, body.apparatus-hidden .collated-gap { text-decoration: none; cursor: auto; }
 body.apparatus-hidden n.collation { display: none; }
 #apparatus-popup, #grammar-card {
-    position: fixed; z-index: 200; max-width: min(26rem, calc(100vw - 16px)); padding: 0.4rem 0.6rem;
+    position: fixed; z-index: 920; max-width: min(26rem, calc(100vw - 16px)); padding: 0.4rem 0.6rem;
     background-color: var(--main-bcolor); color: var(--main-color); text-align: left; font-size: 0.9rem;
     border: 1px solid var(--ink);
 }
@@ -183,14 +183,14 @@ body.pf-busy { -webkit-user-select: none; user-select: none; }
 #apparatus-popup .ap-edition .ap-reading, #apparatus-popup .ap-edition .ap-silence { color: var(--scan-link-color); }
 .word-zoom { margin-left: 0.2em; padding: 0.1em 0.25em; border: 0; background: transparent; color: inherit;
     font-size: 0.8em; cursor: zoom-in; }
-#reading-zoom { position: fixed; z-index: 210; box-sizing: border-box; pointer-events: none;
+#reading-zoom { position: fixed; z-index: 930; box-sizing: border-box; pointer-events: none;
     padding: 0.2em 0.4em; font-size: 4rem; line-height: 1.3; overflow-wrap: break-word;
     background-color: var(--main-bcolor); border: 1px solid var(--ink); }
 /* where the lemma differs from its readings (reading-diff.js); a plain underline before Chrome 57 */
 #apparatus-popup .ap-diff { text-decoration: underline; text-decoration-color: var(--diff-color); text-decoration-thickness: 2px; }
 /* the scanned page of a reading (edition-scan.js), beside the apparatus popup */
 #edition-scan {
-    position: fixed; z-index: 210; display: flex; flex-direction: column; box-sizing: border-box;
+    position: fixed; z-index: 920; display: flex; flex-direction: column; box-sizing: border-box;
     background-color: var(--paper); color: var(--ink); border: 1px solid var(--ink); text-align: left;
 }
 #edition-scan .es-head { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--ink); font-size: 0.85rem; }

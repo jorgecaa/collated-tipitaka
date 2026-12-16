@@ -331,7 +331,7 @@ class ApparatusPopup {
         // dragged by its bar, resized from its corner; the close button closes only the popup,
         // a pinned scan stays open
         makePopupFrame(this.root, {
-            handle: '.pf-bar', right: visibleRight,
+            handle: '.pf-bar', right: () => window.innerWidth,
             onPin: pinned => { this.pinned = pinned; },
             onClose: () => this.close(),
             onEnd: () => { if (!this.root.matches(':hover')) this.scheduleHide(); },

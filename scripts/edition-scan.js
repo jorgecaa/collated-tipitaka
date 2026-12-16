@@ -521,7 +521,7 @@ class EditionScan {
         });
         append(controls, popupButtons(false));
         makePopupFrame(this.root, {
-            handle: '.es-head', right: visibleRight,
+            handle: '.es-head', right: () => window.innerWidth,
             onPin: locked => { this.locked = locked; },
             onClose: () => this.close(true),
             onResize: () => this.viewer.resize(),
