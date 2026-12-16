@@ -42,6 +42,7 @@ class ScanPanel {
         this.range = null;        // {fd, start, end} dividers bounding the page being followed
         this.pageText = null;     // the text (FileDisplay) whose page is shown
         this.pinned = false;      // the pin: the page stays, the text no longer moves it
+        this.returnTo = null;     // restores the split when a scan opened from a related text closes
     }
 
     init() {
@@ -169,9 +170,15 @@ class ScanPanel {
         });
         qs('#scan-toggle').classList.toggle('active', !!v);
         qs('#scan-toggle').setAttribute('aria-pressed', String(!!v));
-        if (v) this.viewer.resize();
-        else this.viewer.stopDrag();
-        if (v && this.lastText) this.onTextScroll(this.lastText);
+        if (v) {
+            this.viewer.resize();
+            if (this.lastText) this.onTextScroll(this.lastText);
+        } else {
+            this.viewer.stopDrag();
+            const restore = this.returnTo;
+            this.returnTo = null;
+            if (restore) restore();
+        }
     }
 
     // ---------- from the text ----------

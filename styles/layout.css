@@ -233,8 +233,10 @@ body.single-language .lang-toggle { display: none !important; }
     box-sizing: border-box; display: flex; align-items: center; justify-content: center;
     width: 1.6rem; height: 1.6rem; margin: 0; padding: 0;
     border: 0; border-radius: 0; line-height: 1; font-size: 0.8rem;
-    background: #c62828; color: #fff;
+    background: #c62828; color: #fff; opacity: 0.15; transition: opacity 0.15s;
 }
+.related-panel > .related-close:hover, .tab-contents > .pane-close-left:hover,
+.related-panel > .related-close:focus-visible, .tab-contents > .pane-close-left:focus-visible { opacity: 1; }
 .tab-contents > .pane-close-left { display: none; right: calc(50% + 16px); }
 .tab-contents.with-related > .pane-close-left, .tab-contents.with-subcommentary > .pane-close-left { display: flex; }
 .tab-contents.stacked > .pane-close-left { right: 16px; }

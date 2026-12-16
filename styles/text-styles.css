@@ -26,22 +26,35 @@
 .tab-head .head-label {text-overflow: ellipsis;  white-space: nowrap;  overflow: hidden;  min-width: 0; flex: 1 1 auto; display: inline-block;}
 .tab-head[view=columns] .head-label { flex: 0 1 auto; max-width: 10rem;}
 .tab-head .coll-icon, .tab-list .coll-icon { padding-right: 5pt; font-family: 'Noto Sans', sans-serif; }
+.tab-head .coll-icon.A, .tab-head .coll-icon.T,
+.tab-list .coll-icon.A, .tab-list .coll-icon.T { color: var(--scan-link-color); font-weight: 600; }
+.tab-head.active .coll-icon.A, .tab-head.active .coll-icon.T { color: #ffd000; }
+:root[data-theme="dark"] .tab-head.active .coll-icon.A, :root[data-theme="dark"] .tab-head.active .coll-icon.T { color: #7a5c00; }
 /* the letter of the collection only when it says something: commentary, subcommentary, other texts */
 .tab-head .coll-icon.M, .tab-list .coll-icon.M { display: none; }
 .tab-head .close-icon { flex: 0 0 auto; padding-left: 0.5rem; }
 .tab-head .close-icon:hover { font-weight: 900;}
-.tab-head:only-child .close-icon { visibility: hidden !important; } /* the last tab cannot be closed */
-/* at the end of the row: the list of the open and the recently closed tabs, with the number of open tabs */
-.tab-actions { flex: 0 0 auto; display: flex; align-items: center; position: relative; }
-.tab-list-button { cursor: pointer; padding: 0.35rem 0.7rem; white-space: nowrap; border: 0; background: transparent; color: var(--tree-way-color); font: inherit; font-size: 0.9rem; } /* no taller than the tabs: the bar keeps the sidebar's height */
+.tab-head:only-child .close-icon { visibility: visible; } /* the last tab can close the reader back to the start page */
+/* the list of the open and the recently closed tabs: a button next to the tree toggle, with the count */
+.tab-list-wrap { flex: 0 0 auto; display: flex; align-items: center; position: relative; }
+.tab-list-button { cursor: pointer; }
+/* the trash button at the right of the tab row: square, icon only */
+.tab-heads button.tab-close-all-button {
+    flex: 0 0 auto; align-self: center; box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.8rem; height: 1.8rem; margin: 0 4px 0 4px; padding: 0;
+    border: 1px solid #c62828; border-radius: 0;
+    background-color: #c62828; color: #fff; line-height: 1; cursor: pointer;
+}
+.tab-heads button.tab-close-all-button:hover, .tab-heads button.tab-close-all-button:focus-visible {
+    background-color: #a31f1f; border-color: #a31f1f; color: #fff;
+}
+.tab-heads button.tab-close-all-button:disabled { opacity: 0.4; cursor: default; }
 /* the keyboard's focus on a tab or an item of the tab menus: inside it, where the row clips it */
 .tab-head:focus-visible, .tab-list-item:focus-visible, .tab-menu-item:focus-visible { outline-offset: -2px; box-shadow: none; }
-.tab-list-button:hover { background-color: var(--accent-bg); color: var(--accent-text); }
-.tab-list-button .tab-count { font-size: 0.85em; padding-right: 0.3rem; font-family: 'Noto Sans', sans-serif; }
+.tab-list-button .tab-count { font-size: 0.85em; padding-left: 0.3rem; font-family: 'Noto Sans', sans-serif; }
 .tab-list-button .tab-count:empty { display: none; }
-/* columns: the heads keep the width of their columns, the button sits over the end of the last one */
-.tab-heads[view=columns] .tab-actions { position: absolute; top: 0; right: 0; bottom: 0; background-color: var(--paper); }
-.tab-heads[view=columns] .tab-head:last-child { padding-right: 3rem; }
+.tab-list-wrap .tab-list { left: 0; right: auto; }
 .tab-list, .tab-menu { position: absolute; top: 100%; right: 0; z-index: 20; min-width: 15rem; max-width: 80vw; max-height: 60vh; overflow-y: auto;
     text-align: left; background-color: var(--paper); color: var(--ink); border: 1px solid var(--ink); }
 .tab-list-filter { display: block; box-sizing: border-box; width: calc(100% - 1rem); margin: 0.5rem; padding: 0.3rem 0.5rem; font: inherit;
@@ -51,7 +64,7 @@
 .tab-list-item, .tab-menu-item { cursor: pointer; padding: 0.4rem 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tab-menu-item { display: block; font-style: normal; }
 .tab-list-item:hover, .tab-list-item.active, .tab-menu-item:hover { background-color: var(--accent-bg); color: var(--accent-text); }
-.tab-list-close-all { display: block; font-style: normal; border-top: 1px solid var(--ink); }
+.tab-list-clean { display: block; font-style: normal; border-top: 1px solid var(--ink); }
 /* the menu of a tab (right click): placed at the mouse */
 .tab-menu { top: 0; right: auto; min-width: 12rem; }
 .tab-list-item.disabled, .tab-menu-item.disabled { opacity: 0.4; pointer-events: none; }
@@ -599,8 +612,9 @@ pb.silent { cursor: default; }
     box-sizing: border-box; display: flex; align-items: center; justify-content: center;
     width: 1.6rem; height: 1.6rem; margin: 0; padding: 0;
     border: 0; border-radius: 0; line-height: 1; font-size: 0.8rem;
-    background: #c62828; color: #fff;
+    background: #c62828; color: #fff; opacity: 0.15; transition: opacity 0.15s;
 }
+#scan-panel > .scan-close:hover, #scan-panel > .scan-close:focus-visible { opacity: 1; }
 @media screen and (max-width: 50em) {
     #scan-panel > .scan-close { right: 10px; }
 }

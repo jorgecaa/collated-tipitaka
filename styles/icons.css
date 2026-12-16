@@ -46,6 +46,7 @@
 .icon-folders::before { content: "\e33f"; }
 .icon-grip-horizontal::before { content: "\e0ea"; }
 .icon-hand::before { content: "\e1d7"; }
+.icon-history::before { content: "\e1f5"; }
 .icon-info::before { content: "\e0f9"; }
 .icon-languages::before { content: "\e0fe"; }
 .icon-link::before { content: "\e102"; }
@@ -67,6 +68,7 @@
 .icon-sun::before { content: "\e178"; }
 .icon-sun-moon::before { content: "\e2b2"; }
 .icon-tag::before { content: "\e17f"; }
+.icon-trash-2::before { content: "\e18e"; }
 .icon-type::before { content: "\e198"; }
 .icon-wrench::before { content: "\e1b1"; }
 .icon-x::before { content: "\e1b2"; }

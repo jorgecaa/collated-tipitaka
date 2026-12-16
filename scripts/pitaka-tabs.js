@@ -50,17 +50,25 @@ export class PitakaTabs {
         this.strip = create('div', { class: 'tab-strip', role: 'tablist', 'aria-label': t('tab.list-open'),
             'data-i18n-label': 'tab.list-open' });
         append(this.heads, this.strip);
-        const actions = create('div', { class: 'tab-actions' });
-        append(this.heads, actions);
-        // at the end of the row: the open tabs, and the recently closed ones to reopen
-        this.listButton = create('button', { type: 'button', class: 'tab-list-button', title: t('tab.list'),
+        // the square trash button at the right of the tab row: closes every tab after confirmation
+        this.closeAllButton = create('button', { type: 'button', class: 'button tab-close-all-button',
+            title: t('tab.close-all-title'), 'data-i18n-title': 'tab.close-all-title', 'data-i18n-label': 'tab.close-all-title' },
+            create('i', { class: 'icon icon-trash-2', 'aria-hidden': 'true' }));
+        append(this.heads, this.closeAllButton);
+        this.closeAllButton.addEventListener('click', () => this.confirmCloseAll());
+        // the open tabs and the recently closed ones, in a button next to the tree toggle of the top bar
+        this.listButton = create('button', { type: 'button', class: 'button tab-list-button', title: t('tab.list'),
             'data-i18n-title': 'tab.list', 'data-i18n-label': 'tab.list',
             'aria-expanded': 'false', 'aria-controls': 'tab-list' },
-            create('span', { class: 'tab-count' }), create('i', { class: 'icon icon-chevron-down', 'aria-hidden': 'true' }));
-        append(actions, this.listButton);
+            create('i', { class: 'icon icon-history', 'aria-hidden': 'true' }),
+            create('span', { class: 'bar-label UT', 'data-i18n': 'tab.history' }, t('tab.history')), create('span', { class: 'tab-count' }));
         this.tabList = hide(create('div', { class: 'tab-list', id: 'tab-list', role: 'menu', 'aria-label': t('tab.list'),
             'data-i18n-label': 'tab.list' }));
-        append(actions, this.tabList);
+        const listWrap = create('div', { class: 'tab-list-wrap' });
+        append(listWrap, this.listButton, this.tabList);
+        const treeToggle = qs('#tree-toggle');
+        if (treeToggle) insertBefore(listWrap, treeToggle.nextSibling);
+        else append(this.heads, listWrap);
         this.tabMenu = hide(create('div', { class: 'tab-menu', role: 'menu' })); // right click on a tab
         append(this.heads, this.tabMenu);
         this.setTCView(appSettings.get('tabViewFormat')); // default view
@@ -73,13 +81,42 @@ export class PitakaTabs {
         const display = related?.display;
         const collection = display?.loaded && this.appTree.getCollection(related.fileId);
         if (!collection) return false;
+        const left = related.leftCommentary;
+        // remember the split to put it back when the scan closes
+        const split = {
+            owner: related.owner,
+            left: left ? { fileId: left.fileId, title: left.title, collection: left.display.collection.collObj } : null,
+            right: { fileId: related.fileId, title: related.title, collection: display.collection.collObj },
+        };
         const { line } = display.readingPosition();
         const highlight = display.highlight;
         this.closeRelated();
         if (this.curTCView == 'disabled') this.useTabs();
         this.newTab(related.fileId, related.title, collection, highlight, { line, inNewTab: true });
+        const openedTab = this.activeTabId;
         scanPanel.setVisible(true);
+        scanPanel.returnTo = () => this.restoreBesideSplit(split, openedTab);
         return true;
+    }
+    // closes the scan's temporary tab and puts back the reader's split (commentary beside the text,
+    // or subcommentary beside the commentary)
+    async restoreBesideSplit(split, openedTab) {
+        if (!this.tabs.has(split.owner) || !this.tabs.has(openedTab)) return;
+        if (this.activeTabId !== openedTab) return;
+        this.removeTab(openedTab);
+        if (!this.tabs.has(split.owner)) return;
+        this.showTab(split.owner);
+        const part = info => () => Promise.resolve({ title: info.title, highlight: {}, line: 0, offset: 0 });
+        if (split.left) {
+            await this.openRelated(this.files.get(split.owner), split.left.fileId, split.left.title,
+                split.left.collection, part(split.left));
+            if (!this.tabs.has(split.owner)) return;
+        }
+        if (split.right) {
+            const source = split.left ? this.related?.display : this.files.get(split.owner);
+            if (source) await this.openRelated(source, split.right.fileId, split.right.title,
+                split.right.collection, part(split.right));
+        }
     }
     // a click on a paragraph number of a text with its commentary (or a commentary with its
     // subcommentary) beside it: both texts go to that paragraph, each with it at the top of its pane
@@ -119,21 +156,21 @@ export class PitakaTabs {
         scanPanel.openBeside = () => this.openBesideWithScan();
         this.commentaryButton.addEventListener('click', e =>
             this.files.get(this.activeTabId)?.collection.openRelatedText(this.commentaryKind || 'a', Util.wantsNewTab(e)));
-        on(this.heads, 'click', '.tab-list-button', () => this.toggleTabList());
-        on(this.heads, 'click', '.tab-list-item', (e, item) => {
+        this.listButton.addEventListener('click', () => this.toggleTabList());
+        on(this.tabList, 'click', '.tab-list-item', (e, item) => {
             // chosen from the keyboard (Enter or Space: a click without a pointer, detail 0)
             const keyboard = !e.detail && this.tabList.contains(document.activeElement);
             if (item.classList.contains('disabled')) return;
             this.hideTabList();
-            if (item.classList.contains('tab-list-close-all')) {
-                this.closeAllTabs();
+            if (item.classList.contains('tab-list-clean')) {
+                this.cleanHistory();
                 if (keyboard) this.listButton.focus();
             } else if (item.hasAttribute('tab-id')) this.showTab(item.getAttribute('tab-id'));
             else this.reopenTab(Number(item.getAttribute('closed-ind')));
             if (keyboard && this.tabs.has(this.activeTabId)) this.tabs.get(this.activeTabId)[0].focus();   // not lost on the page
         });
-        on(this.heads, 'input', '.tab-list-filter', (e, input) => this.filterTabList(input.value));
-        on(this.heads, 'keydown', '.tab-list-filter', e => {
+        on(this.tabList, 'input', '.tab-list-filter', (e, input) => this.filterTabList(input.value));
+        on(this.tabList, 'keydown', '.tab-list-filter', e => {
             if (e.key == 'Enter') {
                 const item = childrenOf(this.tabList, '.tab-list-item').find(isVisible);
                 if (item) item.click();
@@ -391,14 +428,10 @@ export class PitakaTabs {
         }
     }
     removeTab(tabId, force = false) {
-        // the last text stays; a tab of the search results can always be closed (it is not reopened);
-        // force closes the last text too (closeAllTabs)
+        // the last text can be closed too: the text area goes back to the start page
         const special = this.special.has(tabId);
-        if (!this.tabs.has(tabId) || (!force && this.tabs.size <= 1 && !special)) return false;
-        if (!special) {
-            this.closed.push(this.viewToKeep(tabId));
-            if (this.closed.length > maxClosed) this.closed.shift();
-        }
+        if (!this.tabs.has(tabId)) return false;
+        if (!special) this.rememberClosed(tabId);
         if (this.related && this.related.owner == tabId) this.closeRelated();
         // closing the active tab activates its right neighbour, or the left one when it was the last
         const ids = [...this.tabs.keys()], i = ids.indexOf(tabId);
@@ -413,6 +446,12 @@ export class PitakaTabs {
         }
         this.updateTabCount();
         this.save();
+    }
+    // keeps the view of a text tab among the recently closed ones, for the History button
+    rememberClosed(tabId) {
+        if (!this.files.has(tabId) || !this.views.has(tabId)) return;
+        this.closed.push(this.viewToKeep(tabId));
+        if (this.closed.length > maxClosed) this.closed.shift();
     }
     // takes a tab out of the row, without keeping it among the closed ones
     discardTab(tabId) {
@@ -431,8 +470,36 @@ export class PitakaTabs {
         if (toClose.includes(this.activeTabId)) this.showTab(tabId);
         toClose.forEach(id => this.removeTab(id));
     }
-    // every open tab is closed, the last one too (the menu of open tabs): the text area goes back to
-    // the start page; the texts stay among the recently closed ones
+    // empties the list of recently closed tabs
+    cleanHistory() {
+        this.closed = [];
+        this.save();
+    }
+    // asks before closing every open tab
+    confirmCloseAll() {
+        if (!this.tabs.size) return;
+        let dialog = document.getElementById('close-tabs-dialog');
+        if (!dialog) {
+            dialog = create('dialog', { id: 'close-tabs-dialog', 'aria-labelledby': 'close-tabs-title' });
+            document.body.appendChild(dialog);
+            dialogPolyfill.registerDialog(dialog);
+        }
+        const button = (text, cls, action) => {
+            const b = create('button', { type: 'button', class: cls }, text);
+            b.addEventListener('click', () => { dialog.close(); if (action) action(); });
+            return b;
+        };
+        const cancel = button(t('tab.cancel'), '', null);
+        empty(dialog).appendChild(create('div', { class: 'rp-form' },
+            create('h2', { class: 'rp-title', id: 'close-tabs-title' }, t('tab.close-all-title')),
+            create('p', {}, t('tab.close-all-text')),
+            create('div', { class: 'rp-buttons' }, cancel,
+                button(t('tab.close-all-confirm'), 'rp-send', () => this.closeAllTabs()))));
+        dialog.showModal();
+        cancel.focus();
+    }
+    // closes every open tab, the last one too: the text area goes back to the start page; the
+    // texts stay among the recently closed ones
     closeAllTabs() {
         const ids = [...this.tabs.keys()].filter(id => id != this.activeTabId);
         if (this.tabs.has(this.activeTabId)) ids.push(this.activeTabId);
@@ -579,15 +646,15 @@ export class PitakaTabs {
             append(this.tabList, create('div', { class: 'tab-list-item', 'closed-ind': i, role: 'menuitem', tabindex: '-1' },
                 PitakaTabs.getCollIcon(view.fileId, this.appTree.getCollection(view.fileId)), PT(tabTitle(view.title))));
         }
-        const closeAll = UT('tab.close-all');
-        closeAll.classList.add('tab-list-item', 'tab-list-close-all');
-        if (!this.tabs.size) {
-            closeAll.classList.add('disabled');
-            closeAll.setAttribute('aria-disabled', 'true');
+        const clean = UT('tab.clean-history');
+        clean.classList.add('tab-list-item', 'tab-list-clean');
+        if (!this.closed.length) {
+            clean.classList.add('disabled');
+            clean.setAttribute('aria-disabled', 'true');
         }
-        closeAll.setAttribute('role', 'menuitem');
-        closeAll.setAttribute('tabindex', '-1');
-        append(this.tabList, closeAll);
+        clean.setAttribute('role', 'menuitem');
+        clean.setAttribute('tabindex', '-1');
+        append(this.tabList, clean);
         show(this.tabList);
         this.listButton.setAttribute('aria-expanded', 'true');
         if (filter) filter.focus();
@@ -596,7 +663,7 @@ export class PitakaTabs {
     // the titles are compared without diacritics or case, in the script they are shown in
     filterTabList(text) {
         const query = foldText(text);
-        childrenOf(this.tabList, '.tab-list-item:not(.tab-list-close-all)').forEach(item => {
+        childrenOf(this.tabList, '.tab-list-item:not(.tab-list-clean)').forEach(item => {
             const label = childrenOf(item, '.PT, .tab-label').map(el => el.textContent).join('');
             toggle(item, foldText(label).includes(query));
         });
@@ -802,6 +869,7 @@ export class PitakaTabs {
     navigateTab(tabId, view) {
         const coll = this.appTree.getCollection(view.fileId);
         if (!coll || !this.tabs.has(tabId)) return false;
+        this.rememberClosed(tabId);
         this.createTab(view.fileId, view.title, coll, view.highlight, view.line, tabId);
         this.discardTab(tabId);
         this.save();
@@ -809,6 +877,7 @@ export class PitakaTabs {
     }
     updateTabCount() {
         qs('.tab-count', this.listButton).textContent = this.tabs.size > 1 ? String(this.tabs.size) : '';
+        if (this.closeAllButton) this.closeAllButton.disabled = this.tabs.size === 0;
         // with no tab open the area shows the start page, the logo (.home-view); not before restore(),
         // so that the logo does not flash before the kept tabs
         if (this.restored) this.root.classList.toggle('no-tabs', this.tabs.size == 0);
@@ -901,8 +970,11 @@ export class PitakaTabs {
         return this.tabs.size;
     }
     static getCollIcon(fileId, collection) {
-        const cls = collection.n.find(val => val[2] == fileId)[0].charAt(0).toUpperCase();
-        const key = collectionNames.get(cls);
+        const entry = collection && collection.n && collection.n.find(val => val[2] == fileId);
+        const kind = entry ? entry[0].charAt(0).toLowerCase() : 'm';
+        // commentary (aṭṭhakathā) shows A, subcommentary (ṭīkā and anuṭīkā) shows T
+        const cls = kind == 'a' ? 'A' : kind == 't' ? 'T' : kind == 'e' ? 'E' : 'M';
+        const key = collectionNames.get(cls) || 'tab.collection-m';
         return create('span', { class: `${cls} coll-icon`, title: t(key), 'data-i18n-title': key }, cls);
     }
     setTCView(newView) {
