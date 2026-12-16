@@ -30,7 +30,7 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] M/A/T buttons open the matching collection file.
 - [ ] Columns mode opens two or three files side by side.
 - [ ] Single view is the default.
-- [ ] Tabbed view: a click opens the text in a tab of its own (or goes to the tab already showing that sutta); no tab is replaced.
+- [ ] Tabbed view: a click replaces the active tab's text with the new one (or goes to the tab already showing that sutta); Ctrl+click or middle click opens a tab of its own.
 - [ ] Tabbed view: the name of the tab follows the sutta read as the text is scrolled, also in a commentary; asking again for the first sutta goes back to its start; after reload the name is the same.
 - [ ] Tabbed view: Ctrl+click or middle click on a tree item opens a new tab; a direct link opens in a new tab.
 - [ ] Tabbed view: tabs drag to another place; right click closes a tab, the others or those to the right; middle click closes.

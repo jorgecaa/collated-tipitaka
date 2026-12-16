@@ -265,7 +265,7 @@ a.button, button.button {
     vertical-align: super;
 }
 
-#search-button, #apparatus-toggle, #translation-toggle, #commentary-toggle, #tree-toggle { flex: 0 0 auto; white-space: nowrap; font-size: inherit; background-color: var(--paper); color: var(--ink); }
+#apparatus-toggle, #translation-toggle, #commentary-toggle, #tree-toggle { flex: 0 0 auto; white-space: nowrap; font-size: inherit; background-color: var(--paper); color: var(--ink); }
 
 /* Tree toggle: a compact sidebar icon, with a visible action when the tree is open. */
 #tree-toggle .panel-icon {
@@ -279,12 +279,13 @@ a.button, button.button {
 #tree-toggle.tree-open { padding-left: 0.6rem; padding-right: 0.6rem; font-weight: 600; }
 #tree-toggle.tree-open .tree-toggle-label { display: inline; margin-left: 0.4em; font-size: 0.85em; }
 
-a.button:hover, #search-bar-div .button:hover, .title-bar .button:hover, .pane-close:hover, #search-button:hover, #apparatus-toggle:hover, #translation-toggle:hover, #tree-toggle:hover, #tree-toggle.tree-open {
+a.button:hover, #search-bar-div .button:hover, .title-bar .button:hover, .pane-close:hover, #apparatus-toggle:hover, #translation-toggle:hover, #tree-toggle:hover, #tree-toggle.tree-open {
     background-color: var(--accent-bg);
     color: var(--accent-text);
 }
 
-#search-bar-div #commentary-toggle:disabled, #search-bar-div #scan-toggle:disabled { opacity: 0.5; cursor: default; background-color: var(--paper); color: var(--ink); }
+#search-bar-div #commentary-toggle:disabled, #search-bar-div #scan-toggle:disabled,
+#search-bar-div #subnum-toggle:disabled { opacity: 0.5; cursor: default; background-color: var(--paper); color: var(--ink); }
 
 #options-dialog {
     position: fixed;

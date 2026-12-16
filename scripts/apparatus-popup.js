@@ -65,7 +65,7 @@ export function dismissOn(popup) {
 
 // the card causes whose witness's form the note gives: no variant is made (foureditions `unknown`)
 const FORM_CAUSES = ['spelling', 'vowel', 'heading'];
-const NATIONAL = ['Ee', 'Ce', 'Se', 'Ke'];   // the national editions: their sigla and readings in blue
+
 
 const WITNESSES = {       // sigla → [printed sigla, interface text key of the edition]
     'Be': ['Bᵉ', 'apparatus.witness.be'], 'Se': ['Sᵉ', 'apparatus.witness.se'], 'Ee': ['Eᵉ', 'apparatus.witness.ee'],
@@ -101,7 +101,6 @@ function witnessLabel(wit) {
 }
 
 function frequencyLabel(count) {
-    if (count == null) return create('span', { class: 'ap-frequency' }, '(?)');
     const description = t('apparatus.frequency', { count });
     return create('span', { class: 'ap-frequency', title: description, 'aria-label': description },
         t('apparatus.frequency-count', { count }));
@@ -132,29 +131,6 @@ export function visibleRight() {
     return right;
 }
 
-// The abbreviated form of a long compound in the note of the collation ("Cᵉ Sᵉ -paccaya-"), or ''
-// when the reading is not one word of more than LONG_WORD letters, or its witnesses give no single
-// such form: a form with a hyphen, shorter than the reading, whose letters are in it.
-const LONG_WORD = 14;   // more than this many letters: a long compound (12 until 2026-12-12)
-function shortForm(reading, forms) {
-    const word = plainApostrophes(reading || '').trim();
-    if (!word || /\s/.test(word) || word.length <= LONG_WORD) return '';
-    const form = (forms[0] || '').trim();
-    if (!form || forms.some(f => (f || '').trim() !== form) || /\s/.test(form) || !form.includes('-')
-        || form.length >= word.length || !word.includes(form.replace(/-/g, ''))) return '';
-    return form;
-}
-
-// A long compound of the base written as two words or more (its sandhi undone): the words before the
-// last, the part the base shares, abbreviated by "°" ("° pesuññamusāvādānaṃ"), when the base ends
-// with that last word (Jorge, 2026-12-12); '' otherwise.
-function splitForm(lemma, reading) {
-    const base = plainApostrophes(lemma || '').trim(), words = plainApostrophes(reading || '').trim().split(/\s+/);
-    if (!base || /\s/.test(base) || base.length <= LONG_WORD || words.length < 2) return '';
-    const last = words[words.length - 1];
-    return base.endsWith(last) && last.length < base.length ? `° ${last}` : '';
-}
-
 export function wordZoomButton() {
     const label = t('scan.zoom-in');
     return create('button', { type: 'button', class: 'icon word-zoom icon-zoom-in', 'aria-label': label, title: label });
@@ -179,8 +155,7 @@ export function bindWordZoom(root, textFor) {
     const show = button => {
         const text = textFor(button), style = getComputedStyle(text);
         const margin = 8, right = visibleRight();
-        // the whole reading, also where the card shows it shortened ("-paccaya-": data-full)
-        zoom.textContent = text.getAttribute('data-full') || text.textContent;
+        zoom.textContent = text.textContent;
         Object.assign(zoom.style, {
             fontFamily: style.fontFamily, color: style.color,
             maxWidth: `${right - 2 * margin}px`, left: '0px', top: '0px',
@@ -479,19 +454,16 @@ class ApparatusPopup {
                 const media = pageMedia(facsimile);
                 return media.scan || media.text;
             };
-            // every siglum raises the preview popup on hover, also when its edition has no page
-            // there (the popup says so); the eye or book is shown only where there is a page
+            // every siglum raises the preview popup on hover and shows the small eye of the preview
             const opensPage = (sig, wit, action, reading) => {
-                const facsimile = pageKey(wit), media = pageMedia(facsimile);
+                const facsimile = pageKey(wit);
                 sig.classList.add('ap-scan');
                 sig.setAttribute('edition', wit);
                 sig.setAttribute('facs', facsimile);
                 sig.setAttribute('scan-action', action);
                 sig.setAttribute('scan-reading', reading);
                 sig.setAttribute('script', script);
-                if (facsimile && (media.scan || media.text) && wit !== 'Ms') {
-                    sig.appendChild(create('i', { class: media.scan ? 'icon icon-eye ap-eye' : 'icon icon-book-open ap-eye' }));
-                }
+                sig.appendChild(create('i', { class: 'icon icon-eye ap-eye' }));
                 return sig;
             };
             const entry = create('div', { class: 'ap-entry' });
@@ -560,44 +532,37 @@ class ApparatusPopup {
                 wits.push(...missing.map(wit => [wit]));
                 wits.sort(([a], [b]) => a < b ? -1 : 1);
             }
-            // a long compound (one word of more than LONG_WORD letters) is shown as the note of the
-            // collation abbreviates it ("-paccaya-"), when every witness of the row has that same form;
-            // the whole reading on hover, and for finding it on the page (Jorge, 2026-12-12)
-            const shortOf = new Map();
-            for (const [key, row] of rows) {
-                const short = shortForm(row.reading, row.wits.map(([wit]) => clauses[wit]))
-                    || splitForm(lemma, row.reading);
-                if (short) shortOf.set(key, short);
-            }
             for (const [key, { reading, silence, wits, full: isFull }] of rows) {
+                // a reading variant that brings no frequency is not shown (Jorge, 2026-12-15);
+                // a silence (absent, omits, abbreviates) has no reading and is shown as before
+                const shown = wits.filter(([, freq]) => freq != null || !reading);
+                if (!shown.length) continue;
                 // a variant with neither a reading to show nor a page to open is not shown
-                if (!reading && !wits.some(([wit]) => hasPage(wit.split('-')[0]))) continue;
+                if (!reading && !shown.some(([wit]) => hasPage(wit.split('-')[0]))) continue;
                 const cell = create('td', { class: 'ap-sigla' });
-                wits.forEach(([wit, freq], i) => {
+                shown.forEach(([wit, freq], i) => {
                     const [sigla, edition] = witnessLabel(wit);   // the edition's name on hover
                     const base = wit.split('-')[0];
                     const isMs = wit === 'Ms';
                     const title = isMs ? `${edition} · ${MS_LICENSE_LABEL}` : edition;
-                    const sig = create('span', { class: 'ap-wit', title }, sigla);
-                    sig.classList.toggle('ap-national', NATIONAL.includes(base));
+                    const sig = create('span', { class: 'ap-wit ap-national', title }, sigla);
                     const inserted = clauses[wit]?.match(/^inserts?\s+(.+)$/);
                     const action = { omits: 'omit', abbreviates: 'abbreviate' }[silence]
                         || silence || ((inserted && !reading) || !lemma ? 'insert' : 'read');
                     // the page is searched for the reading as the row gives it ("karontena pi te"), and only
-                    // where it does not have it for what the note says is inserted ("te")
-                    opensPage(sig, base, action, silence ? '' : plainApostrophes(reading || inserted?.[1] || ''));
+                    // where it does not have it for what the note says is inserted ("te"); an absent
+                    // reading is a silence, so its page is searched for the lemma (if the edition has it,
+                    // it is marked, showing the omission is wrong)
+                    opensPage(sig, base, action, silence === 'absent' ? plainApostrophes(lemma || '')
+                        : silence ? '' : plainApostrophes(reading || inserted?.[1] || ''));
                     if (!silence && reading && inserted) sig.setAttribute('scan-inserted', plainApostrophes(inserted[1]));
                     if (i) cell.appendChild(document.createTextNode(' '));
-                    cell.appendChild(create('span', { class: 'ap-witness' }, sig, frequencyLabel(freq)));
+                    cell.appendChild(create('span', { class: 'ap-witness' }, sig,
+                        freq != null ? frequencyLabel(freq) : []));
                 });
-                // the reading in the blue of its sigla, when they are those of the national editions
-                const national = !!qs('.ap-national', cell);
-                const short = shortOf.get(key) || '';
+                // the reading in the blue of its sigla, whole as the XML gives it
                 const readingCell = reading ? create('td', { class: 'ap-reading' },
-                    create('span', { class: 'ap-text', script, title: short ? paliIn(plainApostrophes(reading), script) : null,
-                        // the whole reading, which a double click looks up (dpd-word.js), not its short form
-                        'data-full': short ? paliIn(plainApostrophes(reading), script) : null },
-                        paliIn(plainApostrophes(short || reading), script)),
+                    create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)),
                     // every reading has its magnifier beside it
                     wordZoomButton(),
                 ) : create('td', { class: 'ap-silence' }, silence === 'omits' ? t('apparatus.omits')
@@ -608,27 +573,25 @@ class ApparatusPopup {
                 // an edition that abbreviates or omits (`absent`, one word for both since foureditions
                 // 2026-12-12) attests no reading here: +0 (Jorge, 2026-12-12)
                 const count = ['abbreviates', 'omits', 'absent'].includes(silence) ? 0
-                    : new Set(wits.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
+                    : new Set(shown.map(([wit]) => wit).filter(wit => !wit.includes('-'))).size;
                 const description = t('apparatus.attestation', { count });
                 const countCell = create('td', { class: 'ap-attestation',
                     title: description, 'aria-label': description }, `+${count}`);
-                table.appendChild(create('tr', { class: national ? 'ap-edition' : null }, cell, readingCell, countCell));
+                table.appendChild(create('tr', { class: 'ap-edition' }, cell, readingCell, countCell));
             }
             const stated = new Set([...asBase, ...[...rows.values()].flatMap(({ wits }) => wits.map(([wit]) => wit.split('-')[0]))]);
-            // the sigla of the rows that give no reading of their own: each opens its page at the lemma;
-            // with withFreq, the frequency of a row that gives a reading without one is shown empty
-            const siglaCell = (wits, withFreq = false) => create('td', { class: 'ap-sigla' }, wits.map((wit, i) => {
+            // the sigla of the rows that give no reading of their own: each opens its page at the lemma
+            const siglaCell = wits => create('td', { class: 'ap-sigla' }, wits.map((wit, i) => {
                 const [siglum, title] = witnessLabel(wit);
-                const sig = opensPage(create('span', { class: 'ap-wit', title }, siglum), wit, 'read', plainApostrophes(lemma || ''));
-                return [i ? ' ' : '', create('span', { class: 'ap-witness' }, sig, withFreq ? frequencyLabel() : [])];
+                const sig = opensPage(create('span', { class: 'ap-wit ap-national', title }, siglum), wit, 'read', plainApostrophes(lemma || ''));
+                return [i ? ' ' : '', create('span', { class: 'ap-witness' }, sig)];
             }));
             const passage = [...new Set(referred)].filter(wit => !stated.has(wit));
             if (passage.length) {
                 // the siglum opens the page that sends the reader elsewhere, as an omission's does
                 const passageCell = create('td', { class: 'ap-sigla' }, passage.map((wit, i) => {
                     const [siglum, edition] = witnessLabel(wit);
-                    const sig = create('span', { class: 'ap-wit', title: edition }, siglum);
-                    sig.classList.toggle('ap-national', NATIONAL.includes(wit));
+                    const sig = create('span', { class: 'ap-wit ap-national', title: edition }, siglum);
                     // what to look for on the page: the PTS prints «(repeat from Vol. I p. 163 …)»
                     opensPage(sig, wit, 'abbreviate', 'repeat');
                     return [i ? ' ' : '', create('span', { class: 'ap-witness' }, sig)];
@@ -649,32 +612,15 @@ class ApparatusPopup {
                 if (!causes.get(key).wits.includes(wit)) causes.get(key).wits.push(wit);
             }
             for (const { cause, like, reading, wits } of causes.values()) {
-                // a difference that makes no variant (spelling, vowel, own title): the reading as the
-                // edition prints it, dry, in the reading column, as the rows above (Jorge, 2026-12-08:
-                // «en la tarjeta no van comentario, va la lectura seca»)
-                if (reading && FORM_CAUSES.includes(cause)) {
-                    // in the blue of the rows above, when it is a national edition's, and counted as they are
-                    // (Jorge, 2026-12-14)
-                    const sigla = siglaCell(wits, true);
-                    qsa('.ap-wit', sigla).forEach((sig, i) => sig.classList.toggle('ap-national', NATIONAL.includes(wits[i])));
-                    const national = !!qs('.ap-national', sigla);
-                    const description = t('apparatus.attestation', { count: wits.length });
-                    table.appendChild(create('tr', { class: national ? 'ap-form ap-edition' : 'ap-form' }, sigla,
-                        create('td', { class: 'ap-reading' },
-                            create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)),
-                            wordZoomButton()),
-                        create('td', { class: 'ap-attestation', title: description, 'aria-label': description }, `+${wits.length}`)));
-                    continue;
-                }
+                // a variant that brings no frequency is not shown (Jorge, 2026-12-15)
+                if (reading) continue;
                 // a difference with neither a reading nor a page to open is not shown
-                if (!reading && !wits.some(wit => hasPage(wit.split('-')[0]))) continue;
+                if (!wits.some(wit => hasPage(wit.split('-')[0]))) continue;
                 const label = t(cause === 'unavailable' ? 'apparatus.unavailable' : `apparatus.unknown.${cause}`);
                 const said = create('em', {},
                     like ? `${label} ${t('apparatus.unknown.like', { witness: witnessLabel(like)[0] })}` : label);
-                table.appendChild(create('tr', { class: 'ap-unavailable' }, siglaCell(wits, !!reading),
-                    create('td', { colspan: '2' }, reading
-                        ? [create('span', { class: 'ap-text', script }, paliIn(plainApostrophes(reading), script)), wordZoomButton(), ' ', said]
-                        : said)));
+                table.appendChild(create('tr', { class: 'ap-unavailable' }, siglaCell(wits),
+                    create('td', { colspan: '2' }, said)));
             }
             if (table.children.length) {
                 table.insertBefore(create('tr', { class: 'ap-strip' }, create('td', { colspan: '3' },

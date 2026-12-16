@@ -120,9 +120,6 @@ details.search-filter > summary::before {
 }
 details.search-filter[open] > summary::before { content: "\e06d"; /* chevron-down */ }
 
-/* the Search button of the bar, pressed while the form is shown */
-#search-button.active { background-color: var(--accent-bg); color: var(--accent-text); }
-
 /* ---------- the tab of the hits ---------- */
 .tab-head.special-tab .tab-icon { flex: 0 0 auto; margin-right: 0.35rem; }
 .tab-content.search-tab-content { padding: 0.5rem 0.75rem; word-spacing: normal; font-size: 1rem; text-align: left; }

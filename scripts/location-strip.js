@@ -29,7 +29,7 @@ import linksUrl from '../server-data/commentary-links.json?url';
 import { TextProcessor, Script } from './pali-script.js';
 import { appSettings } from './settings.js';
 import { treeHeadings } from './tree-units.js';
-import { qs } from './dom.js';
+import { create, qs } from './dom.js';
 import { t } from './i18n.js';
 
 let units = null;            // fileId → its units, once downloaded
@@ -201,6 +201,16 @@ function shownPane() {
     const left = qs('#text-view-area .tab-contents > .related-primary > .tab-content');
     return left && left.getClientRects().length ? left : qs('#text-view-area .tab-contents > .tab-content.active');
 }
+// the text panes visible side by side, in their visual order
+function visiblePanes() {
+    const contents = qs('#text-view-area .tab-contents');
+    if (!contents) return [];
+    const visible = pane => pane && pane.getClientRects().length > 0 && getComputedStyle(pane).display != 'none';
+    const left = qs('#text-view-area .tab-contents > .related-primary > .tab-content');
+    const right = qs('#text-view-area .tab-contents > #related-panel > .tab-content');
+    const tabs = Array.prototype.filter.call(contents.children, el => el.classList.contains('tab-content'));
+    return [left, ...tabs, right].filter(visible);
+}
 
 // The unit being read, {fileId, line, id}, or the root text's unit that the commentary being read
 // comments, for the list of parallels (parallels.js); id '' where the table has none. On the tab of a
@@ -262,9 +272,21 @@ function parallelName() {
 function update() {
     frame = 0;
     if (!strip) return;
-    const pane = shownPane();
-    const text = isParallel(pane) ? parallelName() : pane ? label(pane) : '';
-    strip.textContent = text || ' ';   // the strip keeps its height while nothing is known
+    const contents = qs('#text-view-area .tab-contents');
+    const panes = visiblePanes();
+    // when the screen is split into text panes side by side (commentary or subcommentary beside the
+    // text, or columns), the strip is split in halves, each naming the text of its pane
+    const split = panes.length > 1 && !(contents && contents.classList.contains('stacked'));
+    const texts = split ? panes.map(pane => isParallel(pane) ? parallelName() : label(pane) || ' ')
+        : [(() => { const pane = shownPane(); return isParallel(pane) ? parallelName() : pane ? label(pane) : ''; })() || ' '];
+    const spans = Array.prototype.slice.call(strip.children);
+    if (spans.length === texts.length && spans.every(span => span.classList.contains('location-pane'))) {
+        texts.forEach((text, i) => { if (spans[i].textContent !== text) spans[i].textContent = text; });
+    } else {
+        strip.textContent = '';
+        texts.forEach(text => strip.appendChild(create('span', { class: 'location-pane' }, text)));
+    }
+    strip.classList.toggle('split', split);
     strip.setAttribute('script', appSettings.get('paliScript'));
     listeners.forEach(listener => listener());
 }

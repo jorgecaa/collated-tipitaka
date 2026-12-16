@@ -14,7 +14,7 @@ import { escapeLayer, LAYER } from './layers.js';
 import { append, create, empty, getJSON, hide, isVisible, on, qs, show } from './dom.js';
 import { t, UT } from './i18n.js';
 import { currentUnit, onLocation } from './location-strip.js';
-import { openText, SITE } from './suttacentral.js';
+import { openText, SITE, SITE_TARGET } from './suttacentral.js';
 import { Util } from './util.js';
 
 // the names of the languages of SuttaCentral's table (whole keys, so that npm run i18n:check finds them)
@@ -34,14 +34,14 @@ function load() {
     return loading;
 }
 
-const external = (href, ...children) => create('a', { href, target: '_blank', rel: 'noopener' }, ...children);
+const external = (href, ...children) => create('a', { href, target: SITE_TARGET, rel: 'noopener' }, ...children);
 
 // one parallel: its reference, its title, and its language, whether it is partial and whether it has an
 // English version (those come first in the table); the whole row opens
 // it, also where SuttaCentral has no page of it (its tab says so)
 function item([index, partial]) {
     const [ref, title, english, lang, uid, inEnglish] = data.texts[index];
-    const link = create('a', { href: uid ? `${SITE}/${uid}` : '#', class: uid ? 'parallel-site' : 'parallel-site parallel-no-text', target: uid && '_blank', rel: uid && 'noopener', 'data-index': index },
+    const link = create('a', { href: uid ? `${SITE}/${uid}` : '#', class: uid ? 'parallel-site' : 'parallel-site parallel-no-text', target: uid && SITE_TARGET, rel: uid && 'noopener', 'data-index': index },
         create('span', { class: 'parallel-ref' }, ref));
     if (title) append(link, ' ', create('span', { lang: lang || 'en' }, title));
     if (english) append(link, ' · ', create('span', { lang: 'en' }, english));

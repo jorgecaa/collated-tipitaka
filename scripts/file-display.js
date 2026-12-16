@@ -75,6 +75,41 @@ function checkSubRoom(root) {
 const checkAllSubRoom = () => document.querySelectorAll('.tab-content').forEach(checkSubRoom);
 let subRoomTimer = 0;
 const checkSubRoomSoon = () => { clearTimeout(subRoomTimer); subRoomTimer = setTimeout(checkAllSubRoom, 100); };
+// the § button of the toolbar shows or hides the numbers for every text; hidden by default
+export function applySubNumbers() {
+    const shown = appSettings.get('subNumbers') == 'shown';
+    document.body.classList.toggle('sub-numbers-hidden', !shown);
+    if (shown) checkSubRoomSoon();
+    else hideSubZoom();
+}
+// Line numbering is unavailable while the screen is split: several texts in columns, a commentary
+// or subcommentary beside the text, or the scan beside it
+export function updateSubNumbersAvailability() {
+    const contents = document.querySelector('#text-view-area .tab-contents');
+    let split = false;
+    if (contents && contents.getClientRects().length) {
+        const visible = Array.prototype.filter.call(contents.children,
+            el => el.classList.contains('tab-content') && el.getClientRects().length > 0).length;
+        split = visible > 1 || contents.classList.contains('with-related')
+            || contents.classList.contains('with-subcommentary') || contents.classList.contains('with-scan');
+    }
+    const button = document.getElementById('subnum-toggle');
+    if (button) button.disabled = split;
+    document.body.classList.toggle('sub-numbers-split', split);
+}
+let subAvailFrame = 0;
+const subAvailSoon = () => {
+    if (!subAvailFrame) subAvailFrame = requestAnimationFrame(() => {
+        subAvailFrame = 0;
+        updateSubNumbersAvailability();
+    });
+};
+if (typeof MutationObserver !== 'undefined') {
+    const contents = document.querySelector('#text-view-area .tab-contents');
+    if (contents) new MutationObserver(subAvailSoon).observe(contents, {
+        childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'view']
+    });
+}
 window.addEventListener('resize', checkSubRoomSoon);
 document.addEventListener('text-size-change', checkSubRoomSoon);
 // the pane changes width without the window (the tree or the dictionary shown or hidden)

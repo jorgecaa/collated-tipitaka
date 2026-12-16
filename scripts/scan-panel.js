@@ -71,7 +71,11 @@ class ScanPanel {
         // the pin, as in the popups: the page stays while the text is read elsewhere
         tool('icon-pin', 'scan.pin', 'scan-pin', () => this.setPinned(!this.pinned));
         this.setPinned(false);
-        tool('icon-x', 'scan.close', 'scan-close', () => this.setVisible(false));
+        // the close button stays at the top-right corner, out of the folding menu
+        const close = scanButton('icon-x', 'scan.close');
+        close.classList.add('scan-close');
+        this.root.appendChild(close);
+        close.addEventListener('click', () => this.setVisible(false));
         this.view = qs('.scan-view', this.root);
         this.viewer = new ScanViewer(this.view, {
             fit: 'width',

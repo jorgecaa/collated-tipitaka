@@ -58,6 +58,7 @@ const visibleScripts = new Set(languageScripts.values());
 const defaultSettings = { // to be used when not found in local storage
     footnoteFormat: 'click',
     pageTagFormat: 'none', // the page marks are shown with the button next to Text
+    subNumbers: 'hidden', // the sub-paragraph numbers in the margin: 'shown' or 'hidden', with the § button
     apparatus: 'shown', // the critical apparatus: 'shown' or 'hidden', with the button next to the page marks
     textSize: '16',
     paliScript: Script.RO,

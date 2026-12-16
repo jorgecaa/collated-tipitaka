@@ -44,10 +44,9 @@ html, body { height: 100%; overflow: hidden; margin: 0; }
 #location-strip { position: relative; flex: 0 0 auto; margin: 0; padding: 3pt 0; text-align: center; font-size: 0.9rem; border-bottom: 1px solid var(--ink);
     display: flex; align-items: center;
     background-color: var(--paper); color: var(--tree-way-color); font-weight: 600; }
-/* the sides of the name grow alike, so that it stays centred until it needs the room */
-#location-strip::before { content: ""; flex: 1 0 0px; min-width: 2.4rem; }
-#location-strip .parallels-side { flex: 1 0 0px; min-width: max-content; text-align: right; }
-#location-name { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#location-strip .parallels-side { position: absolute; top: 50%; right: 0; transform: translateY(-50%); min-width: max-content; text-align: right; }
+#location-name { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+#location-name > span { flex: 1 1 0; min-width: 0; padding: 0 0.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 /* the star that keeps the sutta read (bookmarks.js), at the left of the strip: white, yellow once it is kept,
    its outline in the blue and the weight of the name beside it */
 #bookmark-star { position: absolute; top: 0; left: 0; bottom: 0; width: 2.4rem; display: flex; align-items: center; justify-content: center;
@@ -226,25 +225,25 @@ body.single-language .lang-toggle { display: none !important; }
 /* ---------- commentary and subcommentary beside the text ---------- */
 .tab-contents.with-related > .tab-content:not(.active),
 .tab-contents.with-subcommentary > .tab-content { display: none; }
-.related-panel { order: 90; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.related-panel { position: relative; order: 90; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .related-panel.related-primary { order: 0; }
-.related-head {
-    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
-    padding-left: 0.6rem; border-bottom: 1px solid var(--border-color);
-    background-color: var(--accent-bg); color: var(--accent-text);
+/* the way out of the related text, as the close button of the scan: a small red square in the corner */
+.related-panel > .related-close, .tab-contents > .pane-close-left {
+    position: absolute; top: 4px; right: 16px; z-index: 6;
+    box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    width: 1.6rem; height: 1.6rem; margin: 0; padding: 0;
+    border: 0; border-radius: 0; line-height: 1; font-size: 0.8rem;
+    background: #c62828; color: #fff;
 }
-.related-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; }
-button.related-subcommentary, button.related-back-to-text {
-    flex: 0 0 auto; padding-inline: 0.6rem; white-space: nowrap;
-    color: var(--ink); font-size: 0.875rem; font-weight: 600;
+.tab-contents > .pane-close-left { display: none; right: calc(50% + 16px); }
+.tab-contents.with-related > .pane-close-left, .tab-contents.with-subcommentary > .pane-close-left { display: flex; }
+.tab-contents.stacked > .pane-close-left { right: 16px; }
+@media screen and (max-width: 50em) {
+    .related-panel > .related-close { right: 10px; }
+    .tab-contents > .pane-close-left { right: calc(50% + 10px); }
+    .tab-contents.stacked > .pane-close-left { right: 10px; }
 }
-button.related-subcommentary, button.related-back-to-text { background-color: var(--highlight-bg); }
-button.related-subcommentary:hover, button.related-back-to-text:hover { background-color: var(--highlight-strong-bg); }
-.touch-input .related-head { min-height: 49px; }   /* a finger (input-mode.js) */
-.touch-input button.related-subcommentary, .touch-input button.related-back-to-text { min-height: 44px; }
-.related-close { flex: 0 0 auto; background-color: var(--paper); color: var(--ink); }
-.related-close:hover { background-color: var(--accent-bg); color: var(--accent-text); }
-
+.related-panel > .related-close:hover, .tab-contents > .pane-close-left:hover { background: #a31f1f; color: #fff; }
 /* ---------- scan panel: half and half with the text ---------- */
 #scan-panel {
     position: relative;
@@ -300,5 +299,5 @@ button.related-subcommentary:hover, button.related-back-to-text:hover { backgrou
 @media screen and (max-width: 30em) {
     #search-bar-div { flex-wrap: wrap; justify-content: space-between; }
     #search-bar-div .search-center { order: 1; flex: 0 0 100%; }
-    #search-button, #apparatus-toggle, #translation-toggle, #commentary-toggle, #pagetag-toggle { font-size: 1rem; }
+    #apparatus-toggle, #translation-toggle, #commentary-toggle, #pagetag-toggle, #subnum-toggle { font-size: 1rem; }
 }

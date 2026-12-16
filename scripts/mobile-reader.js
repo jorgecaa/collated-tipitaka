@@ -79,11 +79,17 @@ export class MobileReader {
             this.translationButton.setAttribute('aria-pressed', qs('#translation-toggle').getAttribute('aria-pressed'));
         }, 'mobile-action');
         this.commentaryButton = named('tree.commentary', () => this.openCommentary(), 'mobile-action');
+        this.subNumbersButton = iconButton('§', 'nav.line-numbering', () => {
+            qs('#subnum-toggle').click();
+            this.subNumbersButton.setAttribute('aria-pressed', qs('#subnum-toggle').getAttribute('aria-pressed'));
+        }, 'mobile-action');
+        this.subNumbersButton.setAttribute('aria-pressed', 'false');
         append(this.toolbar,
             iconButton('❮', 'mobile.previous-page', () => this.page(-1), 'mobile-page'),
             iconButton('❯', 'mobile.next-page', () => this.page(1), 'mobile-page'),
             named('search.placeholder', () => this.openSearch(), 'mobile-action'),
             this.translationButton,
+            this.subNumbersButton,
             this.commentaryButton,
             named('nav.scan', () => this.openReadingScan(), 'mobile-action'),
             iconButton('A−', 'nav.text-smaller', () => qs('#text-smaller').click(), 'mobile-size'),
@@ -238,8 +244,18 @@ export class MobileReader {
         this.toolbar.hidden = screen.type !== 'reading';
         if (screen.type === 'reading') {
             const fd = this.currentDisplay(screen);
-            this.commentaryButton.disabled = !fd?.collection.relatedText('a');
+            const commentary = fd?.collection.relatedText('a');
+            const own = fd && fd.collection.collObj.n.find(([, , id]) => id === fd.fileId);
+            const commentaryActive = !!own && own[0].startsWith('a');
+            this.commentaryKind = commentaryActive ? 't' : 'a';
+            const labelKey = commentaryActive ? 'tree.subcommentary' : 'tree.commentary';
+            if (this.commentaryButton.getAttribute('data-i18n') != labelKey) {
+                this.commentaryButton.setAttribute('data-i18n', labelKey);
+                this.commentaryButton.textContent = t(labelKey);
+            }
+            this.commentaryButton.disabled = commentaryActive ? false : !commentary;
             this.translationButton.setAttribute('aria-pressed', qs('#translation-toggle').getAttribute('aria-pressed') || 'false');
+            this.subNumbersButton.setAttribute('aria-pressed', qs('#subnum-toggle').getAttribute('aria-pressed') || 'false');
         }
     }
 
@@ -516,7 +532,7 @@ export class MobileReader {
     }
     async openCommentary() {
         const reading = this.current(), fd = this.currentDisplay(reading);
-        const entry = fd?.collection.relatedText('a');
+        const entry = fd?.collection.relatedText(this.commentaryKind || 'a');
         if (!entry) return;
         const [, title, fileId] = entry;
         try {
@@ -651,7 +667,7 @@ export class MobileReader {
     }
     openScan(sigla, card, word) {
         const s = this.screen('scan', '', 'mobile.scan');
-        const modes = editionScan.modes, buttons = [editionScan.scanButton, editionScan.textButton];
+        const modes = editionScan.modes, buttons = [editionScan.textButton, editionScan.scanButton];
         const syncTabs = () => buttons.forEach(button => button.setAttribute('aria-selected', button.getAttribute('aria-pressed')));
         s.cleanup = () => {
             buttons.forEach(button => {

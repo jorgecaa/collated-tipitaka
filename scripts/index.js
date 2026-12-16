@@ -19,7 +19,7 @@ import { scanPanel } from './scan-panel.js';
 import { apparatusPopup } from './apparatus-popup.js';
 import { dpdPanel } from './dpd-panel.js';
 import { grammarCard } from './grammar-card.js';
-import { FileDisplay } from './file-display.js';
+import { FileDisplay, applySubNumbers, updateSubNumbersAvailability } from './file-display.js';
 import { initCopyText } from './copy-text.js';
 import { initLocationStrip } from './location-strip.js';
 import { initParallels } from './parallels.js';
@@ -177,6 +177,20 @@ qs('#pagetag-toggle').addEventListener('click', () => {
     childrenOf(qs('#pagetag-format-select'), `[value="${val}"]`).forEach(option => option.click());
 });
 updatePageTagToggle(appSettings.get('pageTagFormat'));
+// the § button next to Book tags: shows or hides the sub-paragraph numbers in the left margin
+function updateSubNumbersToggle() {
+    const shown = appSettings.get('subNumbers') == 'shown';
+    const button = qs('#subnum-toggle');
+    button.classList.toggle('active', shown);
+    button.setAttribute('aria-pressed', String(shown));
+    applySubNumbers();
+    updateSubNumbersAvailability();
+}
+qs('#subnum-toggle').addEventListener('click', () => {
+    appSettings.set('subNumbers', appSettings.get('subNumbers') == 'shown' ? 'hidden' : 'shown');
+    updateSubNumbersToggle();
+});
+updateSubNumbersToggle();
 // the button next to the page marks: shows or hides the critical apparatus (the underlined words,
 // their entries and their popup)
 function showApparatus(shown) {

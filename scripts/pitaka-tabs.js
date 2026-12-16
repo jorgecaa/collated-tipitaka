@@ -28,33 +28,24 @@ export class PitakaTabs {
         this.contents = qs('div.tab-contents', this.root);
         this.commentaryButton = qs('#commentary-toggle');
         this.leftCommentary = hide(create('section', { class: 'related-panel related-primary' }));
-        this.leftCommentaryTitle = create('div', { class: 'related-title' });
-        const backToText = create('button', { type: 'button', class: 'button related-back-to-text', 'data-i18n': 'text.back-to-text' }, t('text.back-to-text'));
-        append(this.leftCommentary, create('div', { class: 'related-head' }, this.leftCommentaryTitle, backToText));
         append(this.contents, this.leftCommentary);
-        backToText.addEventListener('click', e => {
-            this.backToText();
-            if (!e.detail) this.subcommentaryButton.focus();
-        });
         this.relatedPanel = hide(create('section', { class: 'related-panel', id: 'related-panel' }));
         append(this.contents, this.relatedPanel);
-        const relatedHead = create('div', { class: 'related-head' });
-        append(this.relatedPanel, relatedHead);
-        this.relatedTitle = create('div', { class: 'related-title' });
-        this.subcommentaryButton = hide(create('button', {
-            type: 'button', class: 'button related-subcommentary', 'data-i18n': 'text.go-subcommentary'
-        }, t('text.go-subcommentary')));
-        append(relatedHead, this.relatedTitle, this.subcommentaryButton);
-        this.subcommentaryButton.addEventListener('click', e => {
-            this.related?.display?.collection.openRelatedText('t', Util.wantsNewTab(e));
-            if (!e.detail && this.related?.leftCommentary) backToText.focus();
-        });
-        const relatedClose = create('button', {
+        const closeButton = () => create('button', {
             type: 'button', class: 'button related-close', title: t('tab.close'),
             'data-i18n-title': 'tab.close', 'data-i18n-label': 'tab.close', 'aria-label': t('tab.close')
         }, create('i', { class: 'icon icon-x', 'aria-hidden': 'true' }));
-        append(relatedHead, relatedClose);
-        relatedClose.addEventListener('click', () => { this.closeRelated(); this.save(); });
+        const relatedClose = closeButton();
+        append(this.relatedPanel, relatedClose);
+        relatedClose.addEventListener('click', () => {
+            // in a commentary with its subcommentary, closing the right pane leaves the commentary in a tab
+            if (this.related?.leftCommentary) this.promoteRelated(this.related.leftCommentary);
+            else { this.closeRelated(); this.save(); }
+        });
+        this.leftClose = closeButton();
+        this.leftClose.classList.add('pane-close-left');
+        append(this.contents, this.leftClose);
+        this.leftClose.addEventListener('click', () => { if (this.related) this.promoteRelated(this.related); });
         // one row of tabs: they narrow down to a minimum width, then the row scrolls sideways
         this.strip = create('div', { class: 'tab-strip', role: 'tablist', 'aria-label': t('tab.list-open'),
             'data-i18n-label': 'tab.list-open' });
@@ -127,7 +118,7 @@ export class PitakaTabs {
         });
         scanPanel.openBeside = () => this.openBesideWithScan();
         this.commentaryButton.addEventListener('click', e =>
-            this.files.get(this.activeTabId)?.collection.openRelatedText('a', Util.wantsNewTab(e)));
+            this.files.get(this.activeTabId)?.collection.openRelatedText(this.commentaryKind || 'a', Util.wantsNewTab(e)));
         on(this.heads, 'click', '.tab-list-button', () => this.toggleTabList());
         on(this.heads, 'click', '.tab-list-item', (e, item) => {
             // chosen from the keyboard (Enter or Space: a click without a pointer, detail 0)
@@ -249,9 +240,28 @@ export class PitakaTabs {
     }
     updateCommentaryButton() {
         const active = this.files.get(this.activeTabId);
-        const commentary = active?.loaded && active.collection.relatedText('a');
-        const pressed = !!commentary && this.related?.fileId === commentary[2];
-        this.commentaryButton.disabled = !commentary;
+        const commentary = active && active.collection.relatedText('a');
+        // only a commentary tab enables the Subcommentary button
+        const own = active && active.collection.collObj.n.find(([, , id]) => id === active.fileId);
+        const commentaryActive = !!own && own[0].startsWith('a');
+        const subcommentary = commentaryActive && active.collection.relatedText('t');
+        const target = commentaryActive ? subcommentary : commentary;
+        const kind = commentaryActive ? 't' : 'a';
+        this.commentaryKind = kind;
+        const labelKey = commentaryActive ? 'tree.subcommentary' : 'tree.commentary';
+        const titleKey = commentaryActive ? 'text.go-subcommentary' : 'text.read-commentary';
+        const label = qs('.bar-label', this.commentaryButton);
+        if (label) {
+            if (label.getAttribute('data-i18n') != labelKey) label.setAttribute('data-i18n', labelKey);
+            if (label.textContent != t(labelKey)) label.textContent = t(labelKey);
+        }
+        if (this.commentaryButton.getAttribute('data-i18n-title') != titleKey) {
+            this.commentaryButton.setAttribute('data-i18n-title', titleKey);
+            this.commentaryButton.setAttribute('title', t(titleKey));
+        }
+        const pressed = !!target && (this.related?.fileId === target[2]
+            || this.related?.leftCommentary?.fileId === target[2]);
+        this.commentaryButton.disabled = commentaryActive ? false : !commentary;
         this.commentaryButton.classList.toggle('active', pressed);
         this.commentaryButton.setAttribute('aria-pressed', String(pressed));
         // the scans follow a text: none while a commentary is beside it or the search results are shown
@@ -286,15 +296,12 @@ export class PitakaTabs {
         const related = this.related = { owner, key, fileId, isCommentary, leftCommentary };
         const main = this.files.get(owner);
         this.updateCommentaryButton();
-        hide(this.subcommentaryButton);
-        this.renderRelatedTitle(this.relatedTitle, related, title);
         keepReading(() => {
             if (leftCommentary) {
                 // Remember the mūla even if the panes are resized while it is hidden.
                 const { line, offset } = main.readingPosition();
                 main.pendingLine = main.readLine = line;
                 main.pendingOffset = main.readOffset = offset;
-                this.renderRelatedTitle(this.leftCommentaryTitle, leftCommentary, leftCommentary.title);
                 this.moveCommentary(leftCommentary.display, this.leftCommentary);
                 show(this.leftCommentary);
                 this.contents.classList.add('with-subcommentary');
@@ -310,21 +317,13 @@ export class PitakaTabs {
         const { title: readingTitle, highlight, text, line, offset } = await part;
         if (this.related !== related) return;
         related.title = readingTitle;
-        this.renderRelatedTitle(this.relatedTitle, related, readingTitle);
         const body = create('div', { class: 'tab-content active' });
         append(this.relatedPanel, body);
         const display = related.display = new FileDisplay(body, this, fileId, collection, highlight);
         display.pendingLine = display.readLine = line || 0;
         display.pendingOffset = display.readOffset = offset || 0;
         await display.load({ text, settleBeforePositioning: true });
-        if (this.related === related) {
-            toggle(this.subcommentaryButton, !!(display.loaded && isCommentary && display.collection.relatedText('t')));
-            this.save();
-        }
-    }
-    renderRelatedTitle(element, related, title) {
-        const label = related.isCommentary ? 'tree.commentary' : 'tree.subcommentary';
-        append(empty(element), UT(label), ' - ', PT(tabTitle(title)));
+        if (this.related === related) this.save();
     }
     keepRelatedPosition() {
         for (const related of [this.related, this.related?.leftCommentary]) {
@@ -351,8 +350,6 @@ export class PitakaTabs {
         this.moveCommentary(commentary.display, this.relatedPanel);
         this.related = commentary;
         this.revealMainText();
-        this.renderRelatedTitle(this.relatedTitle, commentary, commentary.title);
-        show(this.subcommentaryButton);
         fitPanels();
         commentary.display.applyPendingLine();
         this.files.get(commentary.owner)?.applyPendingLine();
@@ -363,6 +360,17 @@ export class PitakaTabs {
     revealMainText() {
         hide(this.leftCommentary);
         this.contents.classList.remove('with-subcommentary');
+    }
+    // closes the split and leaves the pane not closed (a related commentary or subcommentary) in a tab of its own
+    promoteRelated(related) {
+        const display = related?.display;
+        if (!display) return;
+        const collection = display.collection.collObj;
+        const highlight = Object.assign({}, display.highlight || {});
+        const place = display.loaded ? display.readingPosition() : {};
+        this.closeRelated();
+        this.newTab(related.fileId, related.title, collection, highlight, { line: place.line || 0 });
+        this.save();
     }
     closeRelated() {
         this.keepRelatedPosition();
@@ -654,10 +662,12 @@ export class PitakaTabs {
             }
             return true;
         }
-        // tabs: every text opened gets a tab of its own, and none takes the place of another (Jorge, 2026-12-14)
-        // Single: the new text takes the place of the one being read, which can be reopened
-        const replaced = this.curTCView == 'disabled' && !options.restore && !this.special.has(this.activeTabId) ? this.activeTabId : '';
-        this.createTab(fileId, title, collection, highlight, options.line);
+        // by default the new text takes the place of the active tab (same tab), which can be reopened;
+        // Ctrl/Cmd, the middle button or options.inNewTab gives it a tab of its own (in Single, tabbed
+        // is turned on for it)
+        if (options.inNewTab && this.curTCView == 'disabled') this.useTabs();
+        const replaced = !options.inNewTab && !options.restore && !this.special.has(this.activeTabId) ? this.activeTabId : '';
+        this.createTab(fileId, title, collection, highlight, options.line, replaced || undefined);
         if (replaced) this.removeTab(replaced);
         this.updateTabCount();
         return true;

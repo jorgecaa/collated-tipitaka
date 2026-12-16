@@ -18,6 +18,8 @@ import { nameParallel, titleOfUnit } from './location-strip.js';
 import { PT } from './settings.js';
 
 export const SITE = 'https://suttacentral.net';
+// the stable name of the browser tab that opens SuttaCentral's pages: repeated visits reuse it
+export const SITE_TARGET = 'suttacentral';
 
 const answers = new Map();   // address → the promise of its answer, for this visit
 function ask(address) {
@@ -72,7 +74,7 @@ let turn = 0;                                              // the last thing ask
 // shown; title: its title in the table; source: the unit it is a parallel of (currentUnit)
 export async function openText(appTabs, uid, label, title, source) {
     const mine = ++turn, stale = () => mine !== turn;
-    const site = create('a', { href: `${SITE}/${uid}`, target: '_blank', rel: 'noopener' }, 'suttacentral.net');
+    const site = create('a', { href: `${SITE}/${uid}`, target: SITE_TARGET, rel: 'noopener' }, 'suttacentral.net');
     const [before, after = ''] = t('parallels.from-site', { site: '\u0000' }).split('\u0000');
     const heading = create('h2', {}, label), bar = create('p', { class: 'parallel-bar' }), body = create('div', { 'aria-live': 'polite' }, UT('parallels.loading'));
     append(empty(root), heading, bar, body, uid && create('p', { class: 'parallels-source' }, before, site, after));

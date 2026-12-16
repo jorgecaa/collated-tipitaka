@@ -111,12 +111,6 @@ class SearchClient {
         document.addEventListener('ui-language-change', () => this.onLanguageChange());
     }
     registerEvents() {
-        const button = qs('#search-button');
-        button.addEventListener('mousedown', e => e.stopPropagation()); // not a press outside the sidebar, which hides it where it overlays
-        button.addEventListener('click', () => this.toggle());
-        // the button is pressed while the Search tab of the sidebar is shown
-        sideTabs.onChange(() => this.updateButton());
-        if (window.MutationObserver) new MutationObserver(() => this.updateButton()).observe(this.sidebar, { attributes: true, attributeFilter: ['style'] });
         qs('#search-form', this.root).addEventListener('submit', e => {
             e.preventDefault();
             this.wantTab = true; // Enter or the button: the tab of the hits is opened and shown
@@ -168,11 +162,7 @@ class SearchClient {
             }
         });
     }
-    // the Search button: the sidebar on its Search tab; again, the sidebar hidden
-    toggle() {
-        if (this.formShown()) vManager.hideTree();
-        else this.open();
-    }
+    // the sidebar's Search tab is how the form is opened (no top-bar button)
     formShown() {
         return isVisible(this.sidebar) && sideTabs.current == 'search';
     }
@@ -180,11 +170,6 @@ class SearchClient {
         if (!isVisible(this.sidebar)) vManager.showTree();   // first: shown, the sidebar is on the tree
         sideTabs.select('search');
         this.input.focus();
-    }
-    updateButton() {
-        const shown = this.formShown(), button = qs('#search-button');
-        button.classList.toggle('active', shown);
-        button.setAttribute('aria-expanded', String(shown));
     }
     // the tab of the hits, named by the query; activate: opened and shown, else only updated if open
     showResults(activate) {

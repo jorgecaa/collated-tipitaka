@@ -531,7 +531,7 @@ class EditionScan {
         this.scanButton = create('button', { type: 'button', lang: locale(), 'data-i18n': 'edition-scan.see-scan', 'aria-controls': 'edition-scan-image' }, t('edition-scan.see-scan'));
         this.textButton.addEventListener('click', () => this.switchMode('text'));
         this.scanButton.addEventListener('click', () => this.switchMode('scan'));
-        this.modes = create('div', { class: 'es-modes' }, this.scanButton, this.textButton);
+        this.modes = create('div', { class: 'es-modes' }, this.textButton, this.scanButton);
         this.root.appendChild(this.modes);
         this.view = create('div', { class: 'es-view' });
         this.scanPane = create('div', { id: 'edition-scan-image', class: 'es-scan-pane' }, this.view);

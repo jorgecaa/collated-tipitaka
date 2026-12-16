@@ -404,6 +404,7 @@ pb.click.highlighted { color: var(--paper); border-color: var(--ink); background
     left: calc(-1 * var(--sub-gap)); text-indent: 0; vertical-align: baseline;
 }
 .tab-content.sub-num-hidden .sub-num { display: none; }
+body.sub-numbers-hidden .tab-content .sub-num { display: none; }
 .tab-content .ind > .sub-num { left: calc(-2rem - 3rem - var(--sub-gap)); }
 /* a centred line (cen, and uni, which keeps the centring of the text area) would start its number
    where its centred text starts: the line becomes a row of the number and its text, which fills the
@@ -558,7 +559,7 @@ pb.click.highlighted { color: var(--paper); border-color: var(--ink); background
 .text-section .namothassa { font-style: italic; text-align: center } */
 /* scan panel of the Myanmar edition (scan-panel.js) */
 /* a button left pressed, as everything chosen or under the mouse: the brown accent */
-#scan-toggle.active, #pagetag-toggle.active, #apparatus-toggle.active, #translation-toggle.active, #commentary-toggle.active { background-color: var(--accent-bg); color: var(--accent-text); }
+#scan-toggle.active, #pagetag-toggle.active, #subnum-toggle.active, #apparatus-toggle.active, #translation-toggle.active, #commentary-toggle.active { background-color: var(--accent-bg); color: var(--accent-text); }
 pb.silent { cursor: default; }
 /* page divider where each Myanmar page starts: a full-width clickable rule with the page number,
    in the scan link blue (--scan-link-color); only while the scan panel is open */
@@ -592,9 +593,18 @@ pb.silent { cursor: default; }
 #scan-panel .scan-menu.open .scan-menu-handle .icon { transform: rotate(180deg); }
 #scan-panel .scan-ref { font-weight: 600; font-size: smaller; color: var(--scan-link-color); }   /* book, volume and page, in the blue of the page dividers */
 #scan-panel .scan-tools, #scan-panel .scan-image-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; padding: 0.15rem 0; border: 0; }
-/* the way out, seen at once: red, as the button that disables the dictionary */
-#scan-panel .scan-tools .scan-close { border-color: #c62828; background: #c62828; color: #fff; }
-#scan-panel .scan-tools .scan-close:hover { border-color: #a31f1f; background: #a31f1f; color: #fff; }
+/* the way out, always seen at the top-right corner: small, flush to the edge, red */
+#scan-panel > .scan-close {
+    position: absolute; top: 4px; right: 16px; z-index: 6;
+    box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    width: 1.6rem; height: 1.6rem; margin: 0; padding: 0;
+    border: 0; border-radius: 0; line-height: 1; font-size: 0.8rem;
+    background: #c62828; color: #fff;
+}
+@media screen and (max-width: 50em) {
+    #scan-panel > .scan-close { right: 10px; }
+}
+#scan-panel > .scan-close:hover { background: #a31f1f; color: #fff; }
 #scan-panel .scan-rights { padding-top: 2px; font-size: smaller; }
 #scan-panel .scan-missing { margin: 1rem; padding: 3rem 1rem; border: 1px dashed var(--border-color); color: var(--special-color); }
 #scan-panel .scan-msg { padding: 1.8rem 1rem 1rem; color: var(--icon-color); }

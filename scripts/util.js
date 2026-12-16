@@ -363,7 +363,8 @@ class ViewManager {
         };
         if (!isVisible(tree) || getComputedStyle(tree).position == 'absolute' || wraps()) return;
         center.classList.add('anchored');
-        const shift = tree.getBoundingClientRect().right - qs('#search-button').getBoundingClientRect().left;
+        const first = qsa('.button', center).filter(isVisible)[0] || center;
+        const shift = tree.getBoundingClientRect().right - first.getBoundingClientRect().left;
         center.style.paddingLeft = `${Math.max(0, shift)}px`;
         // anchored only while its buttons still fit on one row (they wrap instead of overflowing)
         const buttons = qsa('.button', center).filter(isVisible);
