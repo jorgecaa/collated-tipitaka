@@ -9,10 +9,8 @@
 // modules ask again, as they would without it.
 (function () {
     var startup = window.tipitakaStartup = { texts: {} };
-    // Apply the mobile layout before the first paint. The small static home in index.html remains
-    // visible until the interactive reader takes over, with no flash of the desktop interface.
-    var mobile = window.matchMedia && window.matchMedia('(max-width: 64em)').matches;
-    if (mobile) document.documentElement.classList.add('mobile-starting');
+    // Support for phones and tablets is disabled: the desktop layout starts at every width.
+    var mobile = false;
     if (!window.fetch || !window.Promise) return;
     var withApparatus = {};
     /* the files that have a critical apparatus, written by the build */

@@ -23,17 +23,20 @@ function startupRequests({ mobile, link = '', withMatchMedia = true }) {
     return { requests, classes, startup: window.tipitakaStartup };
 }
 
-test('mobile startup does not prefetch texts from desktop tabs', () => {
-    const { requests, classes, startup } = startupRequests({ mobile: true });
-    assert.deepEqual(requests, []);
-    assert.deepEqual(classes, ['mobile-starting']);
-    assert.deepEqual(Object.keys(startup.texts), []);
+test('mobile and tablet startup uses the desktop layout and prefetches desktop tabs', () => {
+    const { requests, classes } = startupRequests({ mobile: true });
+    assert.deepEqual(classes, []);
+    assert.deepEqual(requests, ['./text/aa2.txt', './apparatus/aa2.json', './subparagraphs/aa2.json', './text/aa1.txt', './apparatus/aa1.json', './subparagraphs/aa1.json',
+        './json/full-tree.json', '/scans/vri_errata.json']);
 });
 
-test('a mobile text link prefetches that text, its apparatus and its sub-paragraph counts, not desktop tabs', () => {
+test('a text link on a narrow screen prefetches the link text and the kept desktop tabs', () => {
     const { requests, startup } = startupRequests({ mobile: true, link: '?a=aa9-20-ro' });
-    assert.deepEqual(requests, ['./text/aa9.txt', './apparatus/aa9.json', './subparagraphs/aa9.json', './json/full-tree.json', '/scans/vri_errata.json']);
-    assert.deepEqual(Object.keys(startup.texts), ['aa9']);
+    assert.deepEqual(requests, ['./text/aa9.txt', './apparatus/aa9.json', './subparagraphs/aa9.json',
+        './text/aa2.txt', './apparatus/aa2.json', './subparagraphs/aa2.json',
+        './text/aa1.txt', './apparatus/aa1.json', './subparagraphs/aa1.json',
+        './json/full-tree.json', '/scans/vri_errata.json']);
+    assert.deepEqual(Object.keys(startup.texts), ['aa9', 'aa2', 'aa1']);
 });
 
 test('desktop startup still prefetches its saved tabs, including without matchMedia', () => {
