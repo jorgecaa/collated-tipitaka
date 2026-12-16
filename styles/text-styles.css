@@ -627,10 +627,8 @@ pb.silent { cursor: default; }
 #scan-panel .scan-rights { padding-top: 2px; font-size: smaller; }
 #scan-panel .scan-missing { margin: 1rem; padding: 3rem 1rem; border: 1px dashed var(--border-color); color: var(--special-color); }
 #scan-panel .scan-msg { padding: 1.8rem 1rem 1rem; color: var(--icon-color); }
-@media screen and (max-width: 44em) {
-    .tab-contents.with-scan > #scan-panel { border-left: none; border-top: 1px solid var(--border-color); }
-}
-.tab-contents.stacked > #scan-panel { border-left: none; border-top: 1px solid var(--border-color); }
+/* the scan panel stays beside the text at every width (layout.css): its border stays on the left */
+.tab-contents.stacked > #scan-panel { border-left: 1px solid var(--border-color); border-top: 0; }
 
 /* the translation under each paragraph (translation.js): Charis SIL (SIL, since 2026-12-12; Latin,
    Greek and Cyrillic: other scripts fall back to the browser's fonts), at the size of the text (1.05em until

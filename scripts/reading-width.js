@@ -1,9 +1,10 @@
 "use strict";
 
 // A minimum width for the text being read. The scan panel and the commentary panel go beside the
-// text while that leaves each text column at least MIN_REM wide; below that they go under it
-// (.tab-contents.stacked, as on phones), so that no panel narrows the text to a strip. A panel
-// that opens (or is open at startup) can hide the tree to make room. Opening a commentary always
+// text while that leaves each text column at least MIN_REM wide; the commentary goes under it when
+// the text would be narrower (.tab-contents.stacked). The scan panel never goes above or below the
+// text: it stays beside it at every width (a lock, also in layout.css). A panel that opens (or is
+// open at startup) can hide the tree to make room. Opening a commentary always
 // folds it. The tree comes back when the last panel closes, if it
 // would then be beside the text (not over it) and the reader has not used the tree button since. Checked
 // when a panel opens or closes and whenever the room for the texts changes (the window, the tree,
@@ -54,8 +55,8 @@ export function fitPanels(opening = false, foldTree = false) {
         // (the position is that of the window's width even while the tree is hidden)
         if (getComputedStyle(tree).position != 'absolute') vManager.showTree();
     }
-    // under the text only while a panel is shown
-    const stacked = panels && besideWidth(contents) < min;
+    // under the text only while a panel is shown: never the scan panel, which stays beside the text
+    const stacked = panels && !scanOpen(contents) && besideWidth(contents) < min;
     if (stacked != contents.classList.contains('stacked')) {
         keepReading(() => contents.classList.toggle('stacked', stacked), contents.querySelectorAll('.tab-content'));
     }

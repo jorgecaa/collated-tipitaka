@@ -13,7 +13,7 @@
  * Breakpoints (in em: they do not depend on the text size chosen in Settings):
  *   64em (1024 px)  the tree overlays the content
  *   50em  (800 px)  the top bar hides the button labels
- *   44em  (704 px)  the scan panel goes below the text; search columns are stacked
+ *   44em  (704 px)  the commentary goes below the text; search columns are stacked
  *   height 50em     the title bar is hidden
  */
 
@@ -276,9 +276,7 @@ body.single-language .lang-toggle { display: none !important; }
 
 /* ---------- phones: stack vertically ---------- */
 @media screen and (max-width: 44em) {
-    .tab-contents.with-scan, .tab-contents.with-related { flex-direction: column; }
-    .tab-contents.with-scan > .tab-content { flex: 1 1 0; }
-    .tab-contents.with-scan > #scan-panel { flex: 0 0 50%; border-width: 1px 0 0; }
+    .tab-contents.with-related { flex-direction: column; }
     .related-panel { border-top: 1px solid var(--border-color); }
     .pane-split { flex-direction: column; }
 }
@@ -295,6 +293,15 @@ body.single-language .lang-toggle { display: none !important; }
 .tab-contents.stacked.with-scan.with-related > .tab-content,
 .tab-contents.stacked.with-scan.with-related > .related-panel { height: 25%; }
 .tab-contents.stacked > .related-panel { border-top: 1px solid var(--border-color); }
+
+/* lock: the scan panel stays beside the text at every width, never above or below it */
+.tab-contents.with-scan,
+.tab-contents.stacked.with-scan { flex-flow: row nowrap; align-content: stretch; }
+.tab-contents.with-scan > .tab-content,
+.tab-contents.stacked.with-scan > .tab-content,
+.tab-contents.stacked.with-scan.with-related > .tab-content { flex: 1 1 0; height: auto; }
+.tab-contents.with-scan > #scan-panel,
+.tab-contents.stacked.with-scan > #scan-panel { flex: 0 0 50%; height: auto; border-width: 0 0 0 1px; }
 
 /* On narrow phones the tree and menu buttons have the first row to themselves, at its two ends, and
    the other buttons the rows below it, centred */
