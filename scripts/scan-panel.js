@@ -30,6 +30,9 @@ const marksOfLine = line => {
     return above.concat(own);
 };
 const FOLLOW_INTERVAL = 100; // ms: while the text scrolls, the page being read is looked for at most this often
+// a touch screen: a tap opens the scan menu; the mouse events that follow it do not count as hover
+let lastTouch = 0;
+document.addEventListener('touchstart', () => { lastTouch = Date.now(); }, true);
 
 class ScanPanel {
     constructor() {
@@ -105,14 +108,32 @@ class ScanPanel {
 
     // The scan takes the whole panel, so that it is read side by side with the text (Jorge,
     // 2026-12-14): its name, the buttons and the rights are in a menu that unfolds downwards over it
-    // from a small handle at the top edge, and folds with the handle, Escape or a press outside it
+    // from a small handle at the top edge, on hover over the handle or a click on it (a tap, a key),
+    // and folds when the pointer leaves the menu, with the handle, Escape or a press outside it
     initMenu() {
         this.menu = qs('.scan-menu', this.root);
         this.menuHandle = create('button', { type: 'button', class: 'scan-menu-handle', title: t('scan.menu'), 'aria-label': t('scan.menu'),
             'data-i18n-title': 'scan.menu', 'data-i18n-label': 'scan.menu', 'aria-expanded': 'false', 'aria-controls': 'scan-menu-body' },
             create('i', { class: 'icon icon-chevron-down', 'aria-hidden': 'true' }));
         this.menu.appendChild(this.menuHandle);
+        const body = qs('.scan-menu-body', this.menu);
         this.menuHandle.addEventListener('click', () => this.setMenu(!this.menuOpen));
+        const hover = () => Date.now() - lastTouch > 1000;
+        const keepOpen = () => clearTimeout(this.menuLeaveTimer);
+        const leave = () => {
+            if (!hover()) return;
+            clearTimeout(this.menuLeaveTimer);
+            this.menuLeaveTimer = setTimeout(() => this.setMenu(false), 250);
+        };
+        this.menuHandle.addEventListener('mouseenter', () => {
+            if (!hover()) return;
+            keepOpen();
+            this.setMenu(true);
+        });
+        [this.menuHandle, body].forEach(el => {
+            el.addEventListener('mouseenter', keepOpen);
+            el.addEventListener('mouseleave', leave);
+        });
         document.addEventListener('mousedown', e => { if (this.menuOpen && !this.menu.contains(e.target)) this.setMenu(false); });
         document.addEventListener('keydown', e => {
             if (e.key !== 'Escape' || !this.menuOpen) return;
@@ -124,6 +145,7 @@ class ScanPanel {
     setMenu(open, duration = 200) {
         if (!!this.menuOpen === open) return;
         this.menuOpen = open;
+        if (!open) clearTimeout(this.menuLeaveTimer);
         this.menu.classList.toggle('open', open);
         this.menuHandle.setAttribute('aria-expanded', String(open));
         slide(qs('.scan-menu-body', this.menu), open, { duration });
