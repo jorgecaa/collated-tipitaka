@@ -14,6 +14,7 @@ test('a reference as the table writes it is its own key', () => {
 test('spaces, case and diacritics are not significant', () => {
     assert.equal(referenceKey(' sn22.59 '), 'sn22.59');
     assert.equal(referenceKey('Mn  10'), 'mn10');
+    assert.equal(referenceKey('mn 22.1'), referenceKey('MN 22.1'));
     assert.equal(referenceKey('AN 1.1–10'), 'an1.1-10'); // the dash a reader may type
     assert.equal(referenceKey('SN 22.59.'), 'sn22.59');   // and the stop at the end of a sentence
     assert.equal(referenceKey('Dhātuk I.2'), referenceKey('Dhatuk 1.2'));
@@ -41,6 +42,10 @@ test('one letter stands for a nikāya, a book is not read as a letter', () => {
     assert.equal(referenceKey('D 2'), 'dn2');
     assert.equal(referenceKey('S 22.59'), 'sn22.59');
     assert.equal(referenceKey('A 3.65'), 'an3.65');
+    assert.equal(referenceKey('m 10'), 'mn10');
+    assert.equal(referenceKey('d 2'), 'dn2');
+    assert.equal(referenceKey('s 22.59'), 'sn22.59');
+    assert.equal(referenceKey('a 3.65'), 'an3.65');
     assert.equal(referenceKey('Dhp 1-20'), 'dhp1-20');
     assert.equal(referenceKey('Dhs I.1'), 'dhs1.1');
     assert.equal(referenceKey('Mil 1'), 'mil1');
