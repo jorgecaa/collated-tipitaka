@@ -9,7 +9,7 @@ Cambodian နှင့် Mahāsaṅgīti) ၏ နှိုင်းယှဉ်
 ပါဠိ ဖော်ပြမှု စာလုံးပုံစံ ရှစ်မျိုး၊ စာသားအပြည့်အစုံ ရှာဖွေမှု၊ သဒ္ဒါကတ်ပြားနှင့်
 အဘိဓာန် panel တို့ဖြင့် ပေးထားသည်။ အင်တာဖေ့စ်ကို ဘာသာစကား အမျိုးမျိုးသို့ ဘာသာပြန်ထားသည်။
 
-ဤမူတွင် စာညှပ်များ၊ စာလုံးပုံစံ ပြောင်းကိရိယာနှင့် desktop/Android ထုပ်ပိုးမှု မပါဝင်ပါ။
+ဤမူတွင် စာလုံးပုံစံ ပြောင်းကိရိယာနှင့် desktop/Android ထုပ်ပိုးမှု မပါဝင်ပါ။
 
 **ဖုန်းနှင့် တက်ဘလက်များ -** စမတ်ဖုန်းနှင့် တက်ဘလက်များတွင် အသုံးပြုနိုင်မှုကို အာမမခံနိုင်သေးပါ။ အနာဂတ်တွင် ပြန်လည်စစ်ဆေးပါမည်။
 
@@ -18,6 +18,8 @@ Cambodian နှင့် Mahāsaṅgīti) ၏ နှိုင်းယှဉ်
 Apparatus ကို သီးခြား ပရိုဂရမ်တစ်ခုက ထုတ်လုပ်သည် -
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine)။
 ၎င်းကို အများသို့ ထုတ်ပြန်ထားသည်။
+
+စာသားစုစုပေါင်းတွင် ဖတ်ရှုကိရိယာသည် apparatus ကတ်များ၏ Variants ဇယားတွင် မတူညီသော စာဖတ်ချက်အတန်း ၁၆၈,၀၇၃ တန်းနှင့် စုစုပေါင်းအတန်း ၂၀၂,၈၁၄ တန်းကို ပြသသည်။
 
 ## Repository ဖွဲ့စည်းပုံ
 
@@ -34,7 +36,7 @@ Apparatus ကို သီးခြား ပရိုဂရမ်တစ်ခ�
 ## တပ်ဆင်ခြင်း
 
 clone အသစ်တစ်ခုဖြင့် ဖတ်ရှုကိရိယာကို build လုပ်၍ run နိုင်သည်။ စာသားများ၊ apparatus၊
-သစ်ပင်ဖွဲ့စည်းပုံ၊ မှတ်စုများ၊ အင်တာဖေ့စ် catalog များ၊ စာလုံးပုံစံများ၊ NCPED နှင့် PED တို့သည်
+သစ်ပင်ဖွဲ့စည်းပုံ၊ မှတ်စုများ၊ အင်တာဖေ့စ် catalog များ၊ စာလုံးပုံစံများ၊ NCPED၊ PED နှင့် ပါဠိ–သီဟိုဠ် အဘိဓာန် နှစ်ခုတို့သည်
 repository ထဲတွင် ပါဝင်သည်။ စာသားအပြည့်အစုံ ရှာဖွေမှု အညွှန်းကို repository မှ build လုပ်နိုင်သည်။
 အခြားဒေတာများ (အဘိဓာန်များ၊ ဘာသာပြန်များ၊ အမျိုးသားမူ စကင်န်ဖတ်ပုံများ) သည် ပြင်ပမှ လာပြီး
 ရွေးချယ်နိုင်သည် ([ရွေးချယ်နိုင်သော ဒေတာ](#ရွေးချယ်နိုင်သော-ဒေတာ) ကို ကြည့်ပါ)။
@@ -116,6 +118,8 @@ go build -o tipitaka_server
 | --- | --- | --- |
 | သဒ္ဒါကတ်ပြားနှင့် DPD tab | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`၊ DPD ဒေတာဘေ့စ် အပြည့်အစုံမှ ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases))။ ၎င်းတို့မရှိလျှင် ကတ်ပြားမပေါ်ဘဲ DPD tab သည် dpdict.net ကို မေးမြန်းသည်။ |
 | Monier-Williams tab | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| ပါဠိ–မြန်မာ တဘ်များ | `server-data/db/pali-myanmar.db` (လိုင်စင် မဖော်ပြထား) | `node tools/pali-myanmar/build.mjs PATH/TO/dict.db` ([pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary) မှ ချိတ်ဆက်ထားသော ဒေတာဘေ့စ်) |
+| ပါဠိ–ထိုင်း တဘ် | `server-data/db/pali-thai.db` (လိုင်စင် မဖော်ပြထား) | `node tools/pali-thai/build.mjs PATH/TO/BuddhistTermsPiTh-2.4.2` (Noppon Suwanpanich ၏ အဘိဓာန် StarDict မိတ္တူ၊ [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm) မှ) |
 | စာပိုဒ်တိုင်းအောက်ရှိ ဘာသာပြန်များ | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`၊ unzip လုပ်ထားသော `epitaka.db` နှင့် `epitaka_<lang>.db` မှ ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
 | အမျိုးသားမူ စကင်န်ဖတ်ပုံများ | `server-data/edition-scans/` | `tools/edition-scans/build.py`၊ tipitaka-collation-engine နှင့် Siam Rath နှင့် Cambodian PDF များမှ ([ဖြန့်ချိခြင်း](#ဖြန့်ချိခြင်း) ကို ကြည့်ပါ) |
 
@@ -187,6 +191,12 @@ Apparatus ကို ထိုဗားရှင်းနှင့်ပင် �
 ဖိုင်များကို စီးပွားရေးမဟုတ်သော အသုံးပြုမှုအတွက် ရရှိစေပြီး ထည့်သွင်းသည့် စီမံကိန်းများအား
 Vipassana Research Institute ကို ကိုးကားအသိအမှတ်ပြုရန် တောင်းဆိုသည်။
 
+`public/pali-sinhala/` ရှိ ဗုဒ္ဓဒတ္တ နှင့် သုမင်္ဂလ ပါဠိ–သီဟိုဠ် အဘိဓာန်များကို [pnfo/pali-sinhala-dictionary](https://github.com/pnfo/pali-sinhala-dictionary) မှ `tools/pali-sinhala/build.mjs` ဖြင့် ကူးယူထားသည်။ ၎င်းတွင် လိုင်စင် မဖော်ပြထားပါ။ ဤနေရာတွင် ခွင့်ပြုချက်ဖြင့် ထုတ်ဝေထားသည်။
+
+ပါဠိ–မြန်မာ တဘ်များ (Tipiṭaka Pāḷi–Myanmar Dictionary၊ U Hoke Sein's Pāḷi–Myanmar Dictionary၊ Dhātvattha နှင့် အဓိပ္ပာယ်ပါ ပါဠိဓာတ်များစာရင်း) သည် `server-data/db/pali-myanmar.db` ကို ဖတ်သည်။ ၎င်းကို `tools/pali-myanmar/build.mjs` က [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary) က ချိတ်ဆက်ထားသော ဒေတာဘေ့စ် (`dict.db`၊ [Rabbit](https://github.com/Rabbit-Converter/Rabbit-Node), MIT ဖြင့် Zawgyi မှ Unicode သို့ ပြောင်းထားသည်) မှ build လုပ်သည်။ ထို repository နှင့် ဒေတာဘေ့စ် နှစ်ခုစလုံးတွင် လိုင်စင် မဖော်ပြထားပါ၊ ခွင့်ပြုချက်လည်း မရရှိထားပါ။ ဖိုင်ကို commit မလုပ်ထားဘဲ ဖတ်ရှုကိရိယာက ၎င်း၏ ရင်းမြစ်ကို ကိုးကားထားသည်။
+
+ပါဠိ–ထိုင်း တဘ် (Noppon Suwanpanich's Pāḷi–Thai–English Dictionary of Buddhist Terms, พจนานุกรมพระพุทธธรรม บาลี–ไทย–อังกฤษ) သည် `server-data/db/pali-thai.db` ကို ဖတ်သည်။ ၎င်းကို `tools/pali-thai/build.mjs` က ၎င်း၏ StarDict မိတ္တူမှ build လုပ်သည်။ ရင်းမြစ်မှာ [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm) ဖြစ်သည်။ မိတ္တူတွင် လိုင်စင် မဖော်ပြထားဘဲ ခွင့်ပြုချက် တောင်းထားပြီး ဖြစ်သည်။ ဖိုင်ကို commit မလုပ်ထားဘဲ ဖတ်ရှုကိရိယာက စာရေးသူနှင့် ရင်းမြစ်ကို ကိုးကားထားသည်။
+
 ### အတည်ပြုရန် လိုအပ်သော ခွင့်ပြုချက်များနှင့် လိုင်စင်များ
 
 | ပစ္စည်း | အတည်ပြုရန် သက်သေ |
@@ -197,6 +207,8 @@ Vipassana Research Institute ကို ကိုးကားအသိအမှ�
 | ဆဋ္ဌသင်္ဂါယနာနှင့် Buddha Jayanti စကင်န်ဖတ်ပုံများ | ဒစ်ဂျစ်တယ်မိတ္တူတစ်ခုစီ၏ ရင်းမြစ်နှင့် စည်းကမ်းချက်များ၊ ဆဋ္ဌသင်္ဂါယနာ စကင်န်ဖတ်ပုံများ၏ repository ဖြန့်ဝေမှုနှင့် Buddha Jayanti စကင်န်ဖတ်ပုံများ၏ relay နှင့် caching ပါဝင်သည်။ |
 | Siam Rath နှင့် Cambodian စကင်န်ဖတ်ပုံများ | မူလ သတိပေးချက်များသည် ပြောင်းလဲထားသော ပုံများကို ဤဆိုက်တွင် လက်ခံထားခြင်းကို ခွင့်ပြုသလား။ |
 | PTS facsimile များ | စကင်န်ဖတ်ထားသော ပုံနှိပ်မူတစ်ခုစီကို ဝန်ဆောင်ပေးခြင်း၏ အခြေခံ၊ သက်ဆိုင်ရာ GRETIL စာသား၏ လိုင်စင်နှင့် သီးခြား။ |
+| ပါဠိ–မြန်မာ အဘိဓာန်များ | ပုံနှိပ်ကျမ်းများ၏ အခွင့်အရေးပိုင်ရှင်များ (Tipiṭaka Pāḷi–Myanmar Dictionary ကို StarDict မိတ္တူတစ်ခုက မြန်မာနိုင်ငံ ဘာသာရေးရေးရာဌာန (1987) ဟု သတ်မှတ်ထားသည်၊ U Hoke Sein ၏ အဘိဓာန်၊ Dhātvattha) နှင့် ၎င်းတို့က ဤအသုံးပြုမှုကို ခွင့်ပြုသလား။ pndaza ၏ ဒေတာဘေ့စ်တွင် လိုင်စင် မဖော်ပြထားပါ။ |
+| ပါဠိ–ထိုင်း အဘိဓာန် | ဤဆိုက်တွင် သူ၏အဘိဓာန်ကို ထုတ်ဝေရန် Noppon Suwanpanich ၏ ခွင့်ပြုချက် (၂၀၂၆-၁၂ တွင် တောင်းထားသည်)။ ၎င်း၏ StarDict မိတ္တူတွင် လိုင်စင် မဖော်ပြထားပါ။ |
 | အမွေဆက်ခံထားသော converter | repository တွင် ပါဝင်ပြီး ဖတ်ရှုကိရိယာနှင့်အတူ ဝန်ဆောင်ပေးသော မိတ္တူအတွက် သက်ဆိုင်သော ခွင့်ပြုချက်များ။ |
 
 ### Cambodian Tipiṭaka စကင်န်ဖတ်ပုံများ (Kᵉ)

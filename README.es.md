@@ -10,7 +10,7 @@ de Myanmar, ocho escrituras de visualización del pali, búsqueda de texto compl
 una tarjeta gramatical y un panel de diccionarios. La interfaz está traducida a
 varios idiomas.
 
-En esta edición no hay marcadores, conversor de escrituras ni empaquetado para
+En esta edición no hay conversor de escrituras ni empaquetado para
 escritorio o Android.
 
 **Teléfonos y tabletas:** el soporte para smartphones y tabletas aún no está
@@ -21,6 +21,8 @@ garantizado; será revisado en el futuro.
 El aparato crítico lo produce un programa aparte,
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine).
 Es público.
+
+En todo el corpus el lector muestra 168.073 filas de lecturas variantes y 202.814 filas en total en la tabla Variants de las tarjetas del aparato.
 
 ## Estructura del repositorio
 
@@ -39,7 +41,7 @@ Es público.
 ## Instalación
 
 Un clon recién hecho compila y ejecuta el lector: los textos, el aparato, el
-árbol, las notas, los catálogos de la interfaz, las fuentes, el NCPED y el PED
+árbol, las notas, los catálogos de la interfaz, las fuentes, el NCPED, el PED y los dos diccionarios pāli–cingalés
 están en el repositorio. El índice de búsqueda de texto completo se puede
 construir a partir del repositorio; los demás datos (diccionarios, traducciones,
 escaneos de las ediciones nacionales) vienen de fuera y son opcionales (véase
@@ -125,6 +127,8 @@ demás, y el lector funciona sin ninguno de ellos.
 | --- | --- | --- |
 | Tarjeta gramatical y pestaña DPD | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, a partir de una base de datos completa de DPD ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)). Sin ellos la tarjeta no aparece y la pestaña DPD consulta dpdict.net. |
 | Pestaña Monier-Williams | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| Pestañas pali–birmano | `server-data/db/pali-myanmar.db` (sin licencia declarada) | `node tools/pali-myanmar/build.mjs PATH/TO/dict.db` (la base de datos enlazada desde [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary)) |
+| Pestaña pali–tailandés | `server-data/db/pali-thai.db` (sin licencia declarada) | `node tools/pali-thai/build.mjs PATH/TO/BuddhistTermsPiTh-2.4.2` (la copia StarDict del diccionario de Noppon Suwanpanich, de [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm)) |
 | Traducciones bajo cada párrafo | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, a partir de `epitaka.db` y `epitaka_<lang>.db` descomprimidos ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
 | Escaneos de las ediciones nacionales | `server-data/edition-scans/` | `tools/edition-scans/build.py`, a partir de tipitaka-collation-engine y de los PDF de Siam Rath y de Camboya (véase [Despliegue](#despliegue)) |
 
@@ -201,6 +205,12 @@ siguen procediendo del corpus que VRI entregó al proyecto en 2018. VRI pone sus
 archivos XML a disposición para uso no comercial y pide a los proyectos que
 acrediten al Vipassana Research Institute cuando los incorporen.
 
+Los diccionarios pāli–cingalés de Buddhadatta y Sumaṅgala en `public/pali-sinhala/` los copia `tools/pali-sinhala/build.mjs` de [pnfo/pali-sinhala-dictionary](https://github.com/pnfo/pali-sinhala-dictionary), que no declara licencia; se publican aquí con permiso.
+
+Las pestañas pali–birmano (Tipiṭaka Pāḷi–Myanmar Dictionary, U Hoke Sein's Pāḷi–Myanmar Dictionary, el Dhātvattha y una lista de raíces pali con sus sentidos) leen `server-data/db/pali-myanmar.db`, construido por `tools/pali-myanmar/build.mjs` a partir de la base de datos que enlaza [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary) (`dict.db`, convertido de Zawgyi a Unicode con [Rabbit](https://github.com/Rabbit-Converter/Rabbit-Node), MIT). Ni ese repositorio ni la base de datos declaran una licencia, y no se ha obtenido permiso: el archivo no está versionado y el lector cita su origen.
+
+La pestaña pali–tailandés (Noppon Suwanpanich's Pāḷi–Thai–English Dictionary of Buddhist Terms, พจนานุกรมพระพุทธธรรม บาลี–ไทย–อังกฤษ) lee `server-data/db/pali-thai.db`, construido por `tools/pali-thai/build.mjs` a partir de su copia StarDict; su origen es [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm). La copia no declara licencia y se ha pedido permiso: el archivo no está versionado y el lector cita su autor y origen.
+
 ### Permisos y licencias por verificar
 
 | Material | Evidencia por confirmar |
@@ -211,6 +221,8 @@ acrediten al Vipassana Research Institute cuando los incorporen.
 | Escaneos del Sexto Concilio y de Buddha Jayanti | Fuente y términos de cada copia digital, incluida la distribución en el repositorio de los escaneos del Sexto Concilio y la retransmisión y el almacenamiento en caché de los escaneos de Buddha Jayanti. |
 | Escaneos de Siam Rath y de Camboya | Si los avisos originales cubren alojar en este sitio las imágenes convertidas. |
 | Facsímiles de PTS | El fundamento para servir cada impresión escaneada, con independencia de la licencia del texto de GRETIL correspondiente. |
+| Diccionarios pali–birmano | Los titulares de derechos de las obras impresas (el Tipiṭaka Pāḷi–Myanmar Dictionary, que una copia StarDict atribuye al Department of Religious Affairs de Myanmar (1987), el diccionario de U Hoke Sein y el Dhātvattha) y si permiten este uso; la base de datos de pndaza no declara licencia. |
+| Diccionario pali–tailandés | El permiso de Noppon Suwanpanich para publicar su diccionario en este sitio (pedido en 2026-12); su copia StarDict no declara licencia. |
 | El conversor heredado | Permisos aplicables a la copia incluida en el repositorio y servida con el lector. |
 
 ### Escaneos del Tipiṭaka camboyano (Kᵉ)

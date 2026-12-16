@@ -8,7 +8,7 @@ anuṭīkā සහ añña පාඨ, සටහන්, පිටු ලකුණ�
 පාලි දර්ශන අක්ෂර මාලා අටක්, සම්පූර්ණ පාඨ සෙවුම, ව්‍යාකරණ කාඩ්පතක් සහ ශබ්දකෝෂ පුවරුවක් සමඟිනි.
 අතුරුමුහුණත භාෂා කිහිපයකට පරිවර්තනය කර ඇත.
 
-මෙම සංස්කරණයේ පොත්ලකුණු, අක්ෂර පරිවර්තකයක් හෝ desktop/Android ඇසුරුම් නොමැත.
+මෙම සංස්කරණයේ අක්ෂර පරිවර්තකයක් හෝ desktop/Android ඇසුරුම් නොමැත.
 
 **දුරකථන සහ ටැබ්ලට්:** ස්මාර්ට්ෆෝන සහ ටැබ්ලට් සඳහා සහාය තවමත් සහතික කර නැත; එය අනාගතයේදී සමාලෝචනය කෙරේ.
 
@@ -17,6 +17,8 @@ anuṭīkā සහ añña පාඨ, සටහන්, පිටු ලකුණ�
 විචාරාත්මක උපකරණය නිපදවන්නේ වෙනම වැඩසටහනක් මගිනි:
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine).
 එය ප්‍රසිද්ධියේ ඇත.
+
+මුළු ග්‍රන්ථ සමූහයේම, පාඨකයා පෙන්වන්නේ විචාරාත්මක උපකරණ කාඩ්පත්වල Variants වගුවේ වෙනස් පාඨ පේළි 168,073ක් සහ මුළු පේළි 202,814කි.
 
 ## ගබඩාවේ ව්‍යුහය
 
@@ -33,7 +35,7 @@ anuṭīkā සහ añña පාඨ, සටහන්, පිටු ලකුණ�
 ## ස්ථාපනය
 
 නැවුම් clone එකකින් කියවනය ගොඩනඟා ධාවනය කළ හැකිය: පාඨ, උපකරණය, ගස, සටහන්, අතුරුමුහුණත් ලැයිස්තු,
-අක්ෂර, NCPED සහ PED ගබඩාවේ ඇත. සම්පූර්ණ පාඨ සෙවුම් සූචිය ගබඩාවෙන් ගොඩනැඟිය හැකිය; අනෙක් දත්ත
+අක්ෂර, NCPED, PED සහ පාලි–සිංහල ශබ්දකෝෂ දෙක ගබඩාවේ ඇත. සම්පූර්ණ පාඨ සෙවුම් සූචිය ගබඩාවෙන් ගොඩනැඟිය හැකිය; අනෙක් දත්ත
 (ශබ්දකෝෂ, පරිවර්තන, ජාතික සංස්කරණවල ඡායා පිටපත්) එයින් පිටත සිට පැමිණෙන අතර විකල්පය
 (බලන්න [විකල්ප දත්ත](#විකල්ප-දත්ත)).
 
@@ -114,6 +116,8 @@ go build -o tipitaka_server
 | --- | --- | --- |
 | ව්‍යාකරණ කාඩ්පත සහ DPD ටැබය | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, සම්පූර්ණ DPD දත්ත ගබඩාවකින් ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)). ඒවා නැතිව කාඩ්පත නොපෙනෙන අතර DPD ටැබය dpdict.net ගෙන් විමසයි. |
 | Monier-Williams ටැබය | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| පාලි–මියන්මාර ටැබ් | `server-data/db/pali-myanmar.db` (බලපත්‍රයක් සඳහන් නැත) | `node tools/pali-myanmar/build.mjs PATH/TO/dict.db` ([pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary)-වෙතින් සම්බන්ධ කරන ලද දත්ත ගබඩාව) |
+| පාලි–තායි ටැබය | `server-data/db/pali-thai.db` (බලපත්‍රයක් සඳහන් නැත) | `node tools/pali-thai/build.mjs PATH/TO/BuddhistTermsPiTh-2.4.2` (Noppon Suwanpanich ගේ ශබ්දකෝෂයේ StarDict පිටපත, [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm)-වෙතින්) |
 | සෑම ඡේදයක් යටින්ම පරිවර්තන | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, විවෘත කළ `epitaka.db` සහ `epitaka_<lang>.db` වලින් ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
 | ජාතික සංස්කරණවල ඡායා පිටපත් | `server-data/edition-scans/` | `tools/edition-scans/build.py`, tipitaka-collation-engine සහ Siam Rath හා කාම්බෝජ PDF වලින් (බලන්න [යෙදවීම](#යෙදවීම)) |
 
@@ -178,6 +182,12 @@ mūla, aṭṭhakathā, ṭīkā සහ anuṭīkā පාඨ VRI පාඨය�
 සංග්‍රහයෙනි. VRI එහි XML ගොනු වාණිජ නොවන භාවිතය සඳහා ලබා දෙන අතර ඒවා ඇතුළත් කරන ව්‍යාපෘතිවලින්
 Vipassana Research Institute වෙත ගෞරවය දක්වන ලෙස ඉල්ලයි.
 
+`public/pali-sinhala/` හි බුද්ධදත්ත සහ සුමංගල පාලි–සිංහල ශබ්දකෝෂ [pnfo/pali-sinhala-dictionary](https://github.com/pnfo/pali-sinhala-dictionary) වෙතින් `tools/pali-sinhala/build.mjs` මඟින් පිටපත් කර ඇත; එහි බලපත්‍රයක් සඳහන් නැත. ඒවා මෙහි අවසරය ඇතිව ප්‍රකාශයට පත් කර ඇත.
+
+පාලි–මියන්මාර ටැබ් (Tipiṭaka Pāḷi–Myanmar Dictionary, U Hoke Sein's Pāḷi–Myanmar Dictionary, Dhātvattha සහ අර්ථ සහිත පාලි ධාතු ලැයිස්තුවක්) කියවන්නේ `server-data/db/pali-myanmar.db` ය; එය [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary) සම්බන්ධ කරන දත්ත ගබඩාවෙන් (`dict.db`, [Rabbit](https://github.com/Rabbit-Converter/Rabbit-Node), MIT සමඟ Zawgyi වලින් Unicode වෙත පරිවර්තනය කළ) `tools/pali-myanmar/build.mjs` මඟින් ගොඩනඟා ඇත. එම ගබඩාව හෝ දත්ත ගබඩාව බලපත්‍රයක් සඳහන් නොකරන අතර අවසරයක් ලබාගෙන නැත: ගොනුව commit කර නැත, කියවනය එහි මූලාශ්‍රය සඳහන් කරයි.
+
+පාලි–තායි ටැබය (Noppon Suwanpanich's Pāḷi–Thai–English Dictionary of Buddhist Terms, พจนานุกรมพระพุทธธรรม บาลี–ไทย–อังกฤษ) කියවන්නේ `server-data/db/pali-thai.db` ය; එය `tools/pali-thai/build.mjs` මඟින් එහි StarDict පිටපතෙන් ගොඩනඟා ඇත. එහි මූලාශ්‍රය [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm) ය. පිටපත බලපත්‍රයක් සඳහන් නොකරන අතර අවසරය ඉල්ලා ඇත: ගොනුව commit කර නැත, කියවනය එහි කතුවරයා සහ මූලාශ්‍රය සඳහන් කරයි.
+
 ### සත්‍යාපනය කළ යුතු අවසර සහ බලපත්‍ර
 
 | ද්‍රව්‍යය | තහවුරු කළ යුතු සාක්ෂි |
@@ -188,6 +198,8 @@ Vipassana Research Institute වෙත ගෞරවය දක්වන ලෙස
 | ඡට්ඨ සංගායනා සහ Buddha Jayanti ඡායා පිටපත් | එක් එක් ඩිජිටල් පිටපතේ මූලාශ්‍රය සහ කොන්දේසි, ඡට්ඨ සංගායනා ඡායා පිටපත් ගබඩාව හරහා බෙදා හැරීම සහ Buddha Jayanti ඡායා පිටපත් relay සහ cache කිරීම ඇතුළුව. |
 | Siam Rath සහ කාම්බෝජ ඡායා පිටපත් | මුල් දැන්වීම්, පරිවර්තනය කළ රූප මෙම අඩවියේ සත්කාරකත්වයට ආවරණය කරයිද යන්න. |
 | PTS ඡායා පිටපත් | ස්කෑන් කළ එක් එක් මුද්‍රණයට සේවය කිරීමේ පදනම, අනුරූප GRETIL පාඨයේ බලපත්‍රයෙන් ස්වාධීනව. |
+| පාලි–මියන්මාර ශබ්දකෝෂ | මුද්‍රිත කෘතිවල අයිතිකරුවන් (Tipiṭaka Pāḷi–Myanmar Dictionary, StarDict පිටපතක් මියන්මාරයේ Department of Religious Affairs (1987) වෙත ආරෝපණය කරන, U Hoke Sein ගේ ශබ්දකෝෂය, Dhātvattha) සහ ඔවුන් මෙම භාවිතයට ඉඩ දෙන්නේද යන්න; pndaza ගේ දත්ත ගබඩාව බලපත්‍රයක් සඳහන් නොකරයි. |
+| පාලි–තායි ශබ්දකෝෂය | මෙම අඩවියේ තම ශබ්දකෝෂය ප්‍රකාශයට පත් කිරීමට Noppon Suwanpanich ගේ අවසරය (2026-12 හි ඉල්ලා ඇත); එහි StarDict පිටපත බලපත්‍රයක් සඳහන් නොකරයි. |
 | උරුම වූ පරිවර්තකය | ගබඩාවේ ඇතුළත් කර කියවනය සමඟ සපයන පිටපතට අදාළ අවසර. |
 
 ### කාම්බෝජ Tipiṭaka ඡායා පිටපත් (Kᵉ)

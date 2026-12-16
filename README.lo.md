@@ -9,7 +9,7 @@ apparatus ຂອງສະບັບແຫ່ງຊາດຕ່າງໆ (Buddha J
 ພາສາບາລີແປດແບບ, ການຄົ້ນຫາເຕັມຮູບແບບ, ບັດໄວຍາກອນ ແລະ ແຜງວັດຈະນານຸກົມ.
 ສ່ວນຕິດຕໍ່ໄດ້ຖືກແປເປັນຫຼາຍພາສາ.
 
-ສະບັບນີ້ບໍ່ມີບຸກມາກ, ຕົວແປງອັກສອນ ຫຼື ຊຸດຕິດຕັ້ງສຳລັບ desktop/Android.
+ສະບັບນີ້ບໍ່ມີຕົວແປງອັກສອນ ຫຼື ຊຸດຕິດຕັ້ງສຳລັບ desktop/Android.
 
 **ໂທລະສັບ ແລະ ແທັບເລັດ:** ການຮອງຮັບສະມາດໂຟນ ແລະ ແທັບເລັດຍັງບໍ່ທັນຮັບປະກັນ; ຈະມີການທົບທວນໃນອະນາຄົດ.
 
@@ -18,6 +18,8 @@ apparatus ຂອງສະບັບແຫ່ງຊາດຕ່າງໆ (Buddha J
 critical apparatus ຖືກສ້າງຂຶ້ນໂດຍໂປຣແກຣມແຍກຕ່າງຫາກ:
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine).
 ມັນເປີດເຜີຍຕໍ່ສາທາລະນະ.
+
+ໃນທົ່ວຄລໍປັດ (corpus) ຕົວອ່ານສະແດງ 168,073 ແຖວຂອງການອ່ານຕ່າງ ແລະ 202,814 ແຖວທັງໝົດໃນຕາຕະລາງ Variants ຂອງບັດບັນທຶກການປຽບທຽບ.
 
 ## ໂຄງສ້າງຂອງ repository
 
@@ -34,7 +36,7 @@ critical apparatus ຖືກສ້າງຂຶ້ນໂດຍໂປຣແກຣ�
 ## ການຕິດຕັ້ງ
 
 ການ clone ໃໝ່ສາມາດ build ແລະ ແລ່ນຕົວອ່ານໄດ້: ຂໍ້ຄວາມ, apparatus, ຕົ້ນໄມ້, ໝາຍເຫດ,
-catalog ຂອງສ່ວນຕິດຕໍ່, ຟອນ, NCPED ແລະ PED ຢູ່ໃນ repository ແລ້ວ. ດັດຊະນີການຄົ້ນຫາ
+catalog ຂອງສ່ວນຕິດຕໍ່, ຟອນ, NCPED, PED ແລະ ວັດຈະນານຸກົມບາລີ–ສິງຫົນສອງສະບັບ ຢູ່ໃນ repository ແລ້ວ. ດັດຊະນີການຄົ້ນຫາ
 ເຕັມຮູບແບບສາມາດສ້າງຈາກ repository ໄດ້; ຂໍ້ມູນອື່ນ
 (ວັດຈະນານຸກົມ, ຄຳແປ, ພາບສະແກນສະບັບແຫ່ງຊາດ) ມາຈາກພາຍນອກ ແລະ
 ເປັນທາງເລືອກ (ເບິ່ງ [ຂໍ້ມູນທາງເລືອກ](#ຂໍ້ມູນທາງເລືອກ)).
@@ -116,6 +118,8 @@ go build -o tipitaka_server
 | --- | --- | --- |
 | ບັດໄວຍາກອນ ແລະ ແທັບ DPD | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, ຈາກຖານຂໍ້ມູນ DPD ເຕັມ ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)). ຖ້າບໍ່ມີ ບັດຈະບໍ່ປາກົດ ແລະ ແທັບ DPD ຈະຖາມ dpdict.net. |
 | ແທັບ Monier-Williams | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| ແທັບ ບາລີ–ມຽນມາ | `server-data/db/pali-myanmar.db` (ບໍ່ໄດ້ລະບຸໃບອະນຸຍາດ) | `node tools/pali-myanmar/build.mjs PATH/TO/dict.db` (ຖານຂໍ້ມູນທີ່ເຊື່ອມຕໍ່ຈາກ [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary)) |
+| ແທັບ ບາລີ–ໄທ | `server-data/db/pali-thai.db` (ບໍ່ໄດ້ລະບຸໃບອະນຸຍາດ) | `node tools/pali-thai/build.mjs PATH/TO/BuddhistTermsPiTh-2.4.2` (ສຳເນົາ StarDict ຂອງວັດຈະນານຸກົມຂອງ Noppon Suwanpanich, ຈາກ [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm)) |
 | ຄຳແປຢູ່ກ້ອງແຕ່ລະວັກ | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, ຈາກ `epitaka.db` ແລະ `epitaka_<lang>.db` ທີ່ແຕກໄຟລ໌ zip ແລ້ວ ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
 | ພາບສະແກນສະບັບແຫ່ງຊາດ | `server-data/edition-scans/` | `tools/edition-scans/build.py`, ຈາກ tipitaka-collation-engine ແລະ PDF ຂອງ Siam Rath ແລະ ກຳປູເຈຍ (ເບິ່ງ [ການນຳໃຊ້ຈິງ](#ການນຳໃຊ້ຈິງ)) |
 
@@ -186,6 +190,12 @@ apparatus ລວມເອົາຂໍ້ມູນການປຽບທຽບຈ�
 ຂອງຕົນໃຊ້ໄດ້ສຳລັບການໃຊ້ທີ່ບໍ່ແມ່ນເພື່ອການຄ້າ ແລະ ຂໍໃຫ້ໂຄງການຕ່າງໆລະບຸ
 ເຖິງ Vipassana Research Institute ເມື່ອນຳໄປລວມ.
 
+ວັດຈະນານຸກົມບາລີ–ສິງຫົນຂອງພຸດທະທັດຕະ ແລະ ສຸມັງຄະລະ ໃນ `public/pali-sinhala/` ຖືກສຳເນົາດ້ວຍ `tools/pali-sinhala/build.mjs` ຈາກ [pnfo/pali-sinhala-dictionary](https://github.com/pnfo/pali-sinhala-dictionary) ເຊິ່ງບໍ່ໄດ້ລະບຸໃບອະນຸຍາດ; ພວກມັນຖືກເຜີຍແຜ່ຢູ່ນີ້ດ້ວຍການອະນຸຍາດ.
+
+ແທັບ ບາລີ–ມຽນມາ (Tipiṭaka Pāḷi–Myanmar Dictionary, U Hoke Sein's Pāḷi–Myanmar Dictionary, Dhātvattha ແລະ ລາຍການທາດບາລີພ້ອມຄວາມໝາຍ) ອ່ານ `server-data/db/pali-myanmar.db`, ສ້າງໂດຍ `tools/pali-myanmar/build.mjs` ຈາກຖານຂໍ້ມູນທີ່ [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary) ເຊື່ອມຕໍ່ (`dict.db`, ແປງຈາກ Zawgyi ເປັນ Unicode ດ້ວຍ [Rabbit](https://github.com/Rabbit-Converter/Rabbit-Node), MIT). ທັງ repository ນັ້ນ ແລະ ຖານຂໍ້ມູນບໍ່ໄດ້ລະບຸໃບອະນຸຍາດ, ແລະ ບໍ່ໄດ້ຮັບການອະນຸຍາດ: ໄຟລ໌ນີ້ບໍ່ໄດ້ commit, ແລະ ຕົວອ່ານອ້າງເຖິງແຫຼ່ງທີ່ມາຂອງມັນ.
+
+ແທັບ ບາລີ–ໄທ (Noppon Suwanpanich's Pāḷi–Thai–English Dictionary of Buddhist Terms, พจนานุกรมพระพุทธธรรม บาลี–ไทย–อังกฤษ) ອ່ານ `server-data/db/pali-thai.db`, ສ້າງໂດຍ `tools/pali-thai/build.mjs` ຈາກສຳເນົາ StarDict ຂອງມັນ; ແຫຼ່ງທີ່ມາແມ່ນ [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm). ສຳເນົາດັ່ງກ່າວບໍ່ໄດ້ລະບຸໃບອະນຸຍາດ ແລະ ໄດ້ຂໍການອະນຸຍາດແລ້ວ: ໄຟລ໌ນີ້ບໍ່ໄດ້ commit, ແລະ ຕົວອ່ານອ້າງເຖິງຜູ້ແຕ່ງ ແລະ ແຫຼ່ງທີ່ມາ.
+
 ### ການອະນຸຍາດ ແລະ ໃບອະນຸຍາດທີ່ຕ້ອງກວດສອບ
 
 | ເອກະສານ | ຫຼັກຖານທີ່ຕ້ອງຢືນຢັນ |
@@ -196,6 +206,8 @@ apparatus ລວມເອົາຂໍ້ມູນການປຽບທຽບຈ�
 | ພາບສະແກນສັງຄາຍະນາຄັ້ງທີ 6 ແລະ Buddha Jayanti | ແຫຼ່ງທີ່ມາ ແລະ ເງື່ອນໄຂຂອງແຕ່ລະສຳເນົາດິຈິຕອນ ລວມເຖິງການແຈກຢາຍຜ່ານ repository ສຳລັບພາບສະແກນສັງຄາຍະນາຄັ້ງທີ 6 ແລະ ການສົ່ງຕໍ່ ແລະ ການເກັບແຄດສຳລັບພາບສະແກນ Buddha Jayanti. |
 | ພາບສະແກນ Siam Rath ແລະ ກຳປູເຈຍ | ແຈ້ງການເດີມຄຸ້ມຄອງການໂຮສພາບທີ່ແປງແລ້ວໃນເວັບໄຊນີ້ຫຼືບໍ່. |
 | ພາບຖ່າຍສຳເນົາ PTS | ພື້ນຖານໃນການໃຫ້ບໍລິການແຕ່ລະສະບັບພິມທີ່ສະແກນ ໂດຍບໍ່ຂຶ້ນກັບໃບອະນຸຍາດຂອງຂໍ້ຄວາມ GRETIL ທີ່ກ່ຽວຂ້ອງ. |
+| ວັດຈະນານຸກົມ ບາລີ–ມຽນມາ | ເຈົ້າຂອງສິດຂອງຜົນງານທີ່ພິມ (Tipiṭaka Pāḷi–Myanmar Dictionary, ເຊິ່ງສຳເນົາ StarDict ລະບຸວ່າເປັນຂອງ Department of Religious Affairs ຂອງມຽນມາ (1987), ວັດຈະນານຸກົມຂອງ U Hoke Sein, Dhātvattha) ແລະ ພວກເຂົາອະນຸຍາດໃຫ້ໃຊ້ແບບນີ້ຫຼືບໍ່; ຖານຂໍ້ມູນຂອງ pndaza ບໍ່ໄດ້ລະບຸໃບອະນຸຍາດ. |
+| ວັດຈະນານຸກົມ ບາລີ–ໄທ | ການອະນຸຍາດຂອງ Noppon Suwanpanich ໃນການເຜີຍແຜ່ວັດຈະນານຸກົມຂອງລາວໃນເວັບໄຊນີ້ (ຂໍໃນ 2026-12); ສຳເນົາ StarDict ຂອງມັນບໍ່ໄດ້ລະບຸໃບອະນຸຍາດ. |
 | ຕົວແປງອັກສອນທີ່ສືບທອດມາ | ການອະນຸຍາດທີ່ນຳໃຊ້ໄດ້ສຳລັບສຳເນົາທີ່ລວມຢູ່ໃນ repository ແລະ ໃຫ້ບໍລິການພ້ອມກັບຕົວອ່ານ. |
 
 ### ພາບສະແກນ Tipiṭaka ກຳປູເຈຍ (Kᵉ)

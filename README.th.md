@@ -8,7 +8,7 @@
 Mahāsaṅgīti ภาพสแกน Sixth Council ของพม่า อักษรแสดงผลภาษาบาลีแปดแบบ การค้นหา
 เต็มข้อความ บัตรไวยากรณ์ และแผงพจนานุกรม ส่วนติดต่อผู้ใช้แปลเป็นหลายภาษา
 
-ฉบับนี้ไม่มีที่คั่นหน้า ตัวแปลงอักษร หรือชุดติดตั้งสำหรับเดสก์ท็อป/Android
+ฉบับนี้ไม่มีตัวแปลงอักษรหรือชุดติดตั้งสำหรับเดสก์ท็อป/Android
 
 **โทรศัพท์และแท็บเล็ต:** ยังไม่รับประกันการรองรับสมาร์ตโฟนและแท็บเล็ต และจะมีการทบทวนในอนาคต
 
@@ -17,6 +17,8 @@ Mahāsaṅgīti ภาพสแกน Sixth Council ของพม่า อั
 ปริจเฉทวิเคราะห์จัดทำโดยโปรแกรมแยกต่างหาก คือ
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine)
 ซึ่งเปิดเผยต่อสาธารณะ
+
+ตลอดทั้งคลังข้อความ ผู้อ่านแสดงแถวการอ่านที่ต่างกัน 168,073 แถว และแถวทั้งหมด 202,814 แถวในตาราง Variants ของการ์ดปริจเฉทวิเคราะห์
 
 ## โครงสร้างของคลัง
 
@@ -33,7 +35,7 @@ Mahāsaṅgīti ภาพสแกน Sixth Council ของพม่า อั
 ## การติดตั้ง
 
 โคลนใหม่สามารถสร้างและรันโปรแกรมอ่านได้ทันที: ข้อความ ปริจเฉทวิเคราะห์ แผนผัง
-หมายเหตุ แคตตาล็อกส่วนติดต่อผู้ใช้ ฟอนต์ NCPED และ PED อยู่ในคลังแล้ว
+หมายเหตุ แคตตาล็อกส่วนติดต่อผู้ใช้ ฟอนต์ NCPED PED และพจนานุกรมบาลี–สิงหลสองเล่มอยู่ในคลังแล้ว
 ดัชนีการค้นหาเต็มข้อความสร้างได้จากคลัง ส่วนข้อมูลอื่น ๆ
 (พจนานุกรม คำแปล ภาพสแกนของฉบับประจำชาติ) มาจากภายนอกและเป็นข้อมูลเสริม
 (ดู [ข้อมูลเสริม](#ข้อมูลเสริม))
@@ -115,6 +117,8 @@ go build -o tipitaka_server
 | --- | --- | --- |
 | บัตรไวยากรณ์และแท็บ DPD | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db` จากฐานข้อมูล DPD ฉบับเต็ม ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases)) หากไม่มี บัตรจะไม่ปรากฏ และแท็บ DPD จะสอบถาม dpdict.net |
 | แท็บ Monier-Williams | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| แท็บบาลี–พม่า | `server-data/db/pali-myanmar.db` (ไม่ระบุสัญญาอนุญาต) | `node tools/pali-myanmar/build.mjs PATH/TO/dict.db` (ฐานข้อมูลที่ลิงก์จาก [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary)) |
+| แท็บบาลี–ไทย | `server-data/db/pali-thai.db` (ไม่ระบุสัญญาอนุญาต) | `node tools/pali-thai/build.mjs PATH/TO/BuddhistTermsPiTh-2.4.2` (สำเนา StarDict ของพจนานุกรม Noppon Suwanpanich จาก [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm)) |
 | คำแปลใต้แต่ละย่อหน้า | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…` จาก `epitaka.db` และ `epitaka_<lang>.db` ที่แตกไฟล์แล้ว ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
 | ภาพสแกนของฉบับประจำชาติ | `server-data/edition-scans/` | `tools/edition-scans/build.py` จาก tipitaka-collation-engine และ PDF ของ Siam Rath และฉบับกัมพูชา (ดู [การติดตั้งใช้งานจริง](#การติดตั้งใช้งานจริง)) |
 
@@ -184,6 +188,12 @@ python3 tools/edition-scans/build-text.py ../tipitaka-collation-engine
 VRI มอบให้โครงการในปี 2018 VRI เปิดให้ใช้ไฟล์ XML ของตนเพื่อการไม่แสวงหากำไร
 และขอให้โครงการที่นำไปใช้ให้เครดิตแก่ Vipassana Research Institute
 
+พจนานุกรมบาลี–สิงหลของพุทธทัตตะและสุมังคละใน `public/pali-sinhala/` คัดลอกโดย `tools/pali-sinhala/build.mjs` จาก [pnfo/pali-sinhala-dictionary](https://github.com/pnfo/pali-sinhala-dictionary) ซึ่งไม่ระบุสัญญาอนุญาต เผยแพร่ที่นี่โดยได้รับอนุญาต
+
+แท็บบาลี–พม่า (Tipiṭaka Pāḷi–Myanmar Dictionary, U Hoke Sein's Pāḷi–Myanmar Dictionary, Dhātvattha และรายการธาตุบาลีพร้อมความหมาย) อ่าน `server-data/db/pali-myanmar.db` ซึ่งสร้างโดย `tools/pali-myanmar/build.mjs` จากฐานข้อมูลที่ [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary) ลิงก์ไว้ (`dict.db` แปลงจาก Zawgyi เป็น Unicode ด้วย [Rabbit](https://github.com/Rabbit-Converter/Rabbit-Node), MIT) ทั้งคลังและฐานข้อมูลนั้นไม่ระบุสัญญาอนุญาต และยังไม่ได้รับอนุญาต ไฟล์ไม่ได้ commit และโปรแกรมอ่านระบุแหล่งที่มา
+
+แท็บบาลี–ไทย (Noppon Suwanpanich's Pāḷi–Thai–English Dictionary of Buddhist Terms, พจนานุกรมพระพุทธธรรม บาลี–ไทย–อังกฤษ) อ่าน `server-data/db/pali-thai.db` ซึ่งสร้างโดย `tools/pali-thai/build.mjs` จากสำเนา StarDict ของพจนานุกรมนั้น แหล่งที่มาคือ [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm) สำเนานั้นไม่ระบุสัญญาอนุญาตและได้ขออนุญาตแล้ว ไฟล์ไม่ได้ commit และโปรแกรมอ่านระบุผู้แต่งและแหล่งที่มา
+
 ### การอนุญาตและสัญญาอนุญาตที่ต้องตรวจสอบ
 
 | วัสดุ | หลักฐานที่ต้องยืนยัน |
@@ -194,6 +204,8 @@ VRI มอบให้โครงการในปี 2018 VRI เปิดใ
 | ภาพสแกน Sixth Council และ Buddha Jayanti | แหล่งที่มาและเงื่อนไขของสำเนาดิจิทัลแต่ละชุด รวมถึงการเผยแพร่ผ่านคลังสำหรับภาพสแกน Sixth Council และการส่งต่อและแคชสำหรับภาพสแกน Buddha Jayanti |
 | ภาพสแกน Siam Rath และฉบับกัมพูชา | ประกาศเดิมครอบคลุมการโฮสต์ภาพที่แปลงแล้วบนไซต์นี้หรือไม่ |
 | ภาพจำลอง PTS | เหตุผลรองรับการให้บริการแต่ละฉบับพิมพ์ที่สแกน โดยไม่ขึ้นกับสัญญาอนุญาตของข้อความ GRETIL ที่ตรงกัน |
+| พจนานุกรมบาลี–พม่า | ผู้ถือสิทธิ์ของงานตีพิมพ์ (Tipiṭaka Pāḷi–Myanmar Dictionary ซึ่งสำเนา StarDict ระบุว่าเป็นของ Department of Religious Affairs ของพม่า (1987), พจนานุกรมของ U Hoke Sein, Dhātvattha) และว่าได้รับอนุญาตให้ใช้เช่นนี้หรือไม่ ฐานข้อมูลของ pndaza ไม่ระบุสัญญาอนุญาต |
+| พจนานุกรมบาลี–ไทย | การอนุญาตของ Noppon Suwanpanich ให้เผยแพร่พจนานุกรมของเขาบนไซต์นี้ (ขอเมื่อ 2026-12) สำเนา StarDict ของเขาไม่ระบุสัญญาอนุญาต |
 | ตัวแปลงที่สืบทอดมา | การอนุญาตที่ใช้บังคับกับสำเนาที่รวมอยู่ในคลังและให้บริการพร้อมโปรแกรมอ่าน |
 
 ### ภาพสแกน Tipiṭaka ฉบับกัมพูชา (Kᵉ)

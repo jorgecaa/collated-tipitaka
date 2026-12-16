@@ -9,7 +9,7 @@
 ការស្វែងរកក្នុងអត្ថបទទាំងមូល ផ្ទាំងវេយ្យាករណ៍ និងផ្ទាំងវចនានុក្រម។
 ផ្ទាំងប្រើប្រាស់ត្រូវបានបកប្រែជាច្រើនភាសា។
 
-កំណែនេះមិនមានចំណាំទំព័រ ឧបករណ៍បម្លែងអក្សរ ឬកញ្ចប់សម្រាប់កុំព្យូទ័រ/Android ទេ។
+កំណែនេះមិនមានឧបករណ៍បម្លែងអក្សរ ឬកញ្ចប់សម្រាប់កុំព្យូទ័រ/Android ទេ។
 
 **ទូរស័ព្ទ និងថេប្លេត៖** ការគាំទ្រសម្រាប់ស្មាតហ្វូន និងថេប្លេតមិនទាន់ត្រូវបានធានានៅឡើយទេ ហើយនឹងត្រូវពិនិត្យឡើងវិញនៅពេលអនាគត។
 
@@ -18,6 +18,8 @@
 បញ្ជីបាឋផ្សេងរិះគន់ត្រូវបានបង្កើតដោយកម្មវិធីដាច់ដោយឡែកមួយ៖
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine)។
 វាជាសាធារណៈ។
+
+ពាសពេញវិជ្ជាសម្រាប់ (corpus) កម្មវិធីអានបង្ហាញជួរ ១៦៨,០៧៣ នៃបាឋផ្សេង និងជួរសរុប ២០២,៨១៤ ក្នុងតារាង Variants នៃកាតបញ្ជីបាឋផ្សេង។
 
 ## រចនាសម្ព័ន្ធឃ្លាំងកូដ
 
@@ -34,7 +36,7 @@
 ## ការដំឡើង
 
 ឃ្លាំងកូដដែលទើបចម្លងថ្មីអាចបង្កើត និងដំណើរការកម្មវិធីអានបាន៖ អត្ថបទ បញ្ជីបាឋផ្សេង មែកធាង កំណត់សម្គាល់
-កាតាឡូកផ្ទាំងប្រើប្រាស់ ពុម្ពអក្សរ NCPED និង PED សុទ្ធតែមាននៅក្នុងឃ្លាំងកូដ។
+កាតាឡូកផ្ទាំងប្រើប្រាស់ ពុម្ពអក្សរ NCPED PED និងវចនានុក្រមបាលី–សិង្ហលពីរ សុទ្ធតែមាននៅក្នុងឃ្លាំងកូដ។
 សន្ទស្សន៍ស្វែងរកក្នុងអត្ថបទទាំងមូលអាចបង្កើតពីឃ្លាំងកូដបាន; ទិន្នន័យដទៃទៀត
 (វចនានុក្រម ការបកប្រែ រូបស្កេននៃកំណែជាតិ) មកពីខាងក្រៅ ហើយជាជម្រើស
 (សូមមើល [ទិន្នន័យស្រេចចិត្ត](#ទិន្នន័យស្រេចចិត្ត))។
@@ -116,6 +118,8 @@ go build -o tipitaka_server
 | --- | --- | --- |
 | ផ្ទាំងវេយ្យាករណ៍ និងផ្ទាំង DPD | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db` ពីមូលដ្ឋានទិន្នន័យ DPD ពេញលេញ ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases))។ បើគ្មានវា ផ្ទាំងវេយ្យាករណ៍មិនលេចឡើង ហើយផ្ទាំង DPD សួរទៅ dpdict.net។ |
 | ផ្ទាំង Monier-Williams | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| ផ្ទាំងបាលី–មីយ៉ាន់ម៉ា | `server-data/db/pali-myanmar.db` (មិនមានចែងអាជ្ញាបណ្ណ) | `node tools/pali-myanmar/build.mjs PATH/TO/dict.db` (មូលដ្ឋានទិន្នន័យដែលភ្ជាប់ពី [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary)) |
+| ផ្ទាំងបាលី–ថៃ | `server-data/db/pali-thai.db` (មិនមានចែងអាជ្ញាបណ្ណ) | `node tools/pali-thai/build.mjs PATH/TO/BuddhistTermsPiTh-2.4.2` (ច្បាប់ចម្លង StarDict នៃវចនានុក្រមរបស់ Noppon Suwanpanich ពី [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm)) |
 | ការបកប្រែក្រោមកថាខណ្ឌនីមួយៗ | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…` ពី `epitaka.db` និង `epitaka_<lang>.db` ដែលបានពន្លា ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
 | រូបស្កេននៃកំណែជាតិ | `server-data/edition-scans/` | `tools/edition-scans/build.py` ពី tipitaka-collation-engine និងឯកសារ PDF របស់ Siam Rath និងកម្ពុជា (សូមមើល [ការដាក់ឱ្យប្រើប្រាស់](#ការដាក់ឱ្យប្រើប្រាស់)) |
 
@@ -187,6 +191,12 @@ VRI មិនមែនជាកំណែបោះផ្សាយទេ៖ វា
 ឱ្យប្រើសម្រាប់គោលបំណងមិនមែនពាណិជ្ជកម្ម ហើយសូមឱ្យគម្រោងនានាផ្តល់ឥណទានដល់
 Vipassana Research Institute នៅពេលបញ្ចូលវា។
 
+វចនានុក្រមបាលី–សិង្ហលរបស់ពុទ្ធទត្ត និងសុមង្គល ក្នុង `public/pali-sinhala/` ត្រូវបានចម្លងដោយ `tools/pali-sinhala/build.mjs` ពី [pnfo/pali-sinhala-dictionary](https://github.com/pnfo/pali-sinhala-dictionary) ដែលមិនមានចែងអាជ្ញាបណ្ណ។ ពួកវាត្រូវបានបោះពុម្ពផ្សាយនៅទីនេះដោយមានការអនុញ្ញាត។
+
+ផ្ទាំងបាលី–មីយ៉ាន់ម៉ា (Tipiṭaka Pāḷi–Myanmar Dictionary, U Hoke Sein's Pāḷi–Myanmar Dictionary, Dhātvattha និងបញ្ជីធាតុបាលីជាមួយអត្ថន័យ) អាន `server-data/db/pali-myanmar.db` ដែលបង្កើតដោយ `tools/pali-myanmar/build.mjs` ពីមូលដ្ឋានទិន្នន័យដែល [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary) ភ្ជាប់ (`dict.db` បម្លែងពី Zawgyi ទៅ Unicode ដោយ [Rabbit](https://github.com/Rabbit-Converter/Rabbit-Node), MIT)។ ទាំងឃ្លាំងកូដ និងមូលដ្ឋានទិន្នន័យនោះមិនមានចែងអាជ្ញាបណ្ណ ហើយគ្មានការអនុញ្ញាតទេ៖ ឯកសារនេះមិនត្រូវបាន commit ទេ ហើយកម្មវិធីអានរាយប្រភពរបស់វា។
+
+ផ្ទាំងបាលី–ថៃ (Noppon Suwanpanich's Pāḷi–Thai–English Dictionary of Buddhist Terms, พจนานุกรมพระพุทธธรรม บาลี–ไทย–อังกฤษ) អាន `server-data/db/pali-thai.db` ដែលបង្កើតដោយ `tools/pali-thai/build.mjs` ពីច្បាប់ចម្លង StarDict របស់វា។ ប្រភពរបស់វាគឺ [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm)។ ច្បាប់ចម្លងនោះមិនមានចែងអាជ្ញាបណ្ណ ហើយបានសុំការអនុញ្ញាតហើយ៖ ឯកសារនេះមិនត្រូវបាន commit ទេ ហើយកម្មវិធីអានរាយឈ្មោះអ្នកនិពន្ធ និងប្រភពរបស់វា។
+
 ### ការអនុញ្ញាត និងអាជ្ញាបណ្ណដែលត្រូវផ្ទៀងផ្ទាត់
 
 | សម្ភារៈ | ភស្តុតាងដែលត្រូវបញ្ជាក់ |
@@ -197,6 +207,8 @@ Vipassana Research Institute នៅពេលបញ្ចូលវា។
 | រូបស្កេននៃសង្គាយនាលើកទីប្រាំមួយ និង Buddha Jayanti | ប្រភព និងលក្ខខណ្ឌនៃច្បាប់ចម្លងឌីជីថលនីមួយៗ រួមទាំងការចែកចាយតាមឃ្លាំងកូដសម្រាប់រូបស្កេននៃសង្គាយនាលើកទីប្រាំមួយ និងការបញ្ជូនបន្ត និងការរក្សាទុកបណ្តោះអាសន្នសម្រាប់រូបស្កេន Buddha Jayanti។ |
 | រូបស្កេន Siam Rath និងកម្ពុជា | តើសេចក្តីជូនដំណឹងដើមគ្របដណ្តប់ការរក្សារូបភាពដែលបានបម្លែងលើគេហទំព័រនេះឬទេ។ |
 | ច្បាប់ចម្លងរូបថត PTS | មូលដ្ឋានសម្រាប់ផ្តល់សេវាការបោះពុម្ពដែលបានស្កេននីមួយៗ ដោយឯករាជ្យពីអាជ្ញាបណ្ណនៃអត្ថបទ GRETIL ដែលត្រូវគ្នា។ |
+| វចនានុក្រមបាលី–មីយ៉ាន់ម៉ា | អ្នកកាន់កម្មសិទ្ធិនៃស្នាដៃដែលបោះពុម្ព (Tipiṭaka Pāḷi–Myanmar Dictionary ដែលច្បាប់ចម្លង StarDict មួយសន្មតថាជារបស់ Department of Religious Affairs របស់មីយ៉ាន់ម៉ា (1987), វចនានុក្រមរបស់ U Hoke Sein, Dhātvattha) និងថាតើពួកគេអនុញ្ញាតការប្រើប្រាស់នេះឬអត់; មូលដ្ឋានទិន្នន័យរបស់ pndaza មិនមានចែងអាជ្ញាបណ្ណទេ។ |
+| វចនានុក្រមបាលី–ថៃ | ការអនុញ្ញាតរបស់ Noppon Suwanpanich ក្នុងការបោះពុម្ពផ្សាយវចនានុក្រមរបស់គាត់នៅលើគេហទំព័រនេះ (សុំនៅ 2026-12); ច្បាប់ចម្លង StarDict របស់គាត់មិនមានចែងអាជ្ញាបណ្ណទេ។ |
 | ឧបករណ៍បម្លែងដែលទទួលមរតក | ការអនុញ្ញាតដែលអនុវត្តបានសម្រាប់ច្បាប់ចម្លងដែលរួមបញ្ចូលក្នុងឃ្លាំងកូដ និងផ្តល់ជាមួយកម្មវិធីអាន។ |
 
 ### រូបស្កេនព្រះត្រៃបិដកកម្ពុជា (Kᵉ)

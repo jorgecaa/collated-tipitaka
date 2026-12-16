@@ -8,7 +8,7 @@ aṭṭhakathā, ṭīkā, anuṭīkā ও añña পাঠ, সঙ্গে ট
 পাঠভেদ তালিকা, মিয়ানমারের ষষ্ঠ সঙ্গীতির স্ক্যান, আটটি পালি প্রদর্শন-লিপি, সম্পূর্ণ-পাঠ
 অনুসন্ধান, একটি ব্যাকরণ-কার্ড ও একটি অভিধান-প্যানেল। ইন্টারফেস একাধিক ভাষায় অনূদিত।
 
-এই সংস্করণে বুকমার্ক, লিপি-রূপান্তরক বা ডেস্কটপ/Android প্যাকেজিং নেই।
+এই সংস্করণে লিপি-রূপান্তরক বা ডেস্কটপ/Android প্যাকেজিং নেই।
 
 **ফোন ও ট্যাবলেট:** স্মার্টফোন ও ট্যাবলেটে ঠিকভাবে কাজ করার নিশ্চয়তা এখনও নেই; ভবিষ্যতে এটি পর্যালোচনা করা হবে।
 
@@ -17,6 +17,8 @@ aṭṭhakathā, ṭīkā, anuṭīkā ও añña পাঠ, সঙ্গে ট
 সমালোচনামূলক পাঠভেদ তালিকা তৈরি করে একটি আলাদা প্রোগ্রাম:
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine)।
 এটি সর্বজনীন।
+
+সমগ্র করপাস জুড়ে পাঠকটি যন্ত্রাংশ কার্ডের Variants সারণিতে ১৬৮,০৭৩টি পাঠভেদ-পাঠ সারি এবং মোট ২০২,৮১৪টি সারি দেখায়।
 
 ## রিপোজিটরির গঠন
 
@@ -33,7 +35,7 @@ aṭṭhakathā, ṭīkā, anuṭīkā ও añña পাঠ, সঙ্গে ট
 ## ইনস্টলেশন
 
 একটি নতুন ক্লোনেই পাঠক-অ্যাপ বিল্ড হয় ও চলে: পাঠ, পাঠভেদ তালিকা, বৃক্ষ, টীকা,
-ইন্টারফেস-ক্যাটালগ, ফন্ট, NCPED ও PED রিপোজিটরিতেই আছে। সম্পূর্ণ-পাঠ অনুসন্ধানের
+ইন্টারফেস-ক্যাটালগ, ফন্ট, NCPED, PED ও দুটি পালি–সিংহলি অভিধান রিপোজিটরিতেই আছে। সম্পূর্ণ-পাঠ অনুসন্ধানের
 সূচি রিপোজিটরি থেকেই তৈরি করা যায়; বাকি ডেটা (অভিধান, অনুবাদ, জাতীয় সংস্করণগুলোর
 স্ক্যান) রিপোজিটরির বাইরে থেকে আসে এবং ঐচ্ছিক ([ঐচ্ছিক ডেটা](#ঐচ্ছিক-ডেটা) দেখুন)।
 
@@ -113,6 +115,8 @@ go build -o tipitaka_server
 | --- | --- | --- |
 | ব্যাকরণ-কার্ড ও DPD ট্যাব | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, একটি সম্পূর্ণ DPD ডেটাবেস থেকে ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases))। এগুলো ছাড়া কার্ড দেখা যায় না এবং DPD ট্যাব dpdict.net-কে জিজ্ঞেস করে। |
 | Monier-Williams ট্যাব | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| পালি–মিয়ানমার ট্যাব | `server-data/db/pali-myanmar.db` (কোনো লাইসেন্স উল্লেখ নেই) | `node tools/pali-myanmar/build.mjs PATH/TO/dict.db` ([pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary)-তে লিংক করা ডেটাবেস) |
+| পালি–থাই ট্যাব | `server-data/db/pali-thai.db` (কোনো লাইসেন্স উল্লেখ নেই) | `node tools/pali-thai/build.mjs PATH/TO/BuddhistTermsPiTh-2.4.2` (Noppon Suwanpanich-এর অভিধানের StarDict কপি, [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm) থেকে) |
 | প্রতিটি অনুচ্ছেদের নিচে অনুবাদ | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, আনজিপ করা `epitaka.db` ও `epitaka_<lang>.db` থেকে ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
 | জাতীয় সংস্করণগুলোর স্ক্যান | `server-data/edition-scans/` | `tools/edition-scans/build.py`, tipitaka-collation-engine এবং Siam Rath ও কম্বোডীয় PDF থেকে ([ডিপ্লয়মেন্ট](#ডিপ্লয়মেন্ট) দেখুন) |
 
@@ -183,6 +187,12 @@ Devanagari মাস্টার থেকে, যার সর্বশেষ �
 সেগুলো অন্তর্ভুক্ত করার সময় প্রকল্পগুলোকে Vipassana Research Institute-এর কৃতজ্ঞতা স্বীকার
 করতে বলে।
 
+`public/pali-sinhala/`-এ বুদ্ধদত্ত ও সুমঙ্গলের পালি–সিংহলি অভিধান দুটি [pnfo/pali-sinhala-dictionary](https://github.com/pnfo/pali-sinhala-dictionary) থেকে `tools/pali-sinhala/build.mjs` দিয়ে কপি করা হয়েছে, যেখানে কোনো লাইসেন্স উল্লেখ নেই; অনুমতি নিয়ে এগুলো এখানে প্রকাশ করা হয়েছে।
+
+পালি–মিয়ানমার ট্যাবগুলো (Tipiṭaka Pāḷi–Myanmar Dictionary, U Hoke Sein's Pāḷi–Myanmar Dictionary, Dhātvattha ও অর্থসহ পালি ধাতুর তালিকা) `server-data/db/pali-myanmar.db` পড়ে, যা `tools/pali-myanmar/build.mjs` তৈরি করে সেই ডেটাবেস থেকে যার লিংক দেয় [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary) (`dict.db`, [Rabbit](https://github.com/Rabbit-Converter/Rabbit-Node), MIT দিয়ে Zawgyi থেকে Unicode-এ রূপান্তরিত)। ওই রিপোজিটরি বা ডেটাবেস কোনোটিই লাইসেন্স উল্লেখ করে না, এবং অনুমতি নেওয়া হয়নি: ফাইলটি রিপোজিটরিতে কমিট করা হয়নি, আর পাঠক-অ্যাপটি তার উৎস উল্লেখ করে।
+
+পালি–থাই ট্যাব (Noppon Suwanpanich's Pāḷi–Thai–English Dictionary of Buddhist Terms, พจนานุกรมพระพุทธธรรม บาลี–ไทย–อังกฤษ) `server-data/db/pali-thai.db` পড়ে, যা `tools/pali-thai/build.mjs` তার StarDict কপি থেকে তৈরি করে; এর উৎস [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm)। কপিটিতে কোনো লাইসেন্স উল্লেখ নেই এবং অনুমতি চাওয়া হয়েছে: ফাইলটি রিপোজিটরিতে কমিট করা হয়নি, আর পাঠক-অ্যাপটি এর লেখক ও উৎস উল্লেখ করে।
+
 ### যেসব অনুমতি ও লাইসেন্স যাচাই করতে হবে
 
 | উপকরণ | যা নিশ্চিত করতে হবে |
@@ -193,6 +203,8 @@ Devanagari মাস্টার থেকে, যার সর্বশেষ �
 | ষষ্ঠ সঙ্গীতি ও Buddha Jayanti স্ক্যান | প্রতিটি ডিজিটাল কপির উৎস ও শর্ত, এর মধ্যে ষষ্ঠ সঙ্গীতির স্ক্যানের রিপোজিটরি-বিতরণ এবং Buddha Jayanti স্ক্যানের রিলে ও ক্যাশিং। |
 | Siam Rath ও কম্বোডীয় স্ক্যান | মূল বিজ্ঞপ্তিগুলো রূপান্তরিত ছবি এই সাইটে হোস্ট করা কভার করে কি না। |
 | PTS প্রতিলিপি | স্ক্যান করা প্রতিটি মুদ্রণ পরিবেশনের ভিত্তি, সংশ্লিষ্ট GRETIL পাঠের লাইসেন্স থেকে স্বতন্ত্রভাবে। |
+| পালি–মিয়ানমার অভিধান | মুদ্রিত রচনাগুলোর স্বত্বাধিকারী (Tipiṭaka Pāḷi–Myanmar Dictionary, যেটিকে একটি StarDict কপি মিয়ানমারের Department of Religious Affairs (1987)-এর নামে উল্লেখ করে, U Hoke Sein-এর অভিধান, Dhātvattha) এবং তারা এই ব্যবহারের অনুমতি দেয় কি না; pndaza-র ডেটাবেস কোনো লাইসেন্স উল্লেখ করে না। |
+| পালি–থাই অভিধান | এই সাইটে তার অভিধান প্রকাশের জন্য Noppon Suwanpanich-এর অনুমতি (২০২৬-১২-এ চাওয়া হয়েছে); তার StarDict কপিতে কোনো লাইসেন্স উল্লেখ নেই। |
 | উত্তরাধিকারসূত্রে পাওয়া রূপান্তরক | রিপোজিটরিতে অন্তর্ভুক্ত ও পাঠক-অ্যাপের সঙ্গে পরিবেশিত কপির জন্য প্রযোজ্য অনুমতি। |
 
 ### কম্বোডীয় Tipiṭaka-র স্ক্যান (Kᵉ)

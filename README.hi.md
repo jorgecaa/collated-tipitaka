@@ -8,7 +8,7 @@ aṭṭhakathā, ṭīkā, anuṭīkā और añña पाठ, टिप्प�
 पाठालोचना, म्यांमार की छठी संगीति के स्कैन, आठ पालि प्रदर्शन लिपियों, पूर्ण-पाठ खोज,
 एक व्याकरण कार्ड और एक शब्दकोश पैनल के साथ। इंटरफ़ेस कई भाषाओं में अनूदित है।
 
-इस संस्करण में बुकमार्क, लिपि परिवर्तक या डेस्कटॉप/Android पैकेजिंग नहीं हैं।
+इस संस्करण में लिपि परिवर्तक या डेस्कटॉप/Android पैकेजिंग नहीं है।
 
 **फ़ोन और टैबलेट:** स्मार्टफ़ोन और टैबलेट के लिए समर्थन की अभी गारंटी नहीं है; भविष्य में इसकी समीक्षा की जाएगी।
 
@@ -17,6 +17,8 @@ aṭṭhakathā, ṭīkā, anuṭīkā और añña पाठ, टिप्प�
 पाठालोचना एक अलग प्रोग्राम से तैयार की जाती है:
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine)।
 यह सार्वजनिक है।
+
+पूरे कॉर्पस में रीडर यंत्र-कार्डों की Variants तालिका में 168,073 पाठभेद-पाठ पंक्तियाँ और कुल 202,814 पंक्तियाँ दिखाता है।
 
 ## रिपॉज़िटरी की संरचना
 
@@ -33,7 +35,7 @@ aṭṭhakathā, ṭīkā, anuṭīkā और añña पाठ, टिप्प�
 ## स्थापना
 
 एक नया क्लोन पाठक को बना और चला सकता है: पाठ, पाठालोचना, वृक्ष, टिप्पणियाँ,
-इंटरफ़ेस कैटलॉग, फ़ॉन्ट, NCPED और PED रिपॉज़िटरी में हैं। पूर्ण-पाठ खोज सूची
+इंटरफ़ेस कैटलॉग, फ़ॉन्ट, NCPED, PED और दो पालि–सिंहल शब्दकोश रिपॉज़िटरी में हैं। पूर्ण-पाठ खोज सूची
 रिपॉज़िटरी से बनाई जा सकती है; अन्य डेटा (शब्दकोश, अनुवाद, राष्ट्रीय संस्करणों के स्कैन)
 उसके बाहर से आता है और वैकल्पिक है ([वैकल्पिक डेटा](#वैकल्पिक-डेटा) देखें)।
 
@@ -114,6 +116,8 @@ go build -o tipitaka_server
 | --- | --- | --- |
 | व्याकरण कार्ड और DPD टैब | `server-data/db/dpd-card.db`, `server-data/db/dpd-panel.db` (DPD, CC BY-NC-SA 4.0) | `python3 tools/dpd/build.py PATH/TO/dpd.db`, पूर्ण DPD डेटाबेस से ([dpd-db releases](https://github.com/digitalpalidictionary/dpd-db/releases))। इनके बिना कार्ड नहीं दिखता और DPD टैब dpdict.net से पूछता है। |
 | Monier-Williams टैब | `server-data/db/mw.db` (CC BY-NC-SA 3.0) | `python3 tools/mw/build.py PATH/TO/mw-gd.zip` ([other-dictionaries releases](https://github.com/digitalpalidictionary/other-dictionaries/releases)) |
+| पालि–म्यांमार टैब | `server-data/db/pali-myanmar.db` (लाइसेंस घोषित नहीं) | `node tools/pali-myanmar/build.mjs PATH/TO/dict.db` ([pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary) से लिंक किया गया डेटाबेस) |
+| पालि–थाई टैब | `server-data/db/pali-thai.db` (लाइसेंस घोषित नहीं) | `node tools/pali-thai/build.mjs PATH/TO/BuddhistTermsPiTh-2.4.2` (Noppon Suwanpanich के शब्दकोश की StarDict प्रति, [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm) से) |
 | प्रत्येक अनुच्छेद के नीचे अनुवाद | `server-data/translations/` | `python3 tools/translations/build.py PATH/TO/EPITAKA LANG…`, अनज़िप किए गए `epitaka.db` और `epitaka_<lang>.db` से ([epitaka_app releases](https://github.com/dhammanana/epitaka_app/releases)) |
 | राष्ट्रीय संस्करणों के स्कैन | `server-data/edition-scans/` | `tools/edition-scans/build.py`, tipitaka-collation-engine और Siam Rath तथा कंबोडियाई PDF से ([परिनियोजन](#परिनियोजन) देखें) |
 
@@ -183,6 +187,12 @@ mūla, aṭṭhakathā, ṭīkā और anuṭīkā पाठ VRI के पा�
 2018 में दिया था। VRI अपनी XML फ़ाइलें गैर-व्यावसायिक उपयोग के लिए उपलब्ध कराता है और परियोजनाओं से
 उन्हें शामिल करते समय Vipassana Research Institute को श्रेय देने का अनुरोध करता है।
 
+`public/pali-sinhala/` में बुद्धदत्त और सुमङ्गल के पालि–सिंहल शब्दकोश [pnfo/pali-sinhala-dictionary](https://github.com/pnfo/pali-sinhala-dictionary) से `tools/pali-sinhala/build.mjs` द्वारा कॉपी किए गए हैं, जो कोई लाइसेंस नहीं बताता; इन्हें यहाँ अनुमति से प्रकाशित किया गया है।
+
+पालि–म्यांमार टैब (Tipiṭaka Pāḷi–Myanmar Dictionary, U Hoke Sein's Pāḷi–Myanmar Dictionary, Dhātvattha और अर्थों सहित पालि धातुओं की सूची) `server-data/db/pali-myanmar.db` पढ़ते हैं, जिसे `tools/pali-myanmar/build.mjs` उस डेटाबेस से बनाता है जिसका लिंक [pndaza/pali-myanmar-dictionary](https://github.com/pndaza/pali-myanmar-dictionary) देता है (`dict.db`, Zawgyi से Unicode में [Rabbit](https://github.com/Rabbit-Converter/Rabbit-Node), MIT द्वारा रूपांतरित)। न वह रिपॉज़िटरी न ही डेटाबेस कोई लाइसेंस बताते हैं, और कोई अनुमति नहीं ली गई है: फ़ाइल रिपॉज़िटरी में शामिल नहीं है, और पाठक इसका स्रोत बताता है।
+
+पालि–थाई टैब (Noppon Suwanpanich's Pāḷi–Thai–English Dictionary of Buddhist Terms, พจนานุกรมพระพุทธธรรม บาลี–ไทย–อังกฤษ) `server-data/db/pali-thai.db` पढ़ता है, जिसे `tools/pali-thai/build.mjs` उसकी StarDict प्रति से बनाता है; इसका स्रोत [nkgen.com](http://www.nkgen.com/buddhist/buddhist.htm) है। प्रति कोई लाइसेंस नहीं बताती और अनुमति माँगी गई है: फ़ाइल रिपॉज़िटरी में शामिल नहीं है, और पाठक इसके लेखक और स्रोत का उल्लेख करता है।
+
 ### सत्यापित की जाने वाली अनुमतियाँ और लाइसेंस
 
 | सामग्री | पुष्टि के लिए साक्ष्य |
@@ -193,6 +203,8 @@ mūla, aṭṭhakathā, ṭīkā और anuṭīkā पाठ VRI के पा�
 | छठी संगीति और Buddha Jayanti के स्कैन | प्रत्येक डिजिटल प्रति का स्रोत और शर्तें, जिनमें छठी संगीति के स्कैन का रिपॉज़िटरी में वितरण और Buddha Jayanti स्कैन का रिले और कैशिंग शामिल हैं। |
 | Siam Rath और कंबोडियाई स्कैन | क्या मूल सूचनाएँ इस साइट पर रूपांतरित चित्रों की होस्टिंग को कवर करती हैं। |
 | PTS प्रतिकृतियाँ | प्रत्येक स्कैन किए गए मुद्रण को प्रस्तुत करने का आधार, संबंधित GRETIL पाठ के लाइसेंस से स्वतंत्र रूप से। |
+| पालि–म्यांमार शब्दकोश | मुद्रित कृतियों के अधिकार धारक (Tipiṭaka Pāḷi–Myanmar Dictionary, जिसे एक StarDict प्रति म्यांमार के Department of Religious Affairs (1987) को श्रेय देती है, U Hoke Sein का शब्दकोश, Dhātvattha) और क्या वे इस उपयोग की अनुमति देते हैं; pndaza का डेटाबेस कोई लाइसेंस नहीं बताता। |
+| पालि–थाई शब्दकोश | इस साइट पर अपना शब्दकोश प्रकाशित करने के लिए Noppon Suwanpanich की अनुमति (2026-12 में माँगी गई); उसकी StarDict प्रति कोई लाइसेंस नहीं बताती। |
 | विरासत में मिला परिवर्तक | रिपॉज़िटरी में शामिल और पाठक के साथ प्रस्तुत प्रति के लिए लागू अनुमतियाँ। |
 
 ### कंबोडियाई Tipiṭaka स्कैन (Kᵉ)
