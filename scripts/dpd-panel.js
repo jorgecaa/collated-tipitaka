@@ -770,8 +770,13 @@ class DpdPanel {
         app.style.height = `calc(100dvh - ${below}px)`;   // ignored where dvh is unknown: the line above stays
     }
 
-    // width: the one dragged to; else the one kept in the settings
-    applyWidth(width = Number(appSettings.get('dpdWidth'))) {
+    // width: the one dragged to, kept in the settings; until the reader changes it, its least
+    // width (minWidth, or NARROWEST where the window is narrow)
+    applyWidth(width) {
+        if (width === undefined) {
+            const kept = Number(appSettings.get('dpdWidth'));
+            width = kept > 0 ? kept : this.minWidth();
+        }
         const bottom = this.atBottom();
         document.body.classList.toggle('dpd-bottom', bottom);
         if (bottom) {
@@ -848,7 +853,7 @@ class DpdPanel {
         };
         const move = (x, y) => {
             const size = rows ? window.innerHeight - y : window.innerWidth - x;
-            if (rows || (size > this.minWidth() && size < window.innerWidth * MAX_WIDTH)) {
+            if (rows || (size >= this.minWidth() && size < window.innerWidth * MAX_WIDTH)) {
                 dragWidth = size;
                 if (!frame) frame = requestAnimationFrame(place);
             }
