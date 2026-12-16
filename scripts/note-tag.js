@@ -345,11 +345,10 @@ export class Collection {
     renderTop() {
         const beside = this.root.closest('.related-panel') !== null;
         // Commentary opens from the toolbar, subcommentary from the commentary header,
-        // and the anuṭīkā from the tree. Keep the link back to commentary in the related text;
-        // the M button of the root text is not shown.
-        const entries = this.collObj.n.filter(([kind, , id]) => id !== this.fileId
-            && !kind.startsWith('m') && !kind.startsWith('t')
-            && (beside ? !kind.startsWith('m') : !kind.startsWith('a')));
+        // and the anuṭīkā from the tree. The M button of the root text is not shown, and no
+        // collection buttons are shown in the related panels.
+        const entries = beside ? [] : this.collObj.n.filter(([kind, , id]) => id !== this.fileId
+            && !kind.startsWith('m') && !kind.startsWith('t') && !kind.startsWith('a'));
         this.root.classList.toggle('has-collection-buttons', entries.length > 0);
         if (!entries.length) return;
         const buttons = create('div', { class: 'coll-buttons top' });
