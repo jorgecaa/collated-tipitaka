@@ -38,7 +38,6 @@ class ScanPanel {
         this.page = null;         // page shown
         this.textPage = null;     // "folder|page" matching the current reading position
         this.pending = null;
-        this.anchorRaf = null;
         this.range = null;        // {fd, start, end} dividers bounding the page being followed
         this.pageText = null;     // the text (FileDisplay) whose page is shown
         this.pinned = false;      // the pin: the page stays, the text no longer moves it
@@ -191,23 +190,9 @@ class ScanPanel {
         if (!document.documentElement.contains(fd.root) || !fd.root.getClientRects().length) return;
         this.lastText = fd;
         if (!this.visible) return;
-        if (!this.anchorRaf && !this.pinned && !this.heldMark && this.range && this.range.fd === fd) {
-            this.anchorRaf = requestAnimationFrame(() => this.updateAnchor());
-        }
         if (this.pending) return;
         const wait = Math.max(0, (this.lastFollow || 0) + FOLLOW_INTERVAL - Date.now());
         this.pending = setTimeout(() => requestAnimationFrame(() => this.follow()), wait);
-    }
-
-    updateAnchor() {
-        this.anchorRaf = null;
-        if (!this.visible || this.pinned || this.heldMark || !this.range) return;
-        const { fd, start, end } = this.range;
-        if (fd !== this.lastText || !start.isConnected || !end.isConnected
-            || !start.getClientRects().length || !end.getClientRects().length) return;
-        const limit = fd.scrollRoot.getBoundingClientRect().top + READING_MARGIN;
-        const f = pageFraction(limit, start.getBoundingClientRect().top, end.getBoundingClientRect().top);
-        if (f !== null) this.viewer.setAnchor(f);
     }
 
     follow() {
@@ -391,17 +376,14 @@ class ScanPanel {
         if (seq != this.markSeq) return; // a later request has been made: its page wins
         this.pageText = fd;
         const key = `${r.folder}|${r.page}`;
-        if (!force && key == this.textPage) { // same page: update position within it when it is still shown
+        if (!force && key == this.textPage) { // same page: keep it at its top, without scrolling with the text
             this.message('');
-            if (this.volume && `${this.volume.folder}|${this.page}` === key) {
-                this.range = mark.start && mark.end ? { fd, start: mark.start, end: mark.end } : null;
-                if (mark.f != null) this.viewer.setAnchor(mark.f);
-            }
             return;
         }
         this.textPage = key;
         this.range = !force && mark.start && mark.end ? { fd, start: mark.start, end: mark.end } : null;
-        this.goTo(r, r.page, undefined, anchor !== undefined ? anchor : (mark.f ?? 0));
+        // a newly shown page starts at its top: the scan is read from the top
+        this.goTo(r, r.page, undefined, anchor !== undefined ? anchor : 0);
     }
 
     async query(file, m, i) {

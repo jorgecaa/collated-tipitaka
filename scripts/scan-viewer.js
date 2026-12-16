@@ -109,6 +109,8 @@ export class ScanViewer {
     // zone: the printed area shown, a promise of it or a function that measures it on the loaded image
     load(url, alt, { loading, failure, zone, anchor = null } = {}) {
         this.clear();
+        this.view.scrollTop = 0;
+        this.view.scrollLeft = 0;
         this.anchor = anchor;
         if (loading) append(this.view, loading);
         this.region = WHOLE_PAGE;
