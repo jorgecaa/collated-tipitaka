@@ -573,6 +573,11 @@ body.sub-numbers-hidden .tab-content .sub-num { display: none; }
 /* scan panel of the Myanmar edition (scan-panel.js) */
 /* a button left pressed, as everything chosen or under the mouse: the brown accent */
 #scan-toggle.active, #pagetag-toggle.active, #subnum-toggle.active, #apparatus-toggle.active, #translation-toggle.active, #commentary-toggle.active { background-color: var(--accent-bg); color: var(--accent-text); }
+/* the ephemeral Subcommentary button, shown while Commentary is active: yellow with black text */
+#subcommentary-toggle[hidden] { display: none; }
+#search-bar-div #subcommentary-toggle { background-color: #ffd000; border-color: #000; color: #000; }
+#search-bar-div #subcommentary-toggle:hover { background-color: #ffe14d; border-color: #000; color: #000; }
+#search-bar-div #subcommentary-toggle:disabled { opacity: 0.5; cursor: default; }
 pb.silent { cursor: default; }
 /* page divider where each Myanmar page starts: a full-width clickable rule with the page number,
    in the scan link blue (--scan-link-color); only while the scan panel is open */

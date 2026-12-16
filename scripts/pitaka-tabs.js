@@ -27,6 +27,7 @@ export class PitakaTabs {
         this.heads = qs('div.tab-heads', this.root);
         this.contents = qs('div.tab-contents', this.root);
         this.commentaryButton = qs('#commentary-toggle');
+        this.subcommentaryToggle = qs('#subcommentary-toggle');
         this.leftCommentary = hide(create('section', { class: 'related-panel related-primary' }));
         append(this.contents, this.leftCommentary);
         this.relatedPanel = hide(create('section', { class: 'related-panel', id: 'related-panel' }));
@@ -156,6 +157,12 @@ export class PitakaTabs {
         scanPanel.openBeside = () => this.openBesideWithScan();
         this.commentaryButton.addEventListener('click', e =>
             this.files.get(this.activeTabId)?.collection.openRelatedText(this.commentaryKind || 'a', Util.wantsNewTab(e)));
+        if (this.subcommentaryToggle) this.subcommentaryToggle.addEventListener('click', e => {
+            if (this.related?.leftCommentary) return; // the subcommentary is open already
+            const commentary = this.related?.isCommentary ? this.related.display : null;
+            if (commentary) commentary.collection.openRelatedText('t', Util.wantsNewTab(e));
+            else this.files.get(this.activeTabId)?.collection.openRelatedText('t', Util.wantsNewTab(e));
+        });
         this.listButton.addEventListener('click', () => this.toggleTabList());
         on(this.tabList, 'click', '.tab-list-item', (e, item) => {
             // chosen from the keyboard (Enter or Space: a click without a pointer, detail 0)
@@ -301,6 +308,23 @@ export class PitakaTabs {
         this.commentaryButton.disabled = commentaryActive ? false : !commentary;
         this.commentaryButton.classList.toggle('active', pressed);
         this.commentaryButton.setAttribute('aria-pressed', String(pressed));
+        // the Subcommentary button is shown while Commentary is pressed; disabled when none exists
+        if (this.subcommentaryToggle) {
+            const subSource = this.related?.leftCommentary?.display || this.related?.display || active;
+            const hasSub = !!subSource?.collection?.relatedText('t');
+            const showSub = pressed && kind == 'a'
+                && (!!this.related?.leftCommentary || !!this.related?.display);
+            this.subcommentaryToggle.hidden = !showSub;
+            this.subcommentaryToggle.disabled = !hasSub;
+            const subTitleKey = hasSub ? 'text.go-subcommentary' : 'text.no-subcommentary';
+            if (this.subcommentaryToggle.getAttribute('data-i18n-title') != subTitleKey) {
+                this.subcommentaryToggle.setAttribute('data-i18n-title', subTitleKey);
+                this.subcommentaryToggle.setAttribute('title', t(subTitleKey));
+            }
+            this.subcommentaryToggle.setAttribute('data-i18n-label', subTitleKey);
+            this.subcommentaryToggle.setAttribute('aria-label', t(subTitleKey));
+            this.subcommentaryToggle.setAttribute('aria-pressed', String(!!showSub && !!this.related?.leftCommentary));
+        }
         // the scans follow a text: none while a commentary is beside it or the search results are shown
         const special = this.special.has(this.activeTabId);
         scanPanel.setBlocked(!!this.related || special, !!this.related && !special);
@@ -357,6 +381,7 @@ export class PitakaTabs {
         const body = create('div', { class: 'tab-content active' });
         append(this.relatedPanel, body);
         const display = related.display = new FileDisplay(body, this, fileId, collection, highlight);
+        this.updateCommentaryButton();
         display.pendingLine = display.readLine = line || 0;
         display.pendingOffset = display.readOffset = offset || 0;
         await display.load({ text, settleBeforePositioning: true });
