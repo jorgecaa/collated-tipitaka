@@ -120,7 +120,7 @@ export class PageTag {
         while (n && (isSpace(n) || ['PB', 'N'].includes(n.nodeName))) {
             n = n.previousSibling;
         }
-        if (!n || n.nodeName != 'W') { // no word before the mark in this line: rule at the mark
+        if (!n || !PageTag.wordNode(n)) { // no word before the mark in this line: rule at the mark
             insertBefore(divider, pb);
             return;
         }
@@ -134,6 +134,12 @@ export class PageTag {
         } else {
             insertBefore(divider, pb);
         }
+    }
+    // The word or element that ends in a word before the mark: a <w>, or an inline element such as
+    // <b> that holds its word or words (the commentary's bold lemmas, <b><w>chinda</w></b>)
+    static wordNode(n) {
+        return !!n && n.nodeType == Node.ELEMENT_NODE && !['PB', 'N'].includes(n.nodeName)
+            && !n.classList.contains('page-divider') && (n.nodeName == 'W' || !!n.querySelector('w'));
     }
     // The start of the whole word of w: what is glued to it before, with no space between, is
     // part of it: opening punctuation (“Katamo, ‘Anala'nti) and the pieces of a word the text
