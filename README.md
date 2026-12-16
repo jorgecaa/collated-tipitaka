@@ -21,6 +21,9 @@ The critical apparatus is produced by a separate program,
 [`tipitaka-collation-engine`](https://github.com/jorgecaa/tipitaka-collation-engine).
 It is public.
 
+Across the whole corpus the reader shows 168,073 variant-reading rows and
+202,814 rows in all in the Variants table of the apparatus cards.
+
 ## Repository layout
 
 - `index.html` and `scripts/` - frontend application bundled by Vite.
