@@ -290,7 +290,6 @@ class SearchClient {
     clear() {
         this.groups = [];
         this.hits = [];
-        this.lastFile = null;
         this.loaded = 0;
         this.loading = false;
         empty(this.formsList);
@@ -312,17 +311,13 @@ class SearchClient {
             await titleStorage.load();
         } catch (e) { /* the hits are named by the tree alone */ }
     }
-    // the title entry of a file, or null
-    ownTitle(file) {
-        return titleStorage.fileToTSI.has(file) ? titleStorage.data[titleStorage.fileToTSI.get(file)] : null;
-    }
     // The reference of a hit, whole from the root, as the Digital Pali Reader gives it, and as far
     // as the tree goes: the path of its file in the tree (the group, the collection, the book… down
     // to the file), then the headings of the file the tree shows above it, down to its unit (the
     // sutta; not the parts of a sutta: the server's units, tree-units.js), each with the tree's
     // number, and the VRI paragraph number of its line: A › B › C › unit  para. 12
     place(hit) {
-        const box = create('span', { class: 'search-place', title: t('search.open-hit') });
+        const box = create('div', { class: 'search-book', title: t('search.open-hit') });
         const levels = this.treePath(hit.file), data = titleStorage.data;
         (hit.units || []).forEach(unit => {
             const entry = data && data[unit.id];
@@ -330,10 +325,10 @@ class SearchClient {
         });
         if (!levels.length) levels.push(document.createTextNode(hit.file));
         levels.forEach((level, i) => {
-            if (i) append(box, create('span', { class: 'search-place-sep' }, ' › '));
-            append(box, create('span', { class: 'search-place-level' }, level));
+            if (i) append(box, create('span', { class: 'search-book-sep' }, ' › '));
+            append(box, create('span', { class: 'search-book-level' }, level));
         });
-        if (hit.para) append(box, create('span', { class: 'search-place-para' }, UT('search.para', { number: hit.para })));
+        if (hit.para) append(box, create('span', { class: 'search-book-para' }, UT('search.para', { number: hit.para })));
         return box;
     }
     // the labels from the root of the tree down to a file: its group's band, then each branch
@@ -377,9 +372,8 @@ class SearchClient {
     }
     // the hits of a batch added to the list. As in the Digital Pali Reader each shows its whole
     // paragraph (the server's para), its words found marked; hits in the same paragraph, one after
-    // the other, share it. Sorted by book, a heading for each book.
+    // the other, share it.
     appendHits(hits) {
-        const byBook = this.req.sort == 'book';
         hits.forEach(hit => {
             const index = this.loaded++;
             const left = words(hit.left), match = words(hit.match), right = words(hit.right);
@@ -392,13 +386,6 @@ class SearchClient {
                 this.addReadings(last, hit);
                 this.drawParagraph(last);
                 return;
-            }
-            if (byBook && hit.file != this.lastFile) {
-                this.lastFile = hit.file;
-                // the file's name in the tree (its first title may be a part of it: Dhammasaṅgaṇīmātikā)
-                const path = this.treePath(hit.file), own = this.ownTitle(hit.file);
-                append(this.results, create('li', { class: 'search-book', role: 'presentation' },
-                    path.length ? path[path.length - 1] : own ? PT(own[TSE.name]) : document.createTextNode(hit.file)));
             }
             // the tooltip on the reference only: over the words, the grammar card
             const li = create('li', { class: 'search-hit', tabindex: '0', role: 'link', index: this.groups.length, 'aria-label': t('search.open-hit') });

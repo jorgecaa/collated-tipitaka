@@ -42,7 +42,8 @@
     "tab.close": "Close",
     "tab.close-others": "Close the other tabs",
     "tab.close-right": "Close the tabs to the right",
-    "tab.clean-history": "Clean history",
+    "tab.clean-history": "Clear History",
+    "tab.clean-history-text": "Do you want to clear the history of recently closed tabs? They cannot be reopened.",
     "tab.keep": "Keep this tab",
     "tab.keep-title": "Preview of the search results: the next result opens here. Click to keep it as a tab of its own.",
     "tab.collection-m": "Mūla: root text",
@@ -195,7 +196,7 @@
     "search.pair-a": "Letters",
     "search.pair-b": "Letters taken as the same",
     "search.readings-of": "Also in the variant readings of:",
-    "search.para": "para. {number}",
+    "search.para": "§{number}",
     "search.reading-title": "Reading of these editions in place of the underlined words of the text",
 
     "pagetag.edition": "{edition} Edition",

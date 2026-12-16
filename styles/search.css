@@ -151,16 +151,15 @@ details.search-filter[open] > summary::before { content: "\e06d"; /* chevron-dow
 .search-results-pane.has-hits .search-hits-card { display: block; }
 #search-results { margin: 0; padding: 0; list-style: none; }
 /* a book: a band like those of the tree, over its hits */
-.search-book { margin: 0.4rem 0 0.1rem; padding: 0.25rem 0.5rem; border-radius: 0.5rem; background-color: var(--accent-bg); color: var(--accent-text); }
+.search-book { margin: 0.4rem 0 0.1rem; padding: 0.25rem 0.5rem; border: 1px solid var(--border-color); border-radius: 0.5rem; background-color: var(--accent-soft-bg); color: var(--ink); }
 .search-hit { padding: 0.3rem 0.4rem; cursor: pointer; }
 .search-hit + .search-hit { border-top: 1px solid var(--hairline); }
 .search-hit:hover, .search-hit:focus { box-shadow: inset 3px 0 0 var(--ink); outline: none; }
 .search-hit.opened { background-color: var(--text-page-bg); }
 /* its reference, as in the Digital Pali Reader: every level above it, then its paragraph */
-.search-place { display: block; font-size: 0.85rem; color: var(--search-reference-color); }
-.search-place-level:first-child { font-weight: bold; }
-.search-place-sep { opacity: 0.7; }
-.search-place-para { margin-left: 0.5rem; white-space: nowrap; }
+.search-book-level:first-child { font-weight: bold; }
+.search-book-sep { opacity: 0.7; }
+.search-book-para { margin-left: 0.5rem; white-space: nowrap; font-weight: bold; }
 /* a hit: its whole paragraph and the words found in orange, as in the Digital Pali Reader */
 .search-para { margin: 0.15rem 0 0; font-size: var(--text-size, 16px); line-height: 1.5; text-align: justify; }
 mark.search-match { background: transparent; color: var(--search-hit-color); font-weight: normal; }

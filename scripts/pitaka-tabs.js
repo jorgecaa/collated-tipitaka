@@ -170,7 +170,7 @@ export class PitakaTabs {
             if (item.classList.contains('disabled')) return;
             this.hideTabList();
             if (item.classList.contains('tab-list-clean')) {
-                this.cleanHistory();
+                this.confirmCleanHistory();
                 if (keyboard) this.listButton.focus();
             } else if (item.hasAttribute('tab-id')) this.showTab(item.getAttribute('tab-id'));
             else this.reopenTab(Number(item.getAttribute('closed-ind')));
@@ -495,6 +495,29 @@ export class PitakaTabs {
         if (toClose.includes(this.activeTabId)) this.showTab(tabId);
         toClose.forEach(id => this.removeTab(id));
     }
+    // asks before clearing the list of recently closed tabs
+    confirmCleanHistory() {
+        if (!this.closed.length) return;
+        let dialog = document.getElementById('clear-history-dialog');
+        if (!dialog) {
+            dialog = create('dialog', { id: 'clear-history-dialog', 'aria-labelledby': 'clear-history-title' });
+            document.body.appendChild(dialog);
+            dialogPolyfill.registerDialog(dialog);
+        }
+        const button = (text, cls, action) => {
+            const b = create('button', { type: 'button', class: cls }, text);
+            b.addEventListener('click', () => { dialog.close(); if (action) action(); });
+            return b;
+        };
+        const cancel = button(t('tab.cancel'), '', null);
+        empty(dialog).appendChild(create('div', { class: 'rp-form' },
+            create('h2', { class: 'rp-title', id: 'clear-history-title' }, t('tab.clean-history')),
+            create('p', {}, t('tab.clean-history-text')),
+            create('div', { class: 'rp-buttons' }, cancel,
+                button(t('tab.clean-history'), 'rp-send', () => this.cleanHistory()))));
+        dialog.showModal();
+        cancel.focus();
+    }
     // empties the list of recently closed tabs
     cleanHistory() {
         this.closed = [];
@@ -671,14 +694,13 @@ export class PitakaTabs {
             append(this.tabList, create('div', { class: 'tab-list-item', 'closed-ind': i, role: 'menuitem', tabindex: '-1' },
                 PitakaTabs.getCollIcon(view.fileId, this.appTree.getCollection(view.fileId)), PT(tabTitle(view.title))));
         }
-        const clean = UT('tab.clean-history');
-        clean.classList.add('tab-list-item', 'tab-list-clean');
+        const clean = create('div', { class: 'tab-list-item tab-list-clean', role: 'menuitem', tabindex: '-1' },
+            create('i', { class: 'icon icon-trash-2', 'aria-hidden': 'true' }),
+            UT('tab.clean-history'));
         if (!this.closed.length) {
             clean.classList.add('disabled');
             clean.setAttribute('aria-disabled', 'true');
         }
-        clean.setAttribute('role', 'menuitem');
-        clean.setAttribute('tabindex', '-1');
         append(this.tabList, clean);
         show(this.tabList);
         this.listButton.setAttribute('aria-expanded', 'true');
