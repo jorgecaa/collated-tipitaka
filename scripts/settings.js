@@ -10,7 +10,7 @@ const footnoteFormatList = new Map([
 
 const pageTagFormatList = new Map([
     ['none', ['settings.option.do-not-show', '']],
-    ['click', ['settings.option.show-on-click', '<pd class="click">SYA</pd>']],
+    ['click', ['settings.option.boxed-siglum', '<pd class="click">SYA</pd>']],   // a click opens the page (Jorge, 2026-12-17)
     ['short', ['settings.option.short-name', '<pd class="T">[T 1.34]</pd>']],
     ['full', ['settings.option.full-name', `<pd class="T">[${t('edition.thai')} 3.41]</pd>`]]
 ]);
@@ -30,6 +30,15 @@ const textSizeList = new Map([
     ['22', ['settings.size.largest', '<i style="font-size: 20px">Aa</i>']],
     ['26', ['settings.size.xl', '<i style="font-size: 22px">Aa</i>']],
     ['32', ['settings.size.xxl', '<i style="font-size: 24px">Aa</i>']],
+]);
+
+// the size of the interface (toolbar, tree, panels, popups, dialogs): the root font size, which their
+// rem sizes follow; the text being read keeps its own size (textSizeList) (Jorge, 2026-12-17)
+const uiSizeList = new Map([
+    ['100', ['settings.size.medium', '<i style="font-size: 16px">Aa</i>']],
+    ['112.5', ['settings.size.larger', '<i style="font-size: 18px">Aa</i>']],
+    ['125', ['settings.size.largest', '<i style="font-size: 20px">Aa</i>']],
+    ['150', ['settings.size.xl', '<i style="font-size: 24px">Aa</i>']],
 ]);
 
 // the colour theme (scripts/theme.js): the system's, or always light or dark
@@ -61,6 +70,7 @@ const defaultSettings = { // to be used when not found in local storage
     subNumbers: 'hidden', // the sub-paragraph numbers in the margin: 'shown' or 'hidden', with the § button
     apparatus: 'shown', // the critical apparatus: 'shown' or 'hidden', with the button next to the page marks
     textSize: '16',
+    uiSize: '100', // percent of the browser's font size, for the interface (uiSizeList)
     paliScript: Script.RO,
     tabViewFormat: 'tabbed',
     copyFormat: 'clean',
@@ -75,6 +85,7 @@ class AppSettings {
         this.footnoteFormatList = footnoteFormatList;
         this.pageTagFormatList = pageTagFormatList;
         this.textSizeList = textSizeList;
+        this.uiSizeList = uiSizeList;
         this.tabViewList = tabViewList;
         this.copyFormatList = copyFormatList;
         this.themeList = themeList;

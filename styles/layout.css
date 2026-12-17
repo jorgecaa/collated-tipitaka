@@ -115,7 +115,7 @@ body.single-language .lang-toggle { display: none !important; }
     font-family: "Playball", 'Noto Sans', sans-serif;
     font-weight: 400;
     font-style: normal;
-    font-size: 36px;
+    font-size: 2.25rem;
     line-height: 1.05;
     white-space: nowrap;
     text-align: center;
@@ -127,7 +127,7 @@ body.single-language .lang-toggle { display: none !important; }
     .title-bar .lang-toggle .lang-current { display: none; }
     #title-bar-text { padding: 0 100px 0 52px; } /* on the right, the theme and language buttons */
     #title-bar-text .title-box { display: flex; flex-flow: row wrap; justify-content: center; align-items: center; }
-    #title-bar-text span { font-size: 26px; white-space: normal; }
+    #title-bar-text span { font-size: 1.625rem; white-space: normal; }
     #title-bar-text .beta-badge { position: static; transform: none; margin-left: 0.4rem; }
 }
 /* the tree button at the left and the menu at the right stay on the first row, whatever the rows
@@ -211,12 +211,12 @@ body.single-language .lang-toggle { display: none !important; }
     margin-top: 0.4em;
     font-family: "Playball", 'Noto Sans', sans-serif;
     font-weight: 400;
-    font-size: 64px;
+    font-size: 4rem;
     line-height: 1.1;
     white-space: nowrap;
     text-align: center;
 }
-@media screen and (max-width: 44em) { .home-title { font-size: 40px; } }
+@media screen and (max-width: 44em) { .home-title { font-size: 2.5rem; } }
 .tab-heads { flex: 0 0 auto; }
 .tab-contents { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-flow: row nowrap; position: relative; }
 .tab-content { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; position: relative; }

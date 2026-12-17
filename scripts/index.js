@@ -115,6 +115,13 @@ function changeTextSize(size) { // only the text being read: the rest of the int
     document.dispatchEvent(new CustomEvent('text-size-change')); // the margins change (file-display.js: the sub-paragraph numbers)
 }
 
+// the interface: the root font size, in percent of the browser's (which the reader may have set
+// larger), followed by every rem of the interface; the panels lay themselves out again on resize
+function changeUiSize(percent) {
+    keepReadingThrough(() => { document.documentElement.style.fontSize = percent == '100' ? '' : `${percent}%`; });
+    window.dispatchEvent(new Event('resize'));
+}
+
 // the children of el that match selector, as an array
 const childrenOf = (el, selector) => Array.prototype.filter.call(el.children, child => child.matches(selector));
 
@@ -135,6 +142,7 @@ function populateFormatSelect(formatList, select, settingName, onChangeCallback 
 }
 
 populateFormatSelect(appSettings.textSizeList, qs('#text-size-select'), 'textSize', changeTextSize);
+populateFormatSelect(appSettings.uiSizeList, qs('#ui-size-select'), 'uiSize', changeUiSize);
 // the toolbar steps through the same text sizes as the options dialog
 const textSizes = [...appSettings.textSizeList.keys()];
 function stepTextSize(step) {
@@ -211,3 +219,4 @@ initTranslationToggle();
 
 // apply initial settings
 changeTextSize(appSettings.get('textSize'));
+changeUiSize(appSettings.get('uiSize'));

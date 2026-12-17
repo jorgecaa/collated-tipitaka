@@ -381,7 +381,7 @@ pb { cursor: pointer; }
 /* "Show On Click" page tags: the edition sigla in a grey box - the only grey in the application */
 pb.click, .custom-radio .option pd.click {
     display: inline-block; padding: 1pt 3pt; line-height: 1; vertical-align: 0.1em;
-    font-family: 'Noto Sans', sans-serif; font-size: 9pt; font-weight: normal; font-style: normal; text-indent: 0;
+    font-family: 'Noto Sans', sans-serif; font-size: 0.75em; font-weight: normal; font-style: normal; text-indent: 0;
     color: var(--page-tag-grey); border: 1px solid var(--page-tag-grey); background-color: var(--paper);
 }
 .custom-radio .option pd.click { margin-left: 5pt; }
@@ -420,7 +420,7 @@ pb.click.highlighted { color: var(--paper); border-color: var(--ink); background
 }
 .tab-content.sub-num-hidden .sub-num { display: none; }
 body.sub-numbers-hidden .tab-content .sub-num { display: none; }
-.tab-content .ind > .sub-num { left: calc(-2rem - 3rem - var(--sub-gap)); }
+.tab-content .ind > .sub-num { left: calc(-80px - var(--sub-gap)); }
 /* a centred line (cen, and uni, which keeps the centring of the text area) would start its number
    where its centred text starts: the line becomes a row of the number and its text, which fills the
    rest and is centred inside, aligned on the baseline of its first line (anything else in the line,
@@ -457,11 +457,13 @@ body.sub-numbers-hidden .tab-content .sub-num { display: none; }
 .tab-content > div:first-child.cen,
 .tab-content > .coll-buttons:first-child + div.cen { font-style: italic; color: var(--special-color); }
 
-.tab-content .hangnum,.titnum { padding-right: 0.7rem; font-weight: bold; color: var(--special-color); }
-.tab-content .hangnum { min-width: 4rem; display: inline-block;}
-.tab-content .hangnum.long { font-size: smaller; padding-top: 0.1rem;}
+/* the spaces of the text are fixed, the values they had in rem at the default size: the interface
+   size (index.js changeUiSize) changes the rem and must not move the text */
+.tab-content .hangnum,.titnum { padding-right: 11.2px; font-weight: bold; color: var(--special-color); }
+.tab-content .hangnum { min-width: 64px; display: inline-block;}
+.tab-content .hangnum.long { font-size: smaller; padding-top: 1.6px;}
 /* prose paragraphs: a first-line indent of 1.5em, the usual one in books; a numbered paragraph starts
-   with its number instead (verses keep the 4rem box, which sets them apart from the prose) */
+   with its number instead (verses keep the 64px box, which sets them apart from the prose) */
 .tab-content .bod > .hangnum { min-width: 0; }
 .tab-content .bod > .hangnum:empty { min-width: 1.5em; padding-right: 0; }
 
@@ -519,9 +521,9 @@ body.sub-numbers-hidden .tab-content .sub-num { display: none; }
 /* 25px between prose paragraphs (verse lines keep their own spacing) */
 .tab-content .bod { text-align: justify; padding-top: 0; padding-bottom: 0; margin-bottom: 25px; }
 .tab-content .gax { margin-bottom: 0rem; text-align:left;}
-.tab-content .gae { margin-bottom: 0.5rem; text-align:left;}
+.tab-content .gae { margin-bottom: 8px; text-align:left;}
 
-.tab-content .ind { text-indent: 2rem; margin-left: 3rem; text-align: justify; } /*indent*/
+.tab-content .ind { text-indent: 32px; margin-left: 48px; text-align: justify; } /*indent*/
 .tab-content .uni { } /*unindented*/
 
 
@@ -612,8 +614,8 @@ pb.silent { cursor: default; }
 #scan-panel .scan-menu > * { pointer-events: auto; }
 #scan-panel .scan-menu-body { box-sizing: border-box; max-width: 100%; padding: 0.3rem 0.8rem; text-align: center; border: 1px solid var(--ink); border-top: 0; background: var(--paper); }
 #scan-panel .scan-menu-handle {
-    flex: 0 0 auto; width: 48px; height: 18px; padding: 0; border: 1px solid var(--ink); border-top: 0; border-radius: 0 0 8px 8px;
-    background: var(--paper); color: var(--scan-link-color); font-size: 16px; line-height: 1; cursor: pointer;
+    flex: 0 0 auto; width: 3rem; height: 1.125rem; padding: 0; border: 1px solid var(--ink); border-top: 0; border-radius: 0 0 8px 8px;
+    background: var(--paper); color: var(--scan-link-color); font-size: 1rem; line-height: 1; cursor: pointer;
 }
 .touch-input #scan-panel .scan-menu-handle { width: 64px; height: 28px; font-size: 20px; }   /* a finger (input-mode.js) */
 #scan-panel .scan-menu-handle:hover { background: var(--accent-bg); color: var(--accent-text); }

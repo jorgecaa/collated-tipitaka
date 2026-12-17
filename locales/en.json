@@ -122,6 +122,7 @@
 
     "settings.multi-file": "Multi File Display",
     "settings.text-size": "Text Size",
+    "settings.ui-size": "Interface Size",
     "settings.footnotes": "Footnotes Format",
     "settings.page-tags": "Page Tags Format",
     "settings.copy": "Copy",
@@ -131,6 +132,7 @@
     "settings.theme.dark": "Dark",
     "settings.option.do-not-show": "Do Not Show",
     "settings.option.show-on-click": "Show On Click",
+    "settings.option.boxed-siglum": "Boxed Siglum",
     "settings.option.show-inline": "Show Inline",
     "settings.option.short-name": "Short Name",
     "settings.option.full-name": "Full Name",

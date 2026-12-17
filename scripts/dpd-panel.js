@@ -67,6 +67,9 @@ const NARROW = 340, NARROWEST = 260; // px of the panel: the header rearranges b
 const TEXT_REM = 28;
 const BOTTOM_HEIGHT = 0.45, BOTTOM_MIN = 0.2, BOTTOM_MAX = 0.8;
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+// the interface size chosen in the options (index.js changeUiSize), as a factor: the panel's text
+// size and the widths that go with it are multiplied by it
+const uiScale = () => rem() / 16;
 const FONT_SIZES = [12, 24];
 // the panel's text size until the reader chooses one: smaller on laptops (windows up to LAPTOP px
 // wide), where the panel is then narrower too (its least width goes with its text size)
@@ -798,16 +801,20 @@ class DpdPanel {
         // inherited, so changing it restyled every element of the text
         this.root.style.width = `${width}px`;
         if (this.visible) document.body.style.paddingRight = `${width}px`;
-        this.root.classList.toggle('dpd-narrow', width <= forFont(NARROW, this.fontSize()));
+        this.root.classList.toggle('dpd-narrow', width <= forFont(NARROW, this.shownFontSize()));
         this.root.classList.toggle('dpd-narrowest', width <= NARROWEST);
     }
     // the text size shown: the one chosen, else FONT, or LAPTOP_FONT on laptops
     fontSize() {
         return this.options.fontSize || (window.innerWidth <= LAPTOP ? LAPTOP_FONT : FONT);
     }
+    // the size the panel's text is drawn at: fontSize() times the interface size
+    shownFontSize() {
+        return this.fontSize() * uiScale();
+    }
     // the least width beside the text, in proportion to the text size
     minWidth() {
-        return forFont(MIN_WIDTH, this.fontSize());
+        return forFont(MIN_WIDTH, this.shownFontSize());
     }
 
     setupResize() {
@@ -1776,7 +1783,7 @@ class DpdPanel {
     }
 
     applyOptions() {
-        this.root.style.fontSize = `${this.fontSize()}px`;
+        this.root.style.fontSize = `${this.shownFontSize()}px`;
         this.root.classList.toggle('dpd-no-sandhi', !this.options.sandhi);
         this.root.classList.toggle('dpd-no-variants', !this.options.variants);
         this.applyNiggahita();
