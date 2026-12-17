@@ -45,8 +45,8 @@ Run after each phase and before release. The search cases require the search ind
 - [ ] Clicking a note opens the note dialog.
 - [ ] Abbreviations in notes open the abbreviation dialog.
 - [ ] Page tags show in the four formats: hidden, `¶`, short and full.
-- [ ] Clicking a page tag opens edition, book and page.
-- [ ] Clicking an M page tag opens the scan at that page.
+- [ ] Page tags are shown by default (framed sigla); the Hide Marks button next to Text hides them (and shows as pressed), and pressed again shows them.
+- [ ] Clicking a T or P page tag opens the popup of the national editions at that page (Thai or PTS scan and text); a page with no scan opens it saying the scan is not available. No V (VRI printing) or M (Myanmar) tag is shown.
 - [ ] Underlined apparatus words show the popup on hover.
 - [ ] The popup shows lemma, entry number, readings, editions and M/V/P/T pages.
 - [ ] Apparatus entries are rendered as notes according to the footnote format.

@@ -166,11 +166,12 @@ initLocationStrip(fileId => {
     return entry ? entry[0] : '';
 }).then(() => bookmarks.render());
 initParallels(appTabs);
-// the button next to Text: hides the page marks, or shows them again in the last format chosen in the menu
+// the button next to Text, Hide Marks: hides the page marks, or shows them again in the last format
+// chosen in the menu; pressed while they are hidden (Jorge, 2026-12-17)
 function updatePageTagToggle(val) {
     if (val != 'none') appSettings.set('pageTagShownFormat', val);
-    qs('#pagetag-toggle').classList.toggle('active', val != 'none');
-    qs('#pagetag-toggle').setAttribute('aria-pressed', String(val != 'none'));
+    qs('#pagetag-toggle').classList.toggle('active', val == 'none');
+    qs('#pagetag-toggle').setAttribute('aria-pressed', String(val == 'none'));
 }
 qs('#pagetag-toggle').addEventListener('click', () => {
     const val = appSettings.get('pageTagFormat') == 'none' ? (appSettings.get('pageTagShownFormat') || 'click') : 'none';

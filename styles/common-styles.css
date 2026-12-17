@@ -58,7 +58,7 @@ body {
     --search-hit-color: #cc4400; /* orange, as in the Digital Pali Reader: the words a search found, in its list of hits (4.8:1 on white) */
     --hairline: rgba(0, 0, 0, 0.12); /* the faint line between the hits of a search */
     --page-tag-grey: #666666;   /* the boxed page tags (5.7:1 on white) */
-    --highlight-bg: #fff3b0;    /* pale yellow under dark text: the buttons of the related text */
+    --highlight-bg: #fff3b0;    /* pale yellow under dark text: the buttons of the related text, a page tag under the pointer */
     --highlight-strong-bg: #ffe675; /* yellow under dark text: those buttons under the mouse, the reading found in a scan's text */
     --marker-color: #a13c0d;    /* the numbers of the help's figures (6.8:1 on white) */
     color-scheme: light;

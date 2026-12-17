@@ -5,7 +5,8 @@ import { t, UT } from './i18n.js';
 import { PitakaTree } from './pitaka-tree.js';
 import { Util } from './util.js';
 import { scanPanel } from './scan-panel.js';
-import { on, create, setHtml, prepend, insertBefore, toggle, remove, qs } from './dom.js';
+import { editionScan } from './edition-scan.js';
+import { on, create, setHtml, prepend, insertBefore, remove } from './dom.js';
 
 // the page divider (span.page-divider) of each M page mark, set by PageTag.addPageDivider and read by the
 // scan panel; and the mark of each divider
@@ -32,6 +33,28 @@ const pageTagSigla = new Map([
     ['V', 'VRI'],
     ['P', 'PTS']
 ]);
+
+// The volume of the Thai (Sᵉ) and PTS (Eᵉ) editions for each volume number of the T and P marks of
+// a text, read from the notes of its apparatus: {T: Map(volume → "25"), P: Map(volume → "MN:I")};
+// empty maps without an apparatus. In 2026-12 no text gives one volume of its marks two volumes of
+// an edition.
+const markVolumes = new WeakMap();
+function editionVolumes(apparatus) {
+    if (!apparatus) return { T: new Map(), P: new Map() };
+    let volumes = markVolumes.get(apparatus);
+    if (volumes) return volumes;
+    volumes = { T: new Map(), P: new Map() };
+    const volumeOf = mark => +(mark || '').split('.')[0] || 0;
+    Object.keys(apparatus).forEach(line => apparatus[line].forEach(entry => {
+        const pages = entry[6], facs = entry[7];   // pages: the marks M, V, P, T at the note
+        if (!pages || !facs) return;
+        const se = /^se:(\d+):/.exec(facs.Se || ''), pts = /^pts:([^:]+:[^:]+):/.exec(facs.Ee || '');
+        if (se && pages[3] && !volumes.T.has(volumeOf(pages[3]))) volumes.T.set(volumeOf(pages[3]), se[1]);
+        if (pts && pages[2] && !volumes.P.has(volumeOf(pages[2]))) volumes.P.set(volumeOf(pages[2]), pts[1]);
+    }));
+    markVolumes.set(apparatus, volumes);
+    return volumes;
+}
 
 const abbreviations_si = new Map([ // converted from the roman ones below
     ["අ", "අඞ්ගුත්තරනිකායපාලි"],
@@ -75,11 +98,36 @@ const abbreviations_si = new Map([ // converted from the roman ones below
 //const isUniversalZero = (num) => digitZero.indexOf(num) != -1;
 //const stripLeadingZeros = (str) => str.replace(new RegExp(`^[${digitZero}]+`, 'g'), ''); 
 
+// A note or a page mark that is not shown leaves the space before it in the text ("niyyādenti <n>…</n>.
+// Imehi" read "niyyādenti . Imehi"; in the texts of 2026-12 4,481 such notes and 13,970 such marks):
+// where punctuation follows, the spaces before it are taken out, across what is not shown (the notes
+// when they open on a click, the silent M marks, the empty text left by a removed mark or note).
+// Run on a line once its notes and marks are rendered (PageTag.render).
+const punctuationStart = /^[,.;:?!’”)]/;
+function hidden(node) {
+    if (node.nodeType == Node.TEXT_NODE) return !node.textContent;
+    if (node.nodeName == 'N') return appSettings.get('footnoteFormat') != 'inline';
+    return node.nodeName == 'PB' && node.classList.contains('silent');
+}
+function closeGaps(line) {
+    Array.prototype.forEach.call(line.childNodes, node => {
+        if (node.nodeType != Node.TEXT_NODE || !punctuationStart.test(node.textContent)) return;
+        for (let p = node.previousSibling; p; p = p.previousSibling) {
+            if (p.nodeType == Node.TEXT_NODE && p.textContent) {
+                p.textContent = p.textContent.replace(/\s+$/, '');
+                if (p.textContent) return;   // spaces only: on to what is before them
+            } else if (!hidden(p)) {
+                return;
+            }
+        }
+    });
+}
+
 export class PageTag {
     static registerEvents(fd) {
         on(fd.root, 'click', 'pb', (e, pb) => {
             if (pb.hasAttribute('M')) scanPanel.openAtMark(fd, pb); // Myanmar edition: show the scan
-            else PageTag.showPageTagBox(pb);
+            else PageTag.openPage(fd, pb);
         });
         on(fd.root, 'click', '.page-divider', (e, divider) => scanPanel.scrollToDivider(fd, divider, dividerMarks.get(divider)));
     }
@@ -87,16 +135,22 @@ export class PageTag {
     static render(span) {
         spansOf(span).forEach(line => {
             if (appSettings.get('pageTagFormat') == 'none') {
-                // M marks are kept, empty: the scan panel uses them to follow the reading
                 childrenOf(line, 'pb:not([M])').forEach(remove);
-                childrenOf(line, 'pb[M]').forEach(pb => {
-                    pb.textContent = '';
-                    pb.classList.add('silent');
+            } else { // full, short; the VRI printing's marks (V) are not shown (Jorge, 2026-12-17)
+                childrenOf(line, 'pb[V]').forEach(remove);
+                childrenOf(line, 'pb:not([M])').forEach(pb => {
+                    PageTag.getPageTagDisplay(pb);
+                    PageTag.moveBeforeWord(pb);
                 });
-            } else { // full, short
-                childrenOf(line, 'pb').forEach(pb => PageTag.getPageTagDisplay(pb));
             }
+            // M marks are never shown (Jorge, 2026-12-17) but kept, empty: the scan panel uses them
+            // to follow the reading
+            childrenOf(line, 'pb[M]').forEach(pb => {
+                pb.textContent = '';
+                pb.classList.add('silent');
+            });
             childrenOf(line, 'pb[M]').forEach(pb => PageTag.addPageDivider(pb));
+            closeGaps(line);
         });
     }
     // A full-width rule with the Myanmar page number where each scanned page starts, to tell
@@ -114,17 +168,11 @@ export class PageTag {
         const divider = create('span', { class: 'page-divider' }, page);
         dividerMarks.set(divider, pb);
         pageDividers.set(pb, divider);
-        // the previous word, skipping spaces (also those of a collated reading of several words,
-        // span.collated-gap), other page marks and footnotes
-        let n = pb.previousSibling;
-        while (n && (isSpace(n) || ['PB', 'N'].includes(n.nodeName))) {
-            n = n.previousSibling;
-        }
-        if (!n || !PageTag.wordNode(n)) { // no word before the mark in this line: rule at the mark
+        const start = PageTag.wordBefore(pb);
+        if (!start) { // no word before the mark in this line: rule at the mark
             insertBefore(divider, pb);
             return;
         }
-        const start = PageTag.wordStart(n);
         const titles = PageTag.titlesAbove(start); // before the mark is moved in front of start
         PageTag.moveMark(pb, start);
         if (titles) {
@@ -134,6 +182,27 @@ export class PageTag {
         } else {
             insertBefore(divider, pb);
         }
+    }
+    // The start of the word before a mark (wordStart), or null when the mark has no word before it
+    // in its line. The previous word is found skipping spaces (also those of a collated reading of
+    // several words, span.collated-gap), other page marks and footnotes.
+    static wordBefore(pb) {
+        let n = pb.previousSibling;
+        while (n && (isSpace(n) || ['PB', 'N'].includes(n.nodeName))) {
+            n = n.previousSibling;
+        }
+        return PageTag.wordNode(n) ? PageTag.wordStart(n) : null;
+    }
+    // The T and P marks come, like the M marks, after the first word of their page ("atha <pb T=1.2/>
+    // kho" — page 2 of the Thai edition starts at "atha"), so they are moved before it too
+    // (Jorge, 2026-12-17). Measured on 2026-12-17 against the text of the cited Thai and PTS pages:
+    // T 15,641 marks after the first word, 1,119 already at it; P 7,193 after it, 58 at it (the
+    // rest could not be told: headings, other spellings, words split between pages). Those at it
+    // carry at-start (FileDisplay.load, from tools/page-marks/build.mjs) and stay.
+    static moveBeforeWord(pb) {
+        if (pb.hasAttribute('at-start')) return;
+        const start = PageTag.wordBefore(pb);
+        if (start) PageTag.moveMark(pb, start);
     }
     // The word or element that ends in a word before the mark: a <w>, or an inline element such as
     // <b> that holds its word or words (the commentary's bold lemmas, <b><w>chinda</w></b>)
@@ -164,7 +233,7 @@ export class PageTag {
         }
         return start;
     }
-    // Moves the M mark from after the first word of its page to before it (start: that word, or
+    // Moves a mark from after the first word of its page to before it (start: that word, or
     // the punctuation glued to it). The space the mark leaves is taken out when punctuation
     // follows it ("Nāhaṃ <pb/>, bhikkhave" → "Nāhaṃ, bhikkhave"); a shown mark gets a space
     // after it.
@@ -205,17 +274,28 @@ export class PageTag {
         }
         pb.classList.add(tagS);
     }
-    static showPageTagBox(pb) {
-        const [tagS, tagL, book, page] = PageTag.decodeAttr(pb);
-
-        const bookElem = qs('#pagetag-book');
-        if (book !== undefined) bookElem.textContent = book;
-        toggle(bookElem.parentNode, book ? true : false);
-        if (page !== undefined) qs('#pagetag-page').textContent = page;
-        const edition = qs('#pagetag-edition');
-        edition.textContent = '';
-        edition.appendChild(UT('pagetag.edition', { edition: tagL }));
-        Util.showDialog('pagetag-dialog', '', pb);
+    // The page of a T or P mark in the popup of the national editions (edition-scan.js), with its
+    // scan and its text: T is the Thai edition (Sᵉ), whose pages the VRI marks number as it does,
+    // P the PTS edition (Eᵉ). The marks give a volume of the book, not of the edition, so the volume
+    // comes from the apparatus of the same text, whose notes carry both. A text without an apparatus
+    // or a volume it does not cite open the popup saying that the scan is not available.
+    static openPage(fd, pb) {
+        const [tagS, , book, page] = PageTag.decodeAttr(pb);
+        const volume = +book || 0;
+        const volumes = editionVolumes(fd.apparatus);
+        let edition, key = '';
+        if (tagS == 'T') {
+            edition = 'Se';
+            const se = volumes.T.get(volume);
+            if (se) key = `se:${se}:${+page}`;
+        } else if (tagS == 'P') {
+            edition = 'Ee';
+            const pts = volumes.P.get(volume);
+            if (pts) key = `pts:${pts}:${+page}`;
+        } else return;
+        const sigla = create('span', { edition, facs: key, script: fd.script,
+            'page-ref': book ? `${book}.${page}` : page });
+        editionScan.openMark(sigla, pb);
     }
     static decodeAttr(pb) {
         let tag, pbAttrVal;

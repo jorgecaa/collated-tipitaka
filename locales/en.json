@@ -53,7 +53,7 @@
     "text.go-subcommentary": "Go to Subcommentary",
     "text.no-subcommentary": "There is no subcommentary for this text.",
     "tab.collection-e": "Añña: other texts",
-    "nav.page-tags": "Book tags",
+    "nav.page-tags": "Hide Marks",
     "nav.page-tags-title": "Show or hide the page marks of the editions",
     "nav.line-numbering": "Line numbering",
     "nav.apparatus": "Apparatus",
@@ -199,9 +199,6 @@
     "search.para": "§{number}",
     "search.reading-title": "Reading of these editions in place of the underlined words of the text",
 
-    "pagetag.edition": "{edition} Edition",
-    "pagetag.book": "Book",
-    "pagetag.page": "Page",
     "edition.thai": "Thai",
     "edition.myanmar": "Myanmar",
     "edition.vri": "VRI",

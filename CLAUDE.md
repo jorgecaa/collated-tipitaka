@@ -37,6 +37,7 @@ Frontend (repo root):
 - `node tools/parallels/build.mjs PATH/TO/suttacentral` - builds `data/parallels.json`, the list of the Parallels button (see Parallels), from SuttaCentral's table, which it only reads; rebuild it after the reference index.
 - `node tools/root-meanings/build.mjs` - writes `data/root-meanings/<language>.json` from `data/root-meanings/root-meanings.tsv` (see Grammar card); run it after editing the table.
 - `python3 tools/subparagraphs/build.py PATH/TO/VRI-DEVA` - builds the sub-paragraph numbers, `public/subparagraphs/<fileId>.json`, from the VRI XML (the `deva` folder of github.com/VipassanaTech/tipitaka-xml, the source of `public/text/`; about 2 minutes); rebuild them when `public/text/` changes.
+- `node tools/page-marks/build.mjs` - writes `public/json/page-mark-exceptions.json`, the T and P page marks already at the start of their page, which the reader does not move before the word in front of them as it does the others (`PageTag.moveBeforeWord`); it compares each mark with the text of its page in `server-data/edition-scans/text/`, so rerun it after the apparatus, the texts or those page texts change (2026-12-17: 1,177 marks in 309 files).
 - `node --test tests/*.test.mjs` - the unit tests (the tools and the pure modules; the files must be named, the directory alone is not run).
 
 Go server (`server/`, Go 1.26+, CGO required for `mattn/go-sqlite3`):

@@ -217,6 +217,11 @@ const fetchApparatus = fileId => getJSON(`./apparatus/${fileId}.json`, { cache: 
 const apparatusOf = fileId => hasApparatus(fileId).then(has => has
     ? fetchApparatus(fileId) : null);
 
+// the T and P page marks already at the start of their page, which PageTag.moveBeforeWord leaves
+// where they are: {fileId: ["T=1.8", …]} (tools/page-marks/build.mjs); asked for once, {} if it fails
+let markExceptions = null;
+const pageMarkExceptions = () => markExceptions ||= getJSON('./json/page-mark-exceptions.json').catch(() => ({}));
+
 // texts asked for before the tree is loaded (FileDisplay.prefetch): [text, apparatus] promises,
 // taken by the first load of that file
 const prefetched = new Map();
@@ -278,6 +283,7 @@ export class FileDisplay {
             const [textRequest, apparatusRequest, subRequest] = prefetched.get(this.fileId)
                 || [null, apparatusOf(this.fileId), fetchSubCounts(this.fileId)];
             prefetched.delete(this.fileId);
+            const exceptionsRequest = pageMarkExceptions();
             this.data = text ?? await (textRequest || Util.fetchText(this.fileId));
             this.subCounts = await subRequest;
             // critical apparatus of the four editions (four nikāyas only): {line: [[word, lemmaWords, n, text]]}
@@ -287,6 +293,10 @@ export class FileDisplay {
             if (this.highlight.words) {
                 this.data = HitHighlighter.markOffsets(this.data, this.highlight);
             }
+            // after the highlight, whose offsets count the text as it is
+            ((await exceptionsRequest)[this.fileId] || []).forEach(mark => {
+                this.data = this.data.replace(`<pb ${mark}/>`, `<pb ${mark} at-start/>`);
+            });
             // consecutive Sinhala letters; a word followed by the abbreviation sign (pe॰, dī॰) is an
             // abbreviation, not Pali: marked so that it opens no card
             this.data = this.data.replace(/([ം-ෟ]+)(?=(॰)?)/g, (_, word, sign) => sign ? `<w abbr>${word}</w>` : `<w>${word}</w>`);

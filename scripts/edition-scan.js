@@ -488,6 +488,9 @@ function scanOf(key) {
     return null;
 }
 
+// the name of an edition in the popup's head
+const editionName = edition => t(`apparatus.witness.${edition.toLowerCase()}`);
+
 class EditionScan {
     constructor() {
         this.locked = false;
@@ -583,9 +586,9 @@ class EditionScan {
         if (!this.isOpen() || !this.shownKey) return;
         this.readingScript = appSettings.get('paliScript');
         const [edition, key] = this.shownKey.split(' ');
-        const scan = scanOf(key), name = t(`apparatus.witness.${edition.toLowerCase()}`);
+        const scan = scanOf(key), name = editionName(edition);
         // Bᵉ keeps the Sixth Council page it found (loadPage)
-        if (!scan?.scanRef) this.reference.textContent = scan ? `${name} · ${scan.ref}` : name;
+        if (!scan?.scanRef) this.reference.textContent = scan ? `${name} · ${scan.ref}` : this.pageRef ? `${name} · ${this.pageRef}` : name;
         this.citation.textContent = scan?.citation || '';
         this.scanApa = scan?.apa || null;
         this.textApa = scan?.textApa || scan?.apa || null;
@@ -625,6 +628,15 @@ class EditionScan {
         this.show(sigla, popup, word);
     }
 
+    // a page mark of the text (note-tag.js): its page opens pinned beside the mark, replacing any
+    // page shown, also a pinned one
+    openMark(sigla, mark) {
+        clearTimeout(this.showTimer);
+        clearTimeout(this.hideTimer);
+        this.setLocked(true);
+        this.show(sigla, mark, null);
+    }
+
     show(sigla, popup, word) {
         this.popup = popup;
         this.anchor = popup.getBoundingClientRect();
@@ -637,7 +649,11 @@ class EditionScan {
         this.textInserted = inserted;   // searched for when the page does not have the whole reading
         this.readingScript = script;
         this.readingAction = sigla.getAttribute('scan-action');
+        this.pageRef = sigla.getAttribute('page-ref') || '';   // a page mark's page, shown when it has no key
+        // a page mark opens on the scan where there is one, the apparatus on the text (Jorge, 2026-12-17)
+        this.scanFirst = sigla.hasAttribute('page-ref');
         if (this.shownKey !== `${edition} ${key}`) this.loadPage(edition, key);
+        else if (this.scanFirst && this.scanUrl) this.setMode('scan');
         else {
             this.renderReading(this.textButton.getAttribute('aria-pressed') === 'true');
             if (changed && this.pageText !== null) this.renderText();
@@ -662,6 +678,7 @@ class EditionScan {
         } else {
             append(this.reading, create('em', { lang: 'en' }, this.readingAction), word ? [' ', word] : []);
         }
+        toggle(this.reading, !!(word || this.readingAction));   // a page mark has no reading
     }
 
     setSourceWord(word) {
@@ -706,8 +723,8 @@ class EditionScan {
         this.fitsText = edition === 'Ee';   // only the PTS text keeps the lines of its printed page
         const textOnly = !!scan?.text && !scan.url && !scan.scanRef;
         this.textPage = scan?.page || null;
-        const name = t(`apparatus.witness.${edition.toLowerCase()}`);
-        this.reference.textContent = scan ? `${name} · ${scan.ref}` : name;
+        const name = editionName(edition);
+        this.reference.textContent = scan ? `${name} · ${scan.ref}` : this.pageRef ? `${name} · ${this.pageRef}` : name;
         this.citation.textContent = scan?.citation || '';
         this.scanApa = scan?.apa || null;
         this.textApa = scan?.textApa || scan?.apa || null;
@@ -716,7 +733,7 @@ class EditionScan {
         toggle(this.modes, !scan || !!((scan.url || scan.scanRef) && scan.text) || (textOnly && edition === 'Ms'));
         toggle(this.scanButton, !textOnly);
         // the text first where the edition has one, the scan by its button (Jorge, 2026-12-11)
-        this.setMode(scan?.text ? 'text' : 'scan');
+        this.setMode(scan?.text && !(this.scanFirst && (scan.url || scan.scanRef)) ? 'text' : 'scan');
         const missing = () => create('div', { class: 'es-message' }, t('edition-scan.missing'));
         if (!scan) {
             this.viewer.clear();

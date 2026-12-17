@@ -237,12 +237,17 @@ function beautify_common(text, script, rendType = '') {
     return text;
 }
 // for roman text only
+// the notes and page marks that may stand before the first word of a line or a sentence
+// ("<n>a· ni· 10.1</n> evaṃ me sutaṃ"): skipped, so that the word itself is capitalized
+const leadingTags = String.raw`(?:<n>[\s\S]*?<\/n>\s*|<pb\b[^>]*\/>\s*)*`;
+const lineStart = new RegExp(String.raw`^(\s*${leadingTags}(?:<w>)?)(\S)`);
+const sentenceStart = new RegExp(String.raw`([\.\?]\s${leadingTags}(?:<w>)?)(\S)`, 'g');
 function capitalize(text, script, rendType = '') {
     // the adding of <w> tags around the words before the beautification makes it harder - (?:<w>)? added
-    text = text.replace(/^((?:<w>)?\S)/g, (_1, p1) => { // begining of a line
-        return p1.toUpperCase();
+    text = text.replace(lineStart, (_1, p1, p2) => { // begining of a line
+        return `${p1}${p2.toUpperCase()}`;
     });
-    text = text.replace(/([\.\?]\s(?:<w>)?)(\S)/g, (_1, p1, p2) => { // beginning of sentence
+    text = text.replace(sentenceStart, (_1, p1, p2) => { // beginning of sentence
         return `${p1}${p2.toUpperCase()}`;
     });
     return text.replace(/([\u201C‘](?:<w>)?)(\S)/g, (_1, p1, p2) => { // starting from a quote

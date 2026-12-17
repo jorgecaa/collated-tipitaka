@@ -57,7 +57,7 @@ const visibleScripts = new Set(languageScripts.values());
 
 const defaultSettings = { // to be used when not found in local storage
     footnoteFormat: 'click',
-    pageTagFormat: 'none', // the page marks are shown with the button next to Text
+    pageTagFormat: 'click', // the page marks are shown; the button next to Text hides them (Jorge, 2026-12-17)
     subNumbers: 'hidden', // the sub-paragraph numbers in the margin: 'shown' or 'hidden', with the § button
     apparatus: 'shown', // the critical apparatus: 'shown' or 'hidden', with the button next to the page marks
     textSize: '16',
@@ -109,6 +109,14 @@ class AppSettings {
             }
             this.settings.pageTagFormat = 'none';
             this.settings.pageTagsHiddenOnce = true;
+            localStorage.setItem('settings', JSON.stringify(this.settings));
+        }
+
+        // the page marks became shown by default (Jorge, 2026-12-17): once, settings saved before (hidden
+        // by the step above) show them too, in the format last chosen; a later choice is kept
+        if (!this.settings.pageTagsShownOnce) {
+            if (this.settings.pageTagFormat == 'none') this.settings.pageTagFormat = this.settings.pageTagShownFormat || 'click';
+            this.settings.pageTagsShownOnce = true;
             localStorage.setItem('settings', JSON.stringify(this.settings));
         }
 
