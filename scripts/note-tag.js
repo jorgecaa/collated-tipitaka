@@ -14,6 +14,9 @@ export const pageDividers = new WeakMap();
 export const dividerMarks = new WeakMap();
 // the children of el that match selector, as an array
 const childrenOf = (el, selector) => Array.prototype.filter.call(el.children, child => child.matches(selector));
+// the notes and page marks of a line, also those inside a bold passage (<b>… <pb T=2.51/>; …</b>: in the
+// texts of 2026-12, 190 marks and notes in 97 files), which were left as they came
+const marksOf = (line, selector) => Array.prototype.slice.call(line.querySelectorAll(selector));
 // a line span, or an array of them (the lines just built), as an array
 // a space between words: a text node of spaces, or the span of the space inside a collated reading
 const isSpace = n => !n.textContent.trim() && (n.nodeType == Node.TEXT_NODE || (n.classList && n.classList.contains('collated-gap')));
@@ -109,10 +112,21 @@ function hidden(node) {
     if (node.nodeName == 'N') return appSettings.get('footnoteFormat') != 'inline';
     return node.nodeName == 'PB' && node.classList.contains('silent');
 }
+// The text of a line in reading order: its text nodes, and its notes and page marks whole, also inside
+// other elements (a bold passage, a word: "<b>mahesi</b> <n>…</n> <b>;</b>")
+function leavesOf(node, leaves = []) {
+    Array.prototype.forEach.call(node.childNodes, child => {
+        if (child.nodeType == Node.TEXT_NODE || ['N', 'PB'].includes(child.nodeName)) leaves.push(child);
+        else if (child.nodeType == Node.ELEMENT_NODE) leavesOf(child, leaves);
+    });
+    return leaves;
+}
 function closeGaps(line) {
-    Array.prototype.forEach.call(line.childNodes, node => {
+    const leaves = leavesOf(line);
+    leaves.forEach((node, i) => {
         if (node.nodeType != Node.TEXT_NODE || !punctuationStart.test(node.textContent)) return;
-        for (let p = node.previousSibling; p; p = p.previousSibling) {
+        for (let j = i - 1; j >= 0; j--) {
+            const p = leaves[j];
             if (p.nodeType == Node.TEXT_NODE && p.textContent) {
                 p.textContent = p.textContent.replace(/\s+$/, '');
                 if (p.textContent) return;   // spaces only: on to what is before them
@@ -135,21 +149,21 @@ export class PageTag {
     static render(span) {
         spansOf(span).forEach(line => {
             if (appSettings.get('pageTagFormat') == 'none') {
-                childrenOf(line, 'pb:not([M])').forEach(remove);
+                marksOf(line, 'pb:not([M])').forEach(remove);
             } else { // full, short; the VRI printing's marks (V) are not shown (Jorge, 2026-12-17)
-                childrenOf(line, 'pb[V]').forEach(remove);
-                childrenOf(line, 'pb:not([M])').forEach(pb => {
+                marksOf(line, 'pb[V]').forEach(remove);
+                marksOf(line, 'pb:not([M])').forEach(pb => {
                     PageTag.getPageTagDisplay(pb);
                     PageTag.moveBeforeWord(pb);
                 });
             }
             // M marks are never shown (Jorge, 2026-12-17) but kept, empty: the scan panel uses them
             // to follow the reading
-            childrenOf(line, 'pb[M]').forEach(pb => {
+            marksOf(line, 'pb[M]').forEach(pb => {
                 pb.textContent = '';
                 pb.classList.add('silent');
             });
-            childrenOf(line, 'pb[M]').forEach(pb => PageTag.addPageDivider(pb));
+            marksOf(line, 'pb[M]').forEach(pb => PageTag.addPageDivider(pb));
             closeGaps(line);
         });
     }
@@ -320,15 +334,15 @@ export class Note {
     static render(span) {
         spansOf(span).forEach(line => {
             if (appSettings.get('footnoteFormat') == 'none') {
-                childrenOf(line, 'n').forEach(remove);
+                marksOf(line, 'n').forEach(remove);
             } else if (appSettings.get('footnoteFormat') == 'click') {
-                childrenOf(line, 'n').forEach(n => { // this runs for every note of a text
+                marksOf(line, 'n').forEach(n => { // this runs for every note of a text
                     n.setAttribute('text', n.textContent);
                     n.textContent = '';
                     n.classList.add('click');
                 });
             } else { // inline
-                childrenOf(line, 'n').forEach(n => {
+                marksOf(line, 'n').forEach(n => {
                     const text = n.textContent;     // apparatus entries have no abbreviations to look up
                     setHtml(n, `[${n.classList.contains('collation') ? escapeText(text) : Note.noteTextToHtml(text)}]`);
                 });
