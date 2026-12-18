@@ -12,8 +12,8 @@ interface is translated into several languages.
 There is no script converter or desktop/Android packaging in this
 edition.
 
-**Phones and tablets:** support for smartphones and tablets is not guaranteed yet;
-it will be reviewed in the future.
+**Phones and tablets:** the reader is for desktop computers. On a smartphone or a
+tablet it shows only a message that says so (`#desktop-only` in `index.html`).
 
 ## The collation software
 
@@ -108,7 +108,7 @@ sends the search, scans and dictionary requests to `localhost:8402`.
 The Spanish dictionaries use the same local data and Go options described in
 [Deployment](#deployment). Import the 2009 dictionary into
 `public/json/pali-espanol-2009.json` for Vite to serve it during development and
-to copy it into `dist` at build time.
+to copy it into `dist` at build time (switched off for now, see [Deployment](#deployment)).
 
 ### Build the server binary
 
@@ -153,7 +153,9 @@ environment and pass the absolute path to `server-data/db/dpd-card-es.db` as
 the destination. Run it again after updating either Spanish translations or the
 upstream database.
 
-The Spanish grammar card can show the 2009 *Diccionario Pali-Español*, edited
+The 2009 dictionary is switched off until its licence is known to allow publishing it
+(`ENABLED` in `scripts/pali-spanish.js`, `HELD_BACK` in `vite.config.js`).
+When on, the Spanish grammar card shows the 2009 *Diccionario Pali-Español*, edited
 by Marco Antonio Montava Belda. Convert the StarDict source with
 `python3 tools/pali-spanish/import_stardict.py SOURCE_DIRECTORY dist/json/pali-espanol-2009.json`.
 Host the resulting index with the reader for free access and personal use.

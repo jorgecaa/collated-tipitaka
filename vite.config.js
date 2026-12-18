@@ -81,7 +81,10 @@ function startupHead() {
     };
 }
 
-// Build only: the script part of the Content Security Policy written into index.html, then
+// files of public/ that are not published: the build takes them out of dist/ (scripts/pali-spanish.js)
+const HELD_BACK = ['json/pali-espanol-2009.json'];
+
+// Build only: the files held back removed, the script part of the Content Security Policy written into index.html, then
 // brotli copies of the built files (dist/<file>.br), sent by the Go server to the
 // browsers that accept brotli (tools/precompress, server/precompressed)
 function precompressBuild() {
@@ -91,7 +94,11 @@ function precompressBuild() {
         apply: 'build',
         configResolved: config => { outDir = resolve(config.root, config.build.outDir); },
         // the script policy first (tools/csp): it changes index.html, which is then compressed
-        closeBundle: () => { ['index.html', 'embed.html'].forEach(page => writeScriptPolicy(outDir, page)); return precompress(outDir); },
+        closeBundle: () => {
+            HELD_BACK.forEach(file => fs.rmSync(resolve(outDir, file), { force: true }));
+            ['index.html', 'embed.html'].forEach(page => writeScriptPolicy(outDir, page));
+            return precompress(outDir);
+        },
     };
 }
 
