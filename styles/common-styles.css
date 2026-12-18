@@ -275,7 +275,7 @@ a.button, button.button {
 #tree-toggle.tree-open .panel-fill { visibility: visible; }
 .tree-toggle-label { display: none; }
 #tree-toggle.tree-open { padding-left: 0.6rem; padding-right: 0.6rem; font-weight: 600; }
-#tree-toggle.tree-open .tree-toggle-label { display: inline; margin-left: 0.4em; font-size: 0.85em; }
+#tree-toggle.tree-open .tree-toggle-label { display: inline; margin-left: 0.4em; }
 
 a.button:hover, #search-bar-div .button:hover, .title-bar .button:hover, .pane-close:hover, #apparatus-toggle:hover, #translation-toggle:hover, #tree-toggle:hover, #tree-toggle.tree-open {
     background-color: var(--accent-bg);

@@ -146,11 +146,12 @@ body.single-language .lang-toggle { display: none !important; }
     min-width: 0; max-width: 100%;
     overflow: hidden; text-overflow: ellipsis;
 }
-/* laptops (up to 1600 px, and a little less up to 1300 px): a smaller bar text, so that the bar stays on one row beside the tree and
-   the dictionary; the buttons keep their height */
-@media screen and (max-width: 100em) {
-    #search-bar-div { font-size: 0.9375rem; }
-}
+/* a smaller bar text than the interface's at every width (Jorge, 2026-12-18), and a little less up to
+   1300 px, so that the bar stays on one row beside the tree and the dictionary; the buttons keep
+   their height */
+#search-bar-div { font-size: 0.9375rem; }
+/* the labels, all of the size of the text in the tabs; the icons keep the size of the bar */
+#search-bar-div .bar-label { font-size: 0.9rem; }
 @media screen and (max-width: 81.25em) {
     #search-bar-div { font-size: 0.875rem; }
 }
