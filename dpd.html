@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
+    <title>Digital Pāḷi Dictionary</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="./images/favicon.ico?v=6" type="image/x-icon">
+    <link rel="stylesheet" href="./styles/common-styles.css" />
+    <link rel="stylesheet" href="./styles/font-styles.css" />
+    <link rel="stylesheet" href="./styles/text-styles.css" />
+    <link rel="stylesheet" href="./styles/icons.css" />
+    <link rel="stylesheet" href="./styles/dialog-polyfill.css" />
+    <link rel="stylesheet" href="./styles/layout.css" />
+    <link rel="stylesheet" href="./styles/dpd-panel.css" />
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0 !important;
+            height: 100%;
+            overflow: hidden;
+            background: transparent;
+        }
+        body.dpd-open, body.dpd-hidden {
+            padding-right: 0 !important;
+        }
+        #dpd-panel {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            border-left: 0 !important;
+        }
+        #dpd-rail,
+        #dpd-panel .dpd-resize,
+        #dpd-panel .dpd-hide-button {
+            display: none !important;
+        }
+        #dpd-panel .dpd-top {
+            padding-right: 0 !important;
+        }
+    </style>
+</head>
+
+<body>
+    <script type="module" src="./scripts/dpd-embed.js"></script>
+</body>
+
+</html>

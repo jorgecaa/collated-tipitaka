@@ -195,6 +195,8 @@ export default defineConfig({
                 // the reader inside another application: one text, no tree, tabs or dictionary panel
                 // (scripts/embed.js, docs/embed/EMBED.md)
                 embed: resolve(__dirname, 'embed.html'),
+                // the DPD dictionary panel alone, embedded in Bilara's right panel
+                dpd: resolve(__dirname, 'dpd.html'),
             }
         },
         outDir: 'dist',
