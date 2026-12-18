@@ -188,6 +188,12 @@ python3 tools/edition-scans/build.py ../tipitaka-collation-engine \
 `tipitaka-collation-engine` does not include the PTS images. Without them, the command
 leaves those scans out.
 
+For the PTS pages that the page marks of the commentaries open, run
+
+```bash
+python3 tools/edition-scans/commentaries.py /path/to/pts-commentaries
+```
+
 To add Roman-script page text and the text-only Mahāsaṅgīti previews, run
 
 ```bash

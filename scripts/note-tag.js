@@ -6,6 +6,7 @@ import { PitakaTree } from './pitaka-tree.js';
 import { Util } from './util.js';
 import { scanPanel } from './scan-panel.js';
 import { editionScan } from './edition-scan.js';
+import { commentaryPage, commentaryVolume } from './pts-commentaries.js';
 import { on, create, setHtml, prepend, insertBefore, remove } from './dom.js';
 
 // the page divider (span.page-divider) of each M page mark, set by PageTag.addPageDivider and read by the
@@ -291,8 +292,9 @@ export class PageTag {
     // The page of a T or P mark in the popup of the national editions (edition-scan.js), with its
     // scan and its text: T is the Thai edition (Sᵉ), whose pages the VRI marks number as it does,
     // P the PTS edition (Eᵉ). The marks give a volume of the book, not of the edition, so the volume
-    // comes from the apparatus of the same text, whose notes carry both. A text without an apparatus
-    // or a volume it does not cite open the popup saying that the scan is not available.
+    // comes from the apparatus of the same text, whose notes carry both, or, for the PTS pages of a
+    // commentary, which has none, from the table of pts-commentaries.js. A text without either or a
+    // volume they do not give open the popup saying that the scan is not available.
     static openPage(fd, pb) {
         const [tagS, , book, page] = PageTag.decodeAttr(pb);
         const volume = +book || 0;
@@ -304,8 +306,8 @@ export class PageTag {
             if (se) key = `se:${se}:${+page}`;
         } else if (tagS == 'P') {
             edition = 'Ee';
-            const pts = volumes.P.get(volume);
-            if (pts) key = `pts:${pts}:${+page}`;
+            const pts = volumes.P.get(volume) || commentaryVolume(fd.fileId, volume);
+            if (pts) key = `pts:${pts}:${commentaryPage(pts, +page)}`;
         } else return;
         const sigla = create('span', { edition, facs: key, script: fd.script,
             'page-ref': book ? `${book}.${page}` : page });

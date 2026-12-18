@@ -26,6 +26,7 @@ import { escapeLayer, LAYER } from './layers.js';
 import { editionReadingSpans, paliIn } from './reading-diff.js';
 import ptsMedia from '../server/editionscans/pts-media.json';
 import ptsPrintings from './pts-printings.json';
+import { isCommentary } from './pts-commentaries.js';
 import bjtBooks from './edition-bjt-books.json';
 import { copyReference } from './edition-reference.js';
 import { TextProcessor, Script } from './pali-script.js';
@@ -36,7 +37,7 @@ const MIN_SCALE = 0.5;    // the least the frame shrinks to stay beside the appa
 const SHOW_DELAY = 350;
 export const SCAN_TRANSITION_DELAY = 350;   // time to cross between the apparatus and the scan
 
-// the PTS volumes the apparatus cites (editors and years from the volumes, as foureditions has
+// the PTS volumes the apparatus cites, and the commentaries (editors and years from the volumes, as foureditions has
 // them); a volume issued in parts has the year of each part, by the first page of the part
 const PTS_BOOKS = {
     Vin: { title: 'The Vinaya Piṭakaṃ', publisher: 'Williams and Norgate', volumes: {
@@ -96,6 +97,31 @@ const PTS_BOOKS = {
     Mil: { title: 'The Milindapañho', publisher: 'Williams and Norgate', volumes: { 0: { editor: 'V. Trenckner', years: [[1, 1880]] } } },
     Nett: { title: 'The Nettippakaraṇa', volumes: { 0: { editor: 'E. Hardy', years: [[1, 1902]] } } },
     Peṭ: { title: 'Peṭakopadesa', volumes: { 0: { editor: 'Arabinda Barua', years: [[1, 1949]] } } },
+    // the commentaries, opened from the page marks (pts-commentaries.js); the years are those the
+    // scanned printing gives (that of MN-a IV-V dates both parts 1931; part V's own title page, 1938)
+    'DN-a': { title: 'The Sumaṅgala-vilāsinī', volumes: {
+        I: { editor: 'T. W. Rhys Davids & J. Estlin Carpenter', years: [[1, 1886]] },
+        II: { editor: 'W. Stede', years: [[1, 1931]] },
+        III: { editor: 'W. Stede', years: [[1, '1932/1971']] } } },
+    'MN-a': { title: 'Papañcasūdanī', volumes: {
+        I: { editor: 'J. H. Woods & D. Kosambi', years: [[1, '1922/1977']] },
+        II: { editor: 'J. H. Woods & D. Kosambi', years: [[1, '1928/1979']] },
+        III: { editor: 'I. B. Horner', years: [[1, '1930/1976']] },
+        IV: { editor: 'I. B. Horner', years: [[1, '1931/1977']] },
+        V: { editor: 'I. B. Horner', years: [[1, '1931/1977']] } } },
+    'SN-a': { title: 'Sārattha-ppakāsinī', volumes: {
+        I: { editor: 'F. L. Woodward', years: [[1, '1929/1977']] },
+        II: { editor: 'F. L. Woodward', years: [[1, '1932/1977']] },
+        III: { editor: 'F. L. Woodward', years: [[1, '1928/1977']] } } },
+    'Khp-a': { title: 'Paramatthajotikā I', volumes: { 0: { editor: 'Helmer Smith', years: [[1, 1915]] } } },
+    'Dhp-a': { title: 'The Commentary on the Dhammapada', volumes: { I: { editor: 'H. C. Norman', years: [[1, 1906]] } } },
+    'Thig-a': { title: 'Paramatthadīpanī: Dhammapāla’s Commentary on the Therīgāthā', volumes: { 0: { editor: 'Edward Müller', years: [[1, 1893]] } } },
+    'Pv-a': { title: 'Paramattha-dīpanī, Part III: the Commentary of the Peta-vatthu', volumes: { 0: { editor: 'E. Hardy', years: [[1, 1894]] } } },
+    'Dhs-a': { title: 'The Atthasālinī', volumes: { 0: { editor: 'Edward Müller', years: [[1, 1897]] } } },
+    // these three in the Journal of the Pali Text Society
+    'Pp-a': { title: 'Puggala-paññatti-aṭṭhakathā', volumes: { 0: { editor: 'Georg Landsberg & C. A. F. Rhys Davids', years: [[1, '1913–1914']] } } },
+    'Kv-a': { title: 'Kathāvatthuppakaraṇa-aṭṭhakathā', volumes: { 0: { editor: 'J. Minayeff', years: [[1, 1889]] } } },
+    'Yam-a': { title: 'Yamakappakaraṇaṭṭhakathā', volumes: { 0: { editor: 'C. A. F. Rhys Davids', years: [[1, '1910–1912']] } } },
 };
 
 // the BJT volumes the apparatus cites, as their title pages on pitaka.lk give them (title, volume
@@ -298,6 +324,9 @@ const APA_NAMES = {
     'Paul Steinthal': 'Steinthal, P.', 'Ernst Windisch': 'Windisch, E.', 'Dines Andersen': 'Andersen, D.',
     'N. A. Jayawickrama': 'Jayawickrama, N. A.', 'Richard Pischel': 'Pischel, R.',
     'V. Fausböll': 'Fausböll, V.', 'L. de la Vallée Poussin': 'de la Vallée Poussin, L.',
+    'W. Stede': 'Stede, W.', 'J. H. Woods': 'Woods, J. H.', 'D. Kosambi': 'Kosambi, D.',
+    'I. B. Horner': 'Horner, I. B.', 'F. L. Woodward': 'Woodward, F. L.', 'H. C. Norman': 'Norman, H. C.',
+    'Georg Landsberg': 'Landsberg, G.', 'J. Minayeff': 'Minayeff, J.',
     'E. J. Thomas': 'Thomas, E. J.', 'Mary E. Lilley': 'Lilley, M. E.', 'Arabinda Barua': 'Barua, A.',
 };
 function apaEditor(names) {
@@ -350,7 +379,7 @@ export function pageMedia(key) {
     const ref = `${book}:${volume}`;
     return {
         scan: edition !== 'pts' || !ptsMedia.blockedScans.includes(ref),
-        text: edition !== 'pts' || !ptsMedia.blockedText.includes(ref),
+        text: edition !== 'pts' || !(isCommentary(book) || ptsMedia.blockedText.includes(ref)),
     };
 }
 
