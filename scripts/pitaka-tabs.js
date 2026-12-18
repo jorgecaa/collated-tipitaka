@@ -715,7 +715,7 @@ export class PitakaTabs {
         if (view) this.openView(view);
     }
     // opens a kept view in a tab of its own: a closed tab, or a tab of the last visit;
-    // restore keeps the active tab in Single
+    // restore keeps the view chosen, also Single, and its active tab
     openView(view, restore = false) {
         const coll = this.appTree.getCollection(view.fileId);
         if (coll) this.newTab(view.fileId, view.title, coll, view.highlight,
@@ -754,7 +754,7 @@ export class PitakaTabs {
         display.pendingOffset = offset;
         display.applyPendingLine();
     }
-    // options: line - the line to be read at, once the tab is shown; restore - do not replace in Single;
+    // options: line - the line to be read at, once the tab is shown; restore - a tab of the last visit: Single stays;
     newTab(fileId, title, collection, highlight = {}, options = {}) {
         if (this.mobile?.active && !this.restoring) return this.mobile.openText(fileId, title, collection, highlight, options.line);
         vManager.showPane('text');
@@ -773,8 +773,8 @@ export class PitakaTabs {
         }
         // by default the new text takes the place of the active tab (same tab), which can be reopened;
         // Ctrl/Cmd, the middle button or options.inNewTab gives it a tab of its own (in Single, tabbed
-        // is turned on for it)
-        if (options.inNewTab && this.curTCView == 'disabled') this.useTabs();
+        // is turned on for it, except for the tabs of the last visit)
+        if (options.inNewTab && !options.restore && this.curTCView == 'disabled') this.useTabs();
         const replaced = !options.inNewTab && !options.restore && !this.special.has(this.activeTabId) ? this.activeTabId : '';
         this.createTab(fileId, title, collection, highlight, options.line, replaced || undefined);
         if (replaced) this.removeTab(replaced);
