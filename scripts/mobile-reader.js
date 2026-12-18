@@ -67,11 +67,10 @@ export class MobileReader {
         this.menuButton = iconButton('☰', 'nav.menu', () => this.openMenu(), 'mobile-header-button');
         this.backButton = iconButton('‹', 'mobile.back', () => this.back(), 'mobile-header-button mobile-back');
         this.brand = create('span', { class: 'mobile-brand', 'data-i18n': 'nav.title' }, t('nav.title'));
-        this.beta = create('span', { class: 'mobile-beta', 'data-i18n': 'nav.beta' }, t('nav.beta'));
         // the reference box in one touch from any screen, as the desktop keeps it above the tree
         this.gotoButton = iconButton('', 'tree.goto', () => this.openGoto(), 'mobile-header-button mobile-goto-button');
         this.gotoButton.appendChild(create('i', { class: 'icon icon-arrow-right', 'aria-hidden': 'true' }));
-        append(this.header, this.menuButton, this.backButton, this.brand, this.beta, this.gotoButton);
+        append(this.header, this.menuButton, this.backButton, this.brand, this.gotoButton);
         this.toolbar = create('nav', { class: 'mobile-toolbar', 'aria-label': t('mobile.reading-controls'), 'data-i18n-label': 'mobile.reading-controls' });
         this.translationButton = named('nav.translation', () => {
             qs('#translation-toggle').click();

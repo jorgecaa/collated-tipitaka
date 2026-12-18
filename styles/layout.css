@@ -104,12 +104,6 @@ body.single-language .lang-toggle { display: none !important; }
 [data-theme="dark"] .title-bar .title-logo { filter: invert(1); }
 #title-bar-text { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; align-items: center; }
 #title-bar-text .title-box { flex: 0 1 auto; min-width: 0; position: relative; }
-/* BETA right of the title, outside the flow, so that the title stays centred */
-#title-bar-text .beta-badge {
-    position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 0.5rem;
-    padding: 1px 5px; border: 1px solid var(--ink); border-radius: 3px;
-    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1.2; white-space: nowrap;
-}
 #title-bar-text span {
     display: block;
     font-family: "Playball", 'Noto Sans', sans-serif;
@@ -122,13 +116,12 @@ body.single-language .lang-toggle { display: none !important; }
 }
 #title-bar-text span[lang=km] { font-family: 'khmer', 'Noto Sans', sans-serif; line-height: 1.4; }
 /* narrow screens: the title between the logo and the language button, never under them; the button
-   shows only its icon (it keeps its name), the title is smaller and may take two lines, BETA after it */
+   shows only its icon (it keeps its name), the title is smaller and may take two lines */
 @media screen and (max-width: 40em) {
     .title-bar .lang-toggle .lang-current { display: none; }
     #title-bar-text { padding: 0 100px 0 52px; } /* on the right, the theme and language buttons */
     #title-bar-text .title-box { display: flex; flex-flow: row wrap; justify-content: center; align-items: center; }
     #title-bar-text span { font-size: 1.625rem; white-space: normal; }
-    #title-bar-text .beta-badge { position: static; transform: none; margin-left: 0.4rem; }
 }
 /* the tree button at the left and the menu at the right stay on the first row, whatever the rows
    the middle wraps to */

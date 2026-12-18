@@ -38,6 +38,17 @@
         })();
     </script>
     <script>
+        // A phone or a tablet gets only the message #desktop-only (styles/mobile.css): the reader is
+        // for desktop computers. Told by the device, not by the width, so that a narrow window on a
+        // computer keeps the reader; a laptop with a touch screen has a fine pointer too (its mouse).
+        // An iPad calls itself a Macintosh, which has no touch screen.
+        (function () {
+            var ua = navigator.userAgent, has = function (query) { return !!window.matchMedia && window.matchMedia(query).matches; };
+            if (/Android|iPhone|iPad|iPod|Mobile|Tablet/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+                || (has('(pointer: coarse)') && !has('(any-pointer: fine)'))) document.documentElement.classList.add('desktop-only');
+        })();
+    </script>
+    <script>
         // Polyfill globalThis for Android 7 / Chrome < 71
         if (typeof globalThis === 'undefined') {
             var globalThis = window;
@@ -47,12 +58,18 @@
 
 <body>
 
+    <!-- All that a phone or a tablet shows (the class desktop-only of <html>, set in the head) -->
+    <main id="desktop-only">
+        <img src="./images/logo-home.png" alt="" width="186" height="240">
+        <h1 data-i18n="nav.title">A Collated Tipiṭaka</h1>
+        <p data-i18n="mobile.desktop-only">This site is only available on desktop computers.</p>
+    </main>
+
     <!-- First paint on phones and tablets; replaced by the interactive mobile reader at startup. -->
     <div id="mobile-startup" aria-hidden="true">
         <header class="mobile-header">
             <span class="mobile-startup-menu">☰</span>
             <span class="mobile-brand" data-i18n="nav.title">A Collated Tipiṭaka</span>
-            <span class="mobile-beta" data-i18n="nav.beta">BETA</span>
             <span class="mobile-startup-menu"><i class="icon icon-arrow-right"></i></span>
         </header>
         <div class="mobile-body">
@@ -68,8 +85,7 @@
         <nav id="nav-bar">
             <nav class="title-bar">
                 <img class="title-logo" src="./images/logo.png" alt="" width="31" height="40">
-                <div id="title-bar-text"><div class="title-box"><span data-i18n="nav.title">A Collated Tipiṭaka</span><i
-                        class="beta-badge UT" data-i18n="nav.beta"></i></div></div>
+                <div id="title-bar-text"><div class="title-box"><span data-i18n="nav.title">A Collated Tipiṭaka</span></div></div>
                 <div class="title-bar-end">
                     <!-- light or dark: the other theme than the one shown (scripts/theme.js); a moon in the light theme, a sun in the dark -->
                     <button type="button" class="button theme-toggle" aria-pressed="false"

@@ -1,5 +1,18 @@
 /* The mobile reader is a stack of full-window views; the desktop stays underneath it. */
 #mobile-reader, #mobile-startup { display: none; }
+/* a phone or a tablet (index.html, head): only the message that the site is for desktop computers */
+#desktop-only { display: none; }
+html.desktop-only body > * { display: none !important; }
+html.desktop-only body { padding: 0 !important; }
+html.desktop-only body > #desktop-only {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; box-sizing: border-box; padding: 1.5rem; overflow: auto;
+    display: flex !important; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--paper); color: var(--ink); text-align: center;
+}
+#desktop-only img { flex: 0 0 auto; width: auto; height: 240px; max-height: 35vh; opacity: 0.85; }
+[data-theme="dark"] #desktop-only img { filter: invert(1); }
+#desktop-only h1 { margin: 1rem 0; font: 400 2.2rem/1.1 'Playball', 'Noto Sans', sans-serif; }
+#desktop-only p { max-width: 24rem; margin: 0; font-size: 1.2rem; line-height: 1.6; }
 html.mobile-starting #app, html.mobile-starting body > #dpd-panel, html.mobile-starting body > #dpd-rail,
 body.mobile-ui #app, body.mobile-ui > #dpd-panel, body.mobile-ui > #dpd-rail { display: none !important; }
 body.mobile-ui { padding: 0 !important; }
@@ -23,7 +36,6 @@ body.mobile-ui #mobile-reader, html.mobile-starting #mobile-startup {
     justify-content: center; border: 1px solid var(--ink); font-size: 23px; line-height: 1; }
 .mobile-back { font-size: 32px; }
 .mobile-brand { flex: 1 1 auto; min-width: 0; text-align: center; font: 400 25px/1.05 'Playball', 'Noto Sans', sans-serif; }
-.mobile-beta { flex: 0 0 auto; padding: 1px 3px; border: 1px solid var(--ink); border-radius: 3px; font-size: 9px; font-weight: bold; }
 .mobile-toolbar { flex: 0 0 auto; display: flex; justify-content: center; flex-wrap: wrap; padding: 4px; border-bottom: 1px solid var(--ink); }
 .mobile-toolbar button { margin: 1px 2px; font-size: 17px; font-weight: bold; }
 .mobile-toolbar .mobile-page { font-size: 24px; }

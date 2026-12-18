@@ -9,7 +9,6 @@
     "bookmarks.empty": "No bookmarks yet. The star above the text keeps the sutta you are reading and your paragraph in it.",
     "bookmarks.failed": "This browser could not save the bookmark.",
     "side.navigation": "Navigation",
-    "nav.beta": "BETA",
     "nav.dedication": "This website is dedicated to all the forgotten monks and nuns who preserved and transmitted the Dhamma through the ages.",
     "tab.list": "Recently closed tabs",
     "tab.close-all-title": "Close all tabs?",
@@ -603,6 +602,7 @@
     "grammar.of": "{analysis} of",
     "grammar.or": "or",
 
+    "mobile.desktop-only": "This site is only available on desktop computers.",
     "mobile.back": "Back",
     "mobile.reading-controls": "Reading controls",
     "mobile.previous-page": "Previous page",
