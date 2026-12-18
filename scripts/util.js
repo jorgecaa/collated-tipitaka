@@ -232,6 +232,7 @@ class ViewManager {
         return vmTopPaneInfo.get(pane);
     }
     registerEvents() {
+        if (!qs('#menu-toggle')) return; // a page without the toolbar and the tree (embed.html)
         // Return from Help to the text with × or Escape; Escape closes first what is over it
         // (layers.js): the menus, then the tree over the text, then the pane
         qsa('.pane-close').forEach(b => b.addEventListener('click', () => this.showPane('text')));

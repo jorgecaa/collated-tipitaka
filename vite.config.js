@@ -63,7 +63,8 @@ function startupHead() {
             order: 'post',
             // before the first script of the head, which comes before the style sheet: a script after
             // a style sheet waits for it. Not first in the head: the charset stays in its first 1024 bytes.
-            handler(html) {
+            handler(html, ctx) {
+                if (!/(^|\/)index\.html$/.test(ctx.filename || ctx.path || '')) return html; // embed.html has no startup prefetch
                 const code = fs.readFileSync(script, 'utf8')
                     .replace('__APPARATUS_FILES__', JSON.stringify(JSON.parse(fs.readFileSync(list, 'utf8'))));
                 const at = html.indexOf('<script');
@@ -90,7 +91,7 @@ function precompressBuild() {
         apply: 'build',
         configResolved: config => { outDir = resolve(config.root, config.build.outDir); },
         // the script policy first (tools/csp): it changes index.html, which is then compressed
-        closeBundle: () => { writeScriptPolicy(outDir); return precompress(outDir); },
+        closeBundle: () => { ['index.html', 'embed.html'].forEach(page => writeScriptPolicy(outDir, page)); return precompress(outDir); },
     };
 }
 
@@ -190,7 +191,10 @@ export default defineConfig({
     build: {
         rollupOptions: {
             input: {
-                main: resolve(__dirname, 'index.html')
+                main: resolve(__dirname, 'index.html'),
+                // the reader inside another application: one text, no tree, tabs or dictionary panel
+                // (scripts/embed.js, docs/embed/EMBED.md)
+                embed: resolve(__dirname, 'embed.html'),
             }
         },
         outDir: 'dist',

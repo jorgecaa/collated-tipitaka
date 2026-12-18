@@ -603,5 +603,11 @@
     "mobile.automatic": "স্বয়ংক্রিয়",
     "mobile.read-text": "এই পাঠ পড়ুন",
     "mobile.scan": "স্ক্যান",
-    "mobile.no-card": "এই শব্দের কোনো তথ্য পাওয়া যায়নি।"
+    "mobile.no-card": "এই শব্দের কোনো তথ্য পাওয়া যায়নি।",
+
+    "embed.full-site": "পূর্ণ সাইটে খুলুন",
+    "embed.no-reference": "কোনো পাঠ চাওয়া হয়নি: একটি সূত্র দিন, যেমন embed.html?ref=MN%2022.",
+    "embed.not-a-reference": "“{ref}” VRI পদ্ধতির সূত্র নয় (যেমন MN 22, SN 22.1, Vin I.1)।",
+    "embed.unknown-reference": "সূত্র “{ref}” পাওয়া যায়নি।",
+    "embed.failed": "পাঠটি লোড করা যায়নি।"
 }

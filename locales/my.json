@@ -599,5 +599,11 @@
     "mobile.automatic": "အလိုအလျောက်",
     "mobile.read-text": "ဤစာကို ဖတ်ရန်",
     "mobile.scan": "စကင်",
-    "mobile.no-card": "ဤစကားလုံးအတွက် အချက်အလက် မရှိပါ။"
+    "mobile.no-card": "ဤစကားလုံးအတွက် အချက်အလက် မရှိပါ။",
+
+    "embed.full-site": "ဝက်ဘ်ဆိုက်အပြည့်တွင် ဖွင့်ရန်",
+    "embed.no-reference": "စာသား မတောင်းဆိုထားပါ- embed.html?ref=MN%2022 ကဲ့သို့ ကိုးကားချက်တစ်ခု ပေးပါ။",
+    "embed.not-a-reference": "“{ref}” သည် VRI စနစ်၏ ကိုးကားချက် မဟုတ်ပါ (ဥပမာ MN 22, SN 22.1, Vin I.1)။",
+    "embed.unknown-reference": "ကိုးကားချက် “{ref}” ကို မတွေ့ပါ။",
+    "embed.failed": "စာသားကို ဖွင့်၍ မရပါ။"
 }

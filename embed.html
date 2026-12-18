@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <!-- the reader without its tree, tabs, toolbar or dictionary panel, to be shown inside another
+         application (a Qt WebEngine view, for one): one text, opened by its VRI reference
+         (embed.html?ref=MN%2022). The contract of its address and of its API is in
+         docs/embed/EMBED.md; the page itself is scripts/embed.js -->
+    <meta name="robots" content="noindex">
+    <title data-i18n="nav.title">A Collated Tipiṭaka</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="./images/favicon.ico?v=6" type="image/x-icon">
+    <link rel="stylesheet" href="./styles/common-styles.css" />
+    <link rel="stylesheet" href="./styles/font-styles.css" />
+    <link rel="stylesheet" href="./styles/text-styles.css" />
+    <link rel="stylesheet" href="./styles/icons.css" />
+    <link rel="stylesheet" href="./styles/dialog-polyfill.css" />
+    <link rel="stylesheet" href="./styles/layout.css" />
+    <link rel="stylesheet" href="./styles/embed.css" />
+</head>
+
+<body class="embed">
+    <div id="app">
+        <div id="text-view-area" class="text-section top-pane">
+            <div class="tab-contents"></div>
+            <div id="embed-message" role="status" aria-live="polite"></div>
+            <a id="embed-full-site" target="_blank" rel="noopener" data-i18n="embed.full-site"></a>
+        </div>
+    </div>
+
+    <dialog id="report-dialog" aria-labelledby="report-title"></dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script src="./scripts/embed.js" type="module"></script>
+</body>
+
+</html>

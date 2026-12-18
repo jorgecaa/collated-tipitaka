@@ -201,11 +201,11 @@ func main() {
 
 	// Serve static files with Production settings
 	distPath := getPathToFile("dist")
-	// index.html names the hashed bundles of the current build: always revalidate it,
+	// index.html and embed.html name the hashed bundles of the current build: always revalidate them,
 	// so that a deploy is picked up at once. The bundles in /assets/ carry a hash of their
 	// content in their name, so they never change: kept for a year without revalidation
 	cacheControl := func(p string) string {
-		if p == "/" || p == "/index.html" || strings.HasPrefix(p, "/apparatus/") {
+		if p == "/" || p == "/index.html" || p == "/embed.html" || strings.HasPrefix(p, "/apparatus/") {
 			return "no-cache"
 		} else if strings.HasPrefix(p, "/assets/") {
 			return "public, max-age=31536000, immutable"

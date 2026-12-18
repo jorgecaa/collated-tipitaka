@@ -614,5 +614,11 @@
     "mobile.automatic": "Automatic",
     "mobile.read-text": "Read this text",
     "mobile.scan": "Scan",
-    "mobile.no-card": "No information is available for this word."
+    "mobile.no-card": "No information is available for this word.",
+
+    "embed.full-site": "Open in the full site",
+    "embed.no-reference": "No text was asked for: give a reference, as embed.html?ref=MN%2022.",
+    "embed.not-a-reference": "“{ref}” is not a reference in the VRI notation (for example MN 22, SN 22.1, Vin I.1).",
+    "embed.unknown-reference": "The reference “{ref}” was not found.",
+    "embed.failed": "The text could not be loaded."
 }

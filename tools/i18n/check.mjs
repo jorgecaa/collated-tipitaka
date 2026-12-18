@@ -4,7 +4,7 @@
 // Reported:
 // - per language, the keys still missing (shown in English meanwhile), keys that English does not have,
 //   and translations whose {parameters} or plural forms differ from the English ones;
-// - keys used in index.html (data-i18n*) or in t('…') / UT('…') calls that English does not have;
+// - keys used in index.html or embed.html (data-i18n*) or in t('…') / UT('…') calls that English does not have;
 // - English keys that nothing uses (server.<code> keys count as used when the Go server sends the code).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,7 +49,7 @@ for (const [lang, catalog] of Object.entries(catalogs)) {
         .filter(k => k in en && (typeof catalog[k] == 'object') != (typeof en[k] == 'object')));
 }
 
-const html = read(path.join(root, 'index.html'));
+const html = ['index.html', 'embed.html'].map(page => read(path.join(root, page))).join('\n');
 const scripts = listFiles(path.join(root, 'scripts'), '.js').map(read).join('\n');
 const goSource = listFiles(path.join(root, 'server'), '.go').map(read).join('\n');
 

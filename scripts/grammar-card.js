@@ -15,7 +15,6 @@ import { create, empty, append, fromHtml, hide, insertAfter, isVisible, on, prep
 import { cleanWord, toRoman } from './dpd-word.js';
 import { grammarCase, grammarNotation } from './dpd-tables.js';
 import { apparatusPopup, bindWordZoom, byTouch, dismissOn, placePopup, selecting, wordZoomButton } from './apparatus-popup.js';
-import { dpdPanel } from './dpd-panel.js';
 import { popupFoot, reportDialog } from './report-dialog.js';
 import { ncpedSenses, preloadNcped } from './ncped.js';
 import { paliSpanishSenses, preloadPaliSpanish } from './pali-spanish.js';

@@ -603,5 +603,11 @@
     "mobile.automatic": "ස්වයංක්‍රීය",
     "mobile.read-text": "මෙම පාඨය කියවන්න",
     "mobile.scan": "ස්කෑන් පිටුව",
-    "mobile.no-card": "මෙම වචනයට තොරතුරු නැත."
+    "mobile.no-card": "මෙම වචනයට තොරතුරු නැත.",
+
+    "embed.full-site": "සම්පූර්ණ අඩවියේ විවෘත කරන්න",
+    "embed.no-reference": "කිසිදු පාඨයක් ඉල්ලා නැත: embed.html?ref=MN%2022 වැනි යොමුවක් දෙන්න.",
+    "embed.not-a-reference": "“{ref}” VRI අංකනයේ යොමුවක් නොවේ (උදා: MN 22, SN 22.1, Vin I.1).",
+    "embed.unknown-reference": "“{ref}” යොමුව හමු නොවීය.",
+    "embed.failed": "පාඨය පූරණය කළ නොහැකි විය."
 }

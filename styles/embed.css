@@ -1,0 +1,8 @@
+/* The reader inside another application (embed.html, scripts/embed.js): the text fills the view;
+   a message where no text could be opened, and a small link to the same text in the whole site. */
+body.embed #app { height: 100vh; height: 100dvh; }
+body.embed #text-view-area { flex: 1 1 0; min-height: 0; }
+#embed-message { margin: 2rem auto; max-width: 36rem; padding: 0 1rem; color: var(--ink); }
+#embed-full-site { position: absolute; right: 1.25rem; bottom: 0.4rem; z-index: 5; padding: 0.1rem 0.5rem;
+    font-size: 0.75rem; color: var(--special-color); background-color: var(--main-bcolor); opacity: 0.85; }
+#embed-full-site:hover, #embed-full-site:focus-visible { opacity: 1; }

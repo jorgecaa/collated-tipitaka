@@ -603,5 +603,11 @@
     "mobile.automatic": "स्वचालित",
     "mobile.read-text": "यह पाठ पढ़ें",
     "mobile.scan": "स्कैन",
-    "mobile.no-card": "इस शब्द की जानकारी उपलब्ध नहीं है।"
+    "mobile.no-card": "इस शब्द की जानकारी उपलब्ध नहीं है।",
+
+    "embed.full-site": "पूरी साइट में खोलें",
+    "embed.no-reference": "कोई पाठ नहीं माँगा गया: एक संदर्भ दें, जैसे embed.html?ref=MN%2022.",
+    "embed.not-a-reference": "“{ref}” VRI संकेतन में संदर्भ नहीं है (उदाहरण: MN 22, SN 22.1, Vin I.1)।",
+    "embed.unknown-reference": "संदर्भ “{ref}” नहीं मिला।",
+    "embed.failed": "पाठ लोड नहीं हो सका।"
 }

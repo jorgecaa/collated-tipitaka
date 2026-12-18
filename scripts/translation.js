@@ -37,7 +37,9 @@ const marked = text => escape(text).replace(/&lt;(\/?)(b|i)(?:\s[^&]*?)?&gt;/g, 
 // the children of el that match selector, as an array
 const childrenOf = (el, selector) => Array.prototype.filter.call(el.children, child => child.matches(selector));
 
-export const translationShown = () => appSettings.get('translation') == 'shown';
+// the embedded reader (embed.js) decides by its address and API, without changing the saved setting
+let forced = null;
+export const translationShown = () => forced !== null ? forced : appSettings.get('translation') == 'shown';
 
 // Study notice with a link to the source, shown below each translation.
 const SITE = 'https://epitaka.org';
@@ -79,17 +81,29 @@ export function addTranslations(root, divs, keep = keepReading) {
     });
 }
 
-// the button: shown or hidden for every open text; when shown, the lines already built get theirs
+// shown or hidden for every open text; when shown, the lines already built get theirs
+function applyShown() {
+    const shown = translationShown();
+    keepReadingInPlace(() => document.body.classList.toggle('translation-hidden', !shown));
+    if (shown) qsa('.tab-content[file-id]').forEach(root => {
+        addTranslations(root, childrenOf(root, 'div[line-ind]').filter(div => div.firstChild), keepReadingInPlace);
+    });
+}
+
+// the embedded reader: shown or hidden whatever the saved setting
+export function forceTranslation(shown) {
+    forced = !!shown;
+    applyShown();
+}
+
+// the button
 export function initTranslationToggle() {
     const button = qs('#translation-toggle');
     const apply = () => {
+        applyShown();
         const shown = translationShown();
-        keepReadingInPlace(() => document.body.classList.toggle('translation-hidden', !shown));
         button.classList.toggle('active', shown);
         button.setAttribute('aria-pressed', String(shown));
-        if (shown) qsa('.tab-content[file-id]').forEach(root => {
-            addTranslations(root, childrenOf(root, 'div[line-ind]').filter(div => div.firstChild), keepReadingInPlace);
-        });
     };
     button.addEventListener('click', () => {
         appSettings.set('translation', translationShown() ? 'hidden' : 'shown');

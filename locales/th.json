@@ -599,5 +599,11 @@
     "mobile.automatic": "อัตโนมัติ",
     "mobile.read-text": "อ่านข้อความนี้",
     "mobile.scan": "ภาพสแกน",
-    "mobile.no-card": "ไม่มีข้อมูลสำหรับคำนี้"
+    "mobile.no-card": "ไม่มีข้อมูลสำหรับคำนี้",
+
+    "embed.full-site": "เปิดในเว็บไซต์เต็ม",
+    "embed.no-reference": "ไม่ได้ระบุข้อความ: ให้ใส่ที่อ้างอิง เช่น embed.html?ref=MN%2022",
+    "embed.not-a-reference": "“{ref}” ไม่ใช่ที่อ้างอิงตามระบบ VRI (เช่น MN 22, SN 22.1, Vin I.1)",
+    "embed.unknown-reference": "ไม่พบที่อ้างอิง “{ref}”",
+    "embed.failed": "ไม่สามารถโหลดข้อความได้"
 }

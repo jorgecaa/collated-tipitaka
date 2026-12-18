@@ -1,4 +1,4 @@
-// The script part of the reader's Content Security Policy, written into dist/index.html when the
+// The script part of the reader's Content Security Policy, written into dist/index.html and dist/embed.html when the
 // reader is built (vite.config.js, before the brotli copies are made): a <meta http-equiv> with
 // script-src 'self' and the SHA-256 of each inline script of that page, so that only the
 // reader's own files and its own inline scripts run, and an injected script (XSS) does not.
@@ -32,8 +32,8 @@ export function scriptPolicy(html) {
 }
 
 // Writes the policy into the page, right after its charset, before any script.
-export function writeScriptPolicy(dir) {
-    const file = path.join(dir, 'index.html');
+export function writeScriptPolicy(dir, page = 'index.html') {
+    const file = path.join(dir, page);
     let html = fs.readFileSync(file, 'utf8');
     if (html.includes(MARK)) throw new Error(`csp: ${file} already has a policy`);
     const charset = html.match(/<meta charset[^>]*>/i);

@@ -599,5 +599,11 @@
     "mobile.automatic": "ស្វ័យប្រវត្តិ",
     "mobile.read-text": "អានអត្ថបទនេះ",
     "mobile.scan": "ស្កេន",
-    "mobile.no-card": "មិនមានព័ត៌មានសម្រាប់ពាក្យនេះទេ។"
+    "mobile.no-card": "មិនមានព័ត៌មានសម្រាប់ពាក្យនេះទេ។",
+
+    "embed.full-site": "បើកក្នុងគេហទំព័រពេញ",
+    "embed.no-reference": "មិនបានស្នើអត្ថបទទេ៖ សូមផ្តល់ឯកសារយោង ដូចជា embed.html?ref=MN%2022។",
+    "embed.not-a-reference": "“{ref}” មិនមែនជាឯកសារយោងតាមប្រព័ន្ធ VRI ទេ (ឧ. MN 22, SN 22.1, Vin I.1)។",
+    "embed.unknown-reference": "រកមិនឃើញឯកសារយោង “{ref}” ទេ។",
+    "embed.failed": "មិនអាចផ្ទុកអត្ថបទបានទេ។"
 }

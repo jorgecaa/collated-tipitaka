@@ -603,5 +603,11 @@
     "mobile.automatic": "Automático",
     "mobile.read-text": "Leer este texto",
     "mobile.scan": "Escaneo",
-    "mobile.no-card": "No hay información disponible para esta palabra."
+    "mobile.no-card": "No hay información disponible para esta palabra.",
+
+    "embed.full-site": "Abrir en el sitio completo",
+    "embed.no-reference": "No se pidió ningún texto: indique una referencia, como embed.html?ref=MN%2022.",
+    "embed.not-a-reference": "«{ref}» no es una referencia en la notación VRI (por ejemplo MN 22, SN 22.1, Vin I.1).",
+    "embed.unknown-reference": "No se encontró la referencia «{ref}».",
+    "embed.failed": "No se pudo cargar el texto."
 }

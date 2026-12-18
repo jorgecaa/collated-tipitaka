@@ -599,5 +599,11 @@
     "mobile.automatic": "ອັດຕະໂນມັດ",
     "mobile.read-text": "ອ່ານບົດນີ້",
     "mobile.scan": "ສະແກນ",
-    "mobile.no-card": "ບໍ່ມີຂໍ້ມູນສຳລັບຄຳນີ້."
+    "mobile.no-card": "ບໍ່ມີຂໍ້ມູນສຳລັບຄຳນີ້.",
+
+    "embed.full-site": "ເປີດໃນເວັບໄຊເຕັມ",
+    "embed.no-reference": "ບໍ່ໄດ້ລະບຸຂໍ້ຄວາມ: ໃສ່ບ່ອນອ້າງອີງ ເຊັ່ນ embed.html?ref=MN%2022",
+    "embed.not-a-reference": "“{ref}” ບໍ່ແມ່ນບ່ອນອ້າງອີງຕາມລະບົບ VRI (ເຊັ່ນ MN 22, SN 22.1, Vin I.1)",
+    "embed.unknown-reference": "ບໍ່ພົບບ່ອນອ້າງອີງ “{ref}”",
+    "embed.failed": "ບໍ່ສາມາດໂຫຼດຂໍ້ຄວາມໄດ້"
 }
