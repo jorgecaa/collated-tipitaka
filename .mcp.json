@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--headless",
+        "--isolated",
+        "--browser=chromium",
+        "--viewport-size=1920x1080",
+        "--output-dir=node_modules/.cache/beta-test"
+      ]
+    }
+  }
+}
