@@ -217,7 +217,8 @@ export default defineConfig({
             '/search': { target: 'http://localhost:8402', changeOrigin: true },
             '/scan-ref': { target: 'http://localhost:8402', changeOrigin: true },
             '/scans': { target: 'http://localhost:8402', changeOrigin: true },
-            '/dpd': { target: 'http://localhost:8402', changeOrigin: true },
+            // with the slash, so that dpd.html is served from the sources like the other pages
+            '/dpd/': { target: 'http://localhost:8402', changeOrigin: true },
             '/cancel-request': { target: 'http://localhost:8402', changeOrigin: true },
             '/mw': { target: 'http://localhost:8402', changeOrigin: true },
             '/pali-myanmar': { target: 'http://localhost:8402', changeOrigin: true },
